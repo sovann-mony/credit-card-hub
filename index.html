@@ -307,6 +307,11 @@ const LP_LOG_FIELDS=[['credit_name','Credit name'],['status','Status'],['late_co
   ['repayment_date','Repayment date'],['remark','Remark']];
 function lpLogVal(f,v){ if(v==null||v==='') return '—'; if(f==='min_due'||f==='full_amount'){ const n=Number(v); return isNaN(n)?String(v):'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
   if(f==='repayment_date') return fmtD(v)||String(v); return String(v); }
+/* Branch: Settings lists branches as "100 - Head Office"; records keep only the code ("100").
+   branchCode() takes the code out of either form; branchLabel() shows "code - name" from Settings. */
+function branchCode(v){ const t=String(v==null?'':v).trim(), m=t.match(/^(\d+)/); return m?m[1]:t; }
+function branchLabel(v){ const c=branchCode(v); if(!c) return ''; const k=c.replace(/^0+(?=\d)/,'');
+  const hit=(OPTIONS.branch||[]).find(o=>branchCode(o).replace(/^0+(?=\d)/,'')===k); return hit?String(hit).trim().replace(/\s+/g,' '):c; }
 /* Region = the last part of the Address (after the last comma), e.g.
    "119,N/A,271,Phum 3,Phsar Daeum Thkov,Chamkar Mon,Phnom Penh" -> "Phnom Penh".
    Blank / "N/A" parts at the end are skipped; case is tidied so "PHNOM PENH" = "Phnom Penh". */
@@ -498,7 +503,7 @@ function submitSingle(host){
   let selectedCard=null, t=null;
   host.innerHTML =
     lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type to search card holder…"><div id="hResults"></div><div class="lookup" id="lookup"></div>'+
-    lbl(F.branch)+'<div class="combo"><input id="f_branch" inputmode="numeric" autocomplete="off" placeholder="Type to search branch code (or enter a new one)"><div class="combo-list" id="f_branch_list"></div></div>'+
+    lbl(F.branch)+'<div class="combo"><input id="f_branch" autocomplete="off" placeholder="Type branch code or name to search"><div class="combo-list" id="f_branch_list"></div></div>'+
     lbl(F.dname)+'<input id="f_dname" placeholder="CAPITAL LETTERS ONLY">'+
     lbl(F.staff)+'<input id="f_staff" inputmode="numeric" placeholder="Numbers only">'+
     lbl(F.unit)+'<select id="f_unit"><option value="">Select…</option>'+opts(OPTIONS.unit)+'<option value="__other">Other…</option></select>'+
@@ -550,7 +555,7 @@ function submitSingle(host){
   $('f_status').addEventListener('change',function(){ const h=isHold(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; });
   $('subBtn').onclick=async function(){
     if(!selectedCard){ popup('Card holder name does not match the existing data. Please pick a valid card holder from the list.'); return; }
-    const branch=$('f_branch').value.trim();
+    const branch=branchCode($('f_branch').value);
     const unit=$('f_unit').value==='__other'?$('f_unit_other').value.trim():$('f_unit').value;
     const payload={
       card_ref:String(selectedCard.id), card_holder_name:selectedCard.cardholder_name,
@@ -590,7 +595,7 @@ function submitSingle(host){
 /* ---------- HISTORY ---------- */
 function submitUploader(host){
   host.innerHTML=
-    '<p class="hint">Upload a CSV or Excel file — each row becomes one delivery record. Required columns: <b>cardholder_name</b> (must match Card Data), <b>branch_code</b> (number), <b>delivery_name</b> (CAPITAL letters; lowercase is converted), <b>staff_id</b> (number), <b>delivery_unit</b>, <b>delivery_date</b> (DD-MMM-YY e.g. 17-Nov-26, or an Excel date; not before the card create date), <b>delivery_card_status</b>. Optional: <b>remark</b> (required unless status is Delivered), <b>reason_for_reissue</b> (to pick a specific card when a name has more than one).</p>'+
+    '<p class="hint">Upload a CSV or Excel file — each row becomes one delivery record. Required columns: <b>cardholder_name</b> (must match Card Data), <b>branch_code</b> (code, e.g. 100 — or the full “100 - Head Office”), <b>delivery_name</b> (CAPITAL letters; lowercase is converted), <b>staff_id</b> (number), <b>delivery_unit</b>, <b>delivery_date</b> (DD-MMM-YY e.g. 17-Nov-26, or an Excel date; not before the card create date), <b>delivery_card_status</b>. Optional: <b>remark</b> (required unless status is Delivered), <b>reason_for_reissue</b> (to pick a specific card when a name has more than one).</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
     '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
     '<div id="sPrev"></div>'+
@@ -611,7 +616,7 @@ function submitUploader(host){
   $('sTpl').onclick=()=>{ const L=a=>(a&&a.length?a:['(none set up yet)']);
     downloadTemplate('submit_template.xlsx',[
       ['Cardholder Name','Yes','Must match a name in Card Data exactly (extra spaces / case are ignored).','SOK DARA'],
-      ['Branch Code','Yes','Branch number — see the allowed list below.',(OPTIONS.branch||[])[0]||'100'],
+      ['Branch Code','Yes','Branch code (e.g. 100) or the full branch as listed below (e.g. 100 - Head Office). Only the code is saved.',(OPTIONS.branch||[])[0]||'100'],
       ['Delivery Name','Yes','Name of the staff who delivered the card, in CAPITAL letters (lowercase is converted).','CHAN THIDA'],
       ['Staff ID','Yes','Numbers only.','10234'],
       ['Delivery Unit','Yes','See the allowed list below.',(OPTIONS.unit||[])[0]||'Team A'],
@@ -665,7 +670,8 @@ function submitUploader(host){
       const hold=isHold(p.delivery_card_status);
       const miss=reqd.filter(k=>!p[k]&&!(k==='delivery_date'&&hold)); if(miss.length){ F('Missing: '+miss.join(', ')); continue; }
       if(!p.delivery_date) p.delivery_date=null;
-      if(!/^\d+$/.test(String(p.branch_code))){ F('Branch Code must be a number'); continue; }
+      p.branch_code=branchCode(p.branch_code);
+      if(!/^\d+$/.test(String(p.branch_code))){ F('Branch Code must start with the branch number (e.g. 100 or 100 - Head Office)'); continue; }
       p.delivery_name=String(p.delivery_name).trim().replace(/\s+/g,' ').toUpperCase();
       if(!NAME_CAPS_RE.test(p.delivery_name)){ F('Delivery Name "'+p.delivery_name+'" must be CAPITAL letters only (A–Z and spaces)'); continue; }
       if(!/^\d+$/.test(String(p.staff_id))){ F('Staff ID must be a number'); continue; }
@@ -727,7 +733,7 @@ async function viewHistory(){
     const admin=IS_ADMIN();
     const body=rows.map(s=>{const stc=s.status==='REJECTED'?'bad':'ok';
       return '<tr>'+(admin?bulkCell(s.id,HSEL):'')+td(fmtD(s.created_at))+td(s.card_holder_name)+td(s.delivery_name)+td(s.staff_id)+
-        td(s.branch_code)+td(s.delivery_unit)+td(s.delivery_card_status)+td(fmtD(s.delivery_date))+td(s.remark)+
+        td(branchLabel(s.branch_code))+td(s.delivery_unit)+td(s.delivery_card_status)+td(fmtD(s.delivery_date))+td(s.remark)+
         '<td><span class="pill '+stc+'">'+escHtml(s.status)+'</span></td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-hedit="'+s.id+'">Edit</button>'+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-hdel="'+s.id+'">Remove</button>':'')+'</td></tr>';}).join('');
@@ -738,7 +744,7 @@ async function viewHistory(){
       const s=ALL.find(x=>String(x.id)===b.getAttribute('data-hedit')); if(!s)return;
       editModal('Edit delivery record — '+(s.card_holder_name||''),[
       ].concat(IS_ADMIN()?[{key:'created_at',label:'Submission Date',value:localISO(s.created_at),type:'date',hint:'The day this record was submitted (admin only).'}]:[]).concat([
-        {key:'branch_code',label:'Branch Code (numbers only)',value:s.branch_code},
+        {key:'branch_code',label:'Branch',value:branchLabel(s.branch_code),type:'select',options:OPTIONS.branch,hint:'Only the branch code is saved.'},
         {key:'delivery_name',label:'Delivery Name (CAPITAL letters only)',value:s.delivery_name,caps:true},
         {key:'staff_id',label:'Staff ID (numbers only)',value:s.staff_id},
         {key:'delivery_unit',label:'Delivery by (Unit)',value:s.delivery_unit,type:'select',options:OPTIONS.unit},
@@ -756,7 +762,8 @@ async function viewHistory(){
           if(!m) return 'Submission Date is not a valid date.';
           const nd=isNaN(o)?new Date(+m[1],+m[2]-1,+m[3],12):new Date(+m[1],+m[2]-1,+m[3],o.getHours(),o.getMinutes(),o.getSeconds());
           v.created_at=nd.toISOString(); }
-        if(!/^\d+$/.test(v.branch_code)) return 'Branch Code must be a number.';
+        v.branch_code=branchCode(v.branch_code);
+        if(!/^\d+$/.test(v.branch_code)) return 'Branch Code must start with the branch number.';
         v.delivery_name=capsName(v.delivery_name).trim();
         if(!NAME_CAPS_RE.test(v.delivery_name)) return 'Delivery Name must be in CAPITAL letters only (A–Z and spaces).';
         if(!/^\d+$/.test(v.staff_id)) return 'Staff ID must be a number.';
@@ -779,7 +786,7 @@ async function viewHistory(){
   $('hSearch').onclick=load;
   ['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('hClear').onclick=()=>{['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).value='');load();};
-  $('hExport').onclick=()=>{const rows=current().map(s=>[fmtD(s.created_at),s.card_holder_name,s.delivery_name,s.staff_id,s.branch_code,s.delivery_unit,s.delivery_card_status,fmtD(s.delivery_date),s.remark,s.status]);
+  $('hExport').onclick=()=>{const rows=current().map(s=>[fmtD(s.created_at),s.card_holder_name,s.delivery_name,s.staff_id,branchLabel(s.branch_code),s.delivery_unit,s.delivery_card_status,fmtD(s.delivery_date),s.remark,s.status]);
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('history.xlsx',head,rows);};
   load();
 }
@@ -1483,7 +1490,7 @@ function dashRender(){
     box('c2','Pending cards by age','Days since the card was issued (not yet delivered)')+
     box('c3','Deliveries over time','Records with status Delivered, by delivery date',true)+
     box('c4','Deliveries by unit','Delivery records in the period')+
-    box('c5','Top 10 branches','Delivery records by branch code · delivered rate in tooltip')+
+    box('c5','Top 10 branches','Delivery records by branch (code - name from Settings) · delivered rate in tooltip')+
     box('c6','New vs reissue cards','Cards issued per period',true)+
     box('c7','Top delivery staff','Delivery records in the period',true)+
     sec('📍','Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
@@ -1897,13 +1904,14 @@ function dashRender(){
         plugins:{legend,tooltip:{...tt,mode:'index',callbacks:{footer:it=>{const u=units[it[0].dataIndex];return 'Total: '+U[u].t+' · Delivered rate: '+pct(U[u].d,U[u].t);}}}}}})); }
 
   // 5) top branches
-  const B={}; subs.forEach(s=>{ const b=s.branch_code||'(none)'; B[b]=B[b]||{t:0,d:0}; B[b].t++; if(lc(s.delivery_card_status)==='delivered')B[b].d++; });
+  const B={}; subs.forEach(s=>{ const b=branchCode(s.branch_code).replace(/^0+(?=\d)/,'')||'(none)'; B[b]=B[b]||{t:0,d:0,l:branchLabel(s.branch_code)||'(none)'}; B[b].t++; if(lc(s.delivery_card_status)==='delivered')B[b].d++; });
   const brs=Object.keys(B).sort((a,b)=>B[b].t-B[a].t).slice(0,10);
-  EXP.c5={h:['Branch code','Delivery records','Delivered','Delivered rate'],r:Object.keys(B).sort((a,b)=>B[b].t-B[a].t).map(b=>[b,B[b].t,B[b].d,pct(B[b].d,B[b].t)])};
+  const bName=b=>{ const l=B[b].l, i=l.indexOf(' - '); return i>0?l.slice(i+3):''; }, bShort=b=>{ const l=B[b].l; return l.length>42?l.slice(0,40)+'…':l; };
+  EXP.c5={h:['Branch code','Branch name','Delivery records','Delivered','Delivered rate'],r:Object.keys(B).sort((a,b)=>B[b].t-B[a].t).map(b=>[b,bName(b),B[b].t,B[b].d,pct(B[b].d,B[b].t)])};
   if(!brs.length) empty('c5'); else
-    DASH.charts.push(new Chart(canvas('c5',Math.max(200,brs.length*30+40)),{type:'bar',plugins:[endLbl],data:{labels:brs.map(b=>'Branch '+b),datasets:[{label:'Delivery records',data:brs.map(b=>B[b].t),...bar(P.s1)}]},
+    DASH.charts.push(new Chart(canvas('c5',Math.max(200,brs.length*30+40)),{type:'bar',plugins:[endLbl],data:{labels:brs.map(bShort),datasets:[{label:'Delivery records',data:brs.map(b=>B[b].t),...bar(P.s1)}]},
       options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:34}},scales:{x:{...axis,beginAtZero:true,ticks:{...axis.ticks,precision:0}},y:{...axis,grid:{display:false}}},
-        plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.parsed.x+' records',afterLabel:c=>' Delivered: '+B[brs[c.dataIndex]].d+' ('+pct(B[brs[c.dataIndex]].d,B[brs[c.dataIndex]].t)+')'}}}}}));
+        plugins:{legend:{display:false},tooltip:{...tt,callbacks:{title:it=>B[brs[it[0].dataIndex]].l,label:c=>' '+c.parsed.x+' records',afterLabel:c=>' Delivered: '+B[brs[c.dataIndex]].d+' ('+pct(B[brs[c.dataIndex]].d,B[brs[c.dataIndex]].t)+')'}}}}}));
 
   // 6) new vs reissue over time + top reasons
   const NR={}; cards.forEach(r=>{ const k=keyOf(r.create_date); if(!k)return; NR[k]=NR[k]||{n:0,r:0}; isNew(r)?NR[k].n++:NR[k].r++; });
