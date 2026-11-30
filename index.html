@@ -1457,8 +1457,6 @@ function dashRender(){
     box('o6','Onboarding staff performance','Cards and activation quality by staff · counted cards in the Period',true)+
     sec('🚚','Card Delivery','cards issued in the Period and their latest delivery status','del')+
     box('d0','Delivery overview','Total / New / Reissues = cards by create date · Delivered, Pending = latest status of those cards · On Hold = by submit date · Submissions = delivery records',true)+
-    sec('📍','Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
-    box('c8','Pending cards by region','Latest status of each card that is not Delivered · Not yet submitted, On Hold, Not Delivered · sorted by most pending',true)+
     sec('📈','Monthly trends','cards issued vs delivered · by month in the Period','del')+
     box('c0','Cards issued vs Delivered','Issued = cards by create date month · Delivered = records with status Delivered, by delivery month',true)+
     sec('💵','Collections & fee income','Late Payment and Interest Rate pages · by month in the Period','col')+
@@ -1473,7 +1471,9 @@ function dashRender(){
     box('c4','Deliveries by unit','Delivery records in the period')+
     box('c5','Top 10 branches','Delivery records by branch code · delivered rate in tooltip')+
     box('c6','New vs reissue cards','Cards issued per period',true)+
-    box('c7','Top delivery staff','Delivery records in the period',true);
+    box('c7','Top delivery staff','Delivery records in the period',true)+
+    sec('📍','Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
+    box('c8','Pending cards by region','Latest status of each card that is not Delivered · Not yet submitted, On Hold, Not Delivered · sorted by most pending',true);
   dashTabShow();
   const EXP={d0:D0EXP};
   $('d0').innerHTML='<div class="dash-kpis" style="margin:2px 0 0">'+KPI_DEL+'</div>';
