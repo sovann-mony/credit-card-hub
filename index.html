@@ -425,7 +425,7 @@ async function loadOptions(){
       sb.from('ref_unit').select('label').order('label'),
       sb.from('ref_card_status').select('label')
     ]);
-    if(b.data&&b.data.length)OPTIONS.branch=b.data.map(r=>r.label);
+    if(b.data&&(b.data.length||!DEMO))OPTIONS.branch=b.data.map(r=>r.label);
     if(u.data&&u.data.length)OPTIONS.unit=u.data.map(r=>r.label);
     if(s.data&&s.data.length)OPTIONS.cardStatus=s.data.map(r=>r.label);
   }catch(e){}
@@ -1966,23 +1966,116 @@ function viewSettings(){
   open('users');
 }
 const REFCFG={branch:{table:'ref_branch',label:'Branch Code'},unit:{table:'ref_unit',label:'Delivery by (Unit)'},status:{table:'ref_card_status',label:'Credit Card Status'}};
+const REFSEL={};   // Settings lists: selected ids per list (kept while you move around)
 async function settingsRef(key){
-  const c=REFCFG[key], body=$('setBody'), ea=escHtml;
+  const c=REFCFG[key], body=$('setBody'), ea=escHtml, isBr=key==='branch';
+  const SEL=REFSEL[key]=REFSEL[key]||new Set();
   body.innerHTML='<div class="empty">Loading…</div>';
-  const {data,error}=await sb.from(c.table).select('*').order('label');
-  if(error){body.innerHTML='<div class="empty">'+error.message+'</div>';return;}
-  body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:12px"><input id="newRef" placeholder="Add '+c.label+'…" style="flex:1"><button class="btn-sm" style="background:var(--accent);padding:10px 14px" id="addRef">Add</button></div><div id="refList"></div>';
-  $('refList').innerHTML=(data&&data.length)?data.map(r=>'<div class="card" style="display:flex;align-items:center;gap:8px;padding:10px"><span style="flex:1">'+ea(r.label)+'</span><button class="btn-sm" style="background:var(--ok)" data-edit="'+r.id+'">Edit</button><button class="btn-sm" style="background:var(--danger)" data-del="'+r.id+'">Remove</button></div>').join(''):'<div class="empty">No items yet.</div>';
-  // Duplicates are rejected (same text, ignoring upper/lower case and extra spaces)
+  const {data:raw,error}=await sb.from(c.table).select('*').order('label');
+  if(error){body.innerHTML='<div class="empty">'+ea(error.message)+'</div>';return;}
+  const data=(raw||[]).slice();
+  if(isBr) data.sort((a,b)=>(Number(branchCode(a.label))||1e9)-(Number(branchCode(b.label))||1e9)||String(a.label).localeCompare(String(b.label)));
+  { const live=new Set(data.map(r=>String(r.id))); [...SEL].forEach(id=>{ if(!live.has(id)) SEL.delete(id); }); }
+  const noun=isBr?'branch':key==='unit'?'unit':'card status', plural=isBr?'branches':key==='unit'?'units':'card statuses';
+  const btn=(id,txt,bg)=>'<button class="btn-sm" id="'+id+'" style="background:'+bg+';padding:9px 14px">'+txt+'</button>';
+  body.innerHTML=
+    '<div style="display:flex;gap:8px;margin-bottom:10px"><input id="newRef" placeholder="Add '+c.label+(isBr?' — e.g. 136 - New Branch':'')+'…" style="flex:1"><button class="btn-sm" style="background:var(--accent);padding:10px 14px" id="addRef">Add</button></div>'+
+    '<div class="card" style="padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
+      '<input id="refQ" placeholder="Search '+c.label+'…" style="flex:1;min-width:200px">'+
+      btn('refUp','⬆ Upload file','var(--ok)')+btn('refTpl','⬇ Template','#6b7280')+btn('refExp','Export Excel','var(--accent)')+
+      '<input type="file" id="refFile" accept=".xlsx,.xls,.csv" style="display:none"></div>'+
+    '<div class="hint" style="margin:0 0 8px">'+(isBr?'Upload a list with <b>Branch Code</b> + <b>Branch Name</b> (or one column like “100 - Head Office”). A code that already exists is <b>updated</b> with the new name; new codes are added. ':'Upload a list with one column. Existing values are skipped; new ones are added. ')+
+      'Tick the boxes to remove many at once.</div>'+
+    '<div id="refList"></div>';
+
   const normL=x=>String(x==null?'':x).trim().replace(/\s+/g,' ').toLowerCase();
-  const dupOf=(v,exceptId)=>(data||[]).find(r=>normL(r.label)===normL(v)&&String(r.id)!==String(exceptId));
+  const dupOf=(v,exceptId)=>data.find(r=>normL(r.label)===normL(v)&&String(r.id)!==String(exceptId));
   const dupMsg=(v,d)=>'"'+v+'" already exists in '+c.label+(d.label!==v?' (as "'+d.label+'")':'')+'. Duplicates are not allowed.';
+  const codeKey=v=>branchCode(v).replace(/^0+(?=\d)/,'');
+  const sameCode=(v,exceptId)=>isBr&&/^\d+/.test(String(v).trim())?data.find(r=>codeKey(r.label)===codeKey(v)&&String(r.id)!==String(exceptId)):null;
+  const reload=async()=>{ await loadOptions(); settingsRef(key); };
+
+  function rows(){ const q=normL($('refQ').value); return q?data.filter(r=>normL(r.label).includes(q)):data; }
+  function draw(){
+    const list=rows();
+    if(!data.length){ $('refList').innerHTML='<div class="empty">No items yet.</div>'; return; }
+    if(!list.length){ $('refList').innerHTML='<div class="empty">No match.</div>'; return; }
+    $('refList').innerHTML=bulkBarHtml()+'<div class="hint" style="margin:0 0 6px">'+list.length+(list.length<data.length?' of '+data.length:'')+' item'+(data.length===1?'':'s')+'</div>'+
+      '<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+bulkHead()+(isBr?'<th>Code</th><th>Branch name</th>':'<th>'+ea(c.label)+'</th>')+'<th style="width:150px">Actions</th></tr></thead><tbody>'+
+      list.map(r=>{ const l=String(r.label), i=l.indexOf(' - '), cd=isBr&&/^\d+/.test(l)?branchCode(l):'', nm=isBr?(cd?(i>0?l.slice(i+3):l.slice(cd.length).replace(/^[\s\-–]+/,'')):l):l;
+        return '<tr>'+bulkCell(r.id,SEL)+(isBr?'<td style="white-space:nowrap"><b>'+ea(cd||'—')+'</b></td><td style="white-space:normal">'+ea(nm)+'</td>':'<td style="white-space:normal">'+ea(l)+'</td>')+
+        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+ea(r.id)+'">Edit</button> <button class="btn-xs" style="background:var(--danger)" data-del="'+ea(r.id)+'">Remove</button></td></tr>'; }).join('')+
+      '</tbody></table></div>';
+    attachBulk($('refList'),{table:c.table,noun,plural,sel:SEL,ids:list.map(r=>r.id),onDone:reload,
+      warn:isBr?'Delivery records that used these branches keep their code (they will show the number only).':''});
+    $('refList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-edit');const row=data.find(x=>String(x.id)===id);
+      editModal('Edit '+c.label,[{key:'label',label:c.label,value:row.label}],async v=>{v.label=v.label.trim().replace(/\s+/g,' ');if(!v.label)return 'Enter a value.';
+        const d=dupOf(v.label,id);if(d)return dupMsg(v.label,d); const sc=sameCode(v.label,id); if(sc) return 'Branch code '+branchCode(v.label)+' is already used by "'+sc.label+'".';
+        const {error}=await sb.from(c.table).update({label:v.label}).eq('id',id);if(error)return /duplicate|unique/i.test(error.message)?'"'+v.label+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message;await reload();});});
+    $('refList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-del'), row=data.find(x=>String(x.id)===id);
+      confirmBox('Remove "'+(row?row.label:'')+'" from '+c.label+'?','Remove',async()=>{const {error}=await sb.from(c.table).delete().eq('id',id);if(error)popup(error.message);else{SEL.delete(id);await reload();}});});
+  }
+  $('refQ').addEventListener('input',draw);
+
+  // add one
   $('addRef').onclick=async()=>{const v=$('newRef').value.trim().replace(/\s+/g,' ');if(!v)return popup('Enter a value.');
-    const d=dupOf(v); if(d) return popup(dupMsg(v,d));
-    const {error}=await sb.from(c.table).insert({label:v});if(error)popup(/duplicate|unique/i.test(error.message)?'"'+v+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message);else{await loadOptions();settingsRef(key);}};
+    if(isBr&&!/^\d+/.test(v)) return popup('A branch must start with its code, e.g. 136 - New Branch.');
+    const d=dupOf(v); if(d) return popup(dupMsg(v,d)); const sc=sameCode(v); if(sc) return popup('Branch code '+branchCode(v)+' is already used by "'+sc.label+'". Use Edit to rename it.');
+    const {error}=await sb.from(c.table).insert({label:v});if(error)popup(/duplicate|unique/i.test(error.message)?'"'+v+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message);else await reload();};
   $('newRef').addEventListener('keydown',e=>{if(e.key==='Enter')$('addRef').click();});
-  body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-edit');const row=(data||[]).find(x=>String(x.id)===id);editModal('Edit '+c.label,[{key:'label',label:c.label,value:row.label}],async v=>{v.label=v.label.replace(/\s+/g,' ');if(!v.label)return 'Enter a value.';const d=dupOf(v.label,id);if(d)return dupMsg(v.label,d);const {error}=await sb.from(c.table).update({label:v.label}).eq('id',id);if(error)return /duplicate|unique/i.test(error.message)?'"'+v.label+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message;await loadOptions();settingsRef(key);});});
-  body.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from(c.table).delete().eq('id',b.getAttribute('data-del'));if(error)popup(error.message);else{await loadOptions();settingsRef(key);}});
+
+  // export / template
+  $('refExp').onclick=()=>{ const list=rows(); if(!list.length) return popup('Nothing to export.');
+    if(isBr) exportXlsx('branch_codes.xlsx',['Branch Code','Branch Name','Full label'],list.map(r=>{ const l=String(r.label), cd=/^\d+/.test(l)?branchCode(l):'', i=l.indexOf(' - '); return [cd,cd?(i>0?l.slice(i+3):l.slice(cd.length).replace(/^[\s\-–]+/,'')):l,l]; }));
+    else exportXlsx(key+'_list.xlsx',[c.label],list.map(r=>[r.label])); };
+  $('refTpl').onclick=()=>isBr
+    ? downloadTemplate('branch_code_template.xlsx',[
+        ['Branch Code','Yes','Numbers only. If the code already exists, its name is updated.','136'],
+        ['Branch Name','Yes','Branch name. Saved as “Code - Name”.','New Branch']],
+        [['Tips',['You can also use ONE column with the full label, e.g. “136 - New Branch”.','Tip: Export Excel gives you the current list in the same format — edit it and upload it back.','Only the first sheet (Data) is read.']]])
+    : downloadTemplate(key+'_template.xlsx',[[c.label,'Yes','One value per row. Existing values are skipped.','']],[]);
+
+  // upload
+  $('refUp').onclick=()=>$('refFile').click();
+  $('refFile').onchange=function(){ const f=this.files[0]; this.value=''; if(!f) return;
+    const rd=new FileReader(); rd.onload=async e=>{ try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false}).filter(r=>r.some(x=>String(x).trim()!==''));
+      if(!aoa.length) return popup('The file is empty.');
+      const h=aoa[0].map(x=>String(x).toLowerCase().replace(/[^a-z]/g,''));
+      let ci=-1, ni=-1, li=-1, start=1;
+      if(isBr){ ci=h.findIndex(x=>/^(branch)?code$|^branchcode/.test(x)&&!/name|label/.test(x)); ni=h.findIndex(x=>/name/.test(x)); li=h.findIndex(x=>/label|^branch$/.test(x)); }
+      else li=h.findIndex(x=>x&&(x===normL(c.label).replace(/[^a-z]/g,'')||/label|value|unit|status|name/.test(x)));
+      if(ci<0&&ni<0&&li<0){ li=0; start=isBr&&/^\d/.test(String(aoa[0][0]).trim())?0:1; }   // no known header: a branch list may start straight with data
+      const items=[], rej=[]; let parseRej=0;
+      for(let i=start;i<aoa.length;i++){ const r=aoa[i], row=i+1;
+        let v='';
+        if(isBr&&ci>=0){ const cd=String(r[ci]??'').trim().replace(/\.0+$/,''), nm=ni>=0?String(r[ni]??'').trim().replace(/\s+/g,' '):'';
+          if(!cd&&!nm) continue; if(!/^\d+$/.test(cd)){ rej.push([row,cd||nm,'Branch Code must be a number']); parseRej++; continue; }
+          if(!nm){ rej.push([row,cd,'Branch Name is missing']); parseRej++; continue; } v=cd+' - '+nm; }
+        else { v=String(r[li>=0?li:0]??'').trim().replace(/\s+/g,' '); if(!v) continue;
+          if(isBr&&!/^\d+/.test(v)){ rej.push([row,v,'Must start with the branch code, e.g. 100 - Head Office']); parseRej++; continue; } }
+        items.push([row,v]); }
+      let added=0, updated=0, same=0; const seen=new Set(), toAdd=[];
+      for(const [row,v] of items){
+        const k=isBr?'c'+codeKey(v):normL(v);
+        if(seen.has(k)){ rej.push([row,v,'Appears more than once in this file']); continue; } seen.add(k);
+        if(dupOf(v)){ same++; continue; }
+        const sc=sameCode(v);
+        if(sc){ const {error}=await sb.from(c.table).update({label:v}).eq('id',sc.id); if(error) rej.push([row,v,error.message]); else updated++; continue; }
+        toAdd.push([row,v]); }
+      for(let i=0;i<toAdd.length;i+=500){ const chunk=toAdd.slice(i,i+500);
+        const {error}=await sb.from(c.table).insert(chunk.map(x=>({label:x[1]})));
+        if(!error){ added+=chunk.length; continue; }
+        for(const [row,v] of chunk){ const r2=await sb.from(c.table).insert({label:v}); if(r2.error) rej.push([row,v,/duplicate|unique/i.test(r2.error.message)?'Already exists':r2.error.message]); else added++; } }
+      await loadOptions();
+      uploadSummary({total:items.length+parseRej,added:added+updated+same,
+        addedLabel:'Added '+added+(isBr?' · Updated '+updated:'')+' · Unchanged '+same,
+        headers:['Row',c.label,'Rejected — reason'],rows:rej.map(x=>[x[0],'<b>'+ea(x[1])+'</b>',reasonCell(x[2])]),
+        exportName:'rejected_'+key+'.xlsx',exportHeaders:['Row',c.label,'Reason'],exportRows:rej});
+      settingsRef(key);
+    }catch(err){ popup('Could not read the file: '+err.message); } }; rd.readAsArrayBuffer(f); };
+  draw();
 }
 async function settingsUsers(){
   const body=$('setBody'); body.innerHTML='<div class="empty">Loading…</div>';
@@ -2548,7 +2641,7 @@ function attachBulk(host,cfg){
   function sync(){
     const n=cfg.sel.size, inView=view.filter(id=>cfg.sel.has(id)).length;
     bar.style.display=n?'flex':'none';
-    bar.querySelector('.bcount').textContent=n+' '+cfg.noun+(n===1?'':'s')+' selected';
+    bar.querySelector('.bcount').textContent=n+' '+(n===1?cfg.noun:(cfg.plural||cfg.noun+'s'))+' selected';
     bar.querySelector('.bnote').textContent=inView<view.length&&n?'· '+view.length+' match the filter':'';
     if(all){ all.checked=view.length>0&&inView===view.length; all.indeterminate=inView>0&&inView<view.length; }
   }
@@ -2563,10 +2656,10 @@ function attachBulk(host,cfg){
         const {error}=await sb.from(cfg.table).delete().in('id',chunk);
         if(error){ err=error; break; } done+=chunk.length; }
       cfg.sel.clear();
-      popup(err? 'Removed '+done+' of '+n+'. Stopped: '+err.message : n+' '+cfg.noun+(n===1?'':'s')+' removed.');
+      popup(err? 'Removed '+done+' of '+n+'. Stopped: '+err.message : n+' '+(n===1?cfg.noun:(cfg.plural||cfg.noun+'s'))+' removed.');
       cfg.onDone();
     };
-    const msg='Remove '+n+' '+cfg.noun+(n===1?'':'s')+'? This cannot be undone.'+(cfg.warn?' '+cfg.warn:'');
+    const msg='Remove '+n+' '+(n===1?cfg.noun:(cfg.plural||cfg.noun+'s'))+'? This cannot be undone.'+(cfg.warn?' '+cfg.warn:'');
     if(n>=20) confirmTyped(msg,'DELETE',go); else confirmBox(msg,'Remove '+n,go);
   };
   sync();
