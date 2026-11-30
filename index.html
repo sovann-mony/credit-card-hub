@@ -301,6 +301,20 @@ const normTxt=v=>String(v==null?'':v).trim().replace(/\s+/g,' ');
 const localISO=v=>{ if(!v) return ''; const d=new Date(v); if(isNaN(d)) return String(v).slice(0,10); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 /* date a delivery record is counted on: On Hold = the day it was submitted; otherwise the delivery date */
 const recDate=r=>isHold(r.delivery_card_status)?localISO(r.created_at):(r.delivery_date||'');
+/* Late Payment history: the fields whose every change is recorded (same list as the DB trigger) */
+const LP_LOG_FIELDS=[['credit_name','Credit name'],['status','Status'],['late_count','Months late'],['late_months','Late months'],
+  ['min_due','Minimum due 20%'],['full_amount','Full amount'],['person_in_charge','Person in charge'],['onboarding_by','Onboarding by'],
+  ['repayment_date','Repayment date'],['remark','Remark']];
+function lpLogVal(f,v){ if(v==null||v==='') return '—'; if(f==='min_due'||f==='full_amount'){ const n=Number(v); return isNaN(n)?String(v):'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  if(f==='repayment_date') return fmtD(v)||String(v); return String(v); }
+/* Region = the last part of the Address (after the last comma), e.g.
+   "119,N/A,271,Phum 3,Phsar Daeum Thkov,Chamkar Mon,Phnom Penh" -> "Phnom Penh".
+   Blank / "N/A" parts at the end are skipped; case is tidied so "PHNOM PENH" = "Phnom Penh". */
+function regionOf(addr){
+  const parts=String(addr==null?'':addr).split(',').map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&!/^n\/?a$/i.test(x));
+  if(!parts.length) return '';
+  return parts[parts.length-1].toLowerCase().replace(/(^|[\s\-\/(.])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+}
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function opts(list){ return list.map(o=>'<option>'+o+'</option>').join(''); }
 
@@ -959,9 +973,14 @@ async function viewLate(){
       const log=(Array.isArray(r.action_log)?r.action_log:[]).slice().reverse();
       const box=document.createElement('div'); box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2600;padding:16px';
       box.innerHTML='<div class="card" style="background:var(--bg);max-width:760px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:16px">'+
-        '<div style="font-weight:700;font-size:16px;margin-bottom:10px">History — '+escHtml(r.credit_name)+'</div>'+
-        (log.length?'<div style="overflow:auto;flex:1;min-height:0"><table class="htable"><thead><tr><th>When</th><th>By</th><th>Event</th><th>Status</th><th>Months</th><th>Remark</th></tr></thead><tbody>'+
-          log.map(e=>'<tr><td style="white-space:nowrap">'+escHtml(fmtD(e.at)||'')+' '+escHtml(e.at?new Date(e.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')+'</td><td>'+escHtml(e.by||'')+'</td><td>'+escHtml(e.event||'')+'</td><td>'+lpPill(e.status)+'</td><td style="text-align:center">'+escHtml(String(e.late_count??''))+'</td><td style="white-space:normal;min-width:200px">'+escHtml(e.remark||e.action||'')+'</td></tr>').join('')+
+        '<div style="font-weight:700;font-size:16px;margin-bottom:2px">History — '+escHtml(r.credit_name)+'</div>'+
+        '<div class="hint" style="margin:0 0 10px">Every update from when the case was added'+(r.status==='Done repayment'?' until Done repayment':' (case still open)')+' · newest first · '+log.length+' entr'+(log.length===1?'y':'ies')+'</div>'+
+        (log.length?'<div style="overflow:auto;flex:1;min-height:0"><table class="htable"><thead><tr><th>#</th><th>When</th><th>By</th><th>Event</th><th>Status</th><th>Months</th><th>What changed</th><th>Remark</th></tr></thead><tbody>'+
+          log.map((e,i)=>{ const ch=Array.isArray(e.changes)?e.changes:null, lbl=Object.fromEntries(LP_LOG_FIELDS);
+            const chHtml=ch?(ch.length?ch.map(c=>'<div><b>'+escHtml(lbl[c.f]||c.f)+'</b>: '+(e.event==='Case added'?'':'<span style="color:var(--hint)">'+escHtml(lpLogVal(c.f,c.from))+'</span> → ')+escHtml(lpLogVal(c.f,c.to))+'</div>').join(''):'—')
+              :'<span class="hint">(recorded before full tracking)</span>';
+            return '<tr><td style="text-align:center">'+(log.length-i)+'</td><td style="white-space:nowrap">'+escHtml(fmtD(e.at)||'')+' '+escHtml(e.at?new Date(e.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')+'</td><td>'+escHtml(e.by||'')+'</td><td>'+(e.event==='Done repayment'?'<b>Done repayment</b>':escHtml(e.event||''))+'</td><td>'+lpPill(e.status)+'</td><td style="text-align:center">'+escHtml(String(e.late_count??''))+'</td>'+
+              '<td style="white-space:normal;min-width:220px;font-size:12.5px">'+chHtml+'</td><td style="white-space:normal;min-width:160px">'+escHtml(e.remark||e.action||'')+'</td></tr>'; }).join('')+
           '</tbody></table></div>':'<div class="empty">No history yet.</div>')+
         '<button class="btn-sm" style="margin-top:12px;background:var(--accent);padding:10px">Close</button></div>';
       document.body.appendChild(box); box.querySelector('button').onclick=()=>box.remove(); });
@@ -1363,7 +1382,7 @@ function dashRange(){
 }
 async function dashLoad(){
   $('dKpi').innerHTML='<div class="empty">Loading…</div>'; $('dGrid').innerHTML='';
-  const [c,s]=await Promise.all([fetchAll('merchant_card_detail','id,cardholder_name,create_date,reason_for_reissue'),
+  const [c,s]=await Promise.all([fetchAll('merchant_card_detail','id,cardholder_name,address,create_date,reason_for_reissue'),
     fetchAll('submissions','id,card_ref,delivery_card_status,delivery_name,staff_id,branch_code,delivery_unit,delivery_date,created_at')]);
   if(c.error||s.error){ $('dKpi').innerHTML='<div class="empty">'+escHtml((c.error||s.error).message)+'</div>'; return; }
   const [fz,lz,oz]=await Promise.all([fetchAll('fee_monthly','id,month,interest_fee,late_fee'),fetchAll('late_payment','id,credit_name,late_count,late_months,min_due,full_amount,status,repayment_date,person_in_charge,onboarding_by,action_log,updated_at'),
@@ -1423,7 +1442,7 @@ function dashRender(){
     tile(hold,'On Hold','by submit date',P.warn,'⏸')+tile(subs.length,'Submissions','delivery records in period',P.s3,'📦');
 
   // ---------- layout ----------
-  const DC={d0:'var(--accent)',o5:P.warn,o6:P.s4,k1:P.crit,k3:P.s1,o1:P.s3,o2:P.s1,o3:P.good,o4:P.s4,c0:P.s2,f1:P.s1,l1:P.crit,c1:P.good,c2:P.serious,c3:P.s1,c4:P.warn,c5:P.s4,c6:P.s3,c7:'var(--accent)'};
+  const DC={d0:'var(--accent)',o5:P.warn,o6:P.s4,k1:P.crit,k3:P.s1,o1:P.s3,o2:P.s1,o3:P.good,o4:P.s4,c0:P.s2,f1:P.s1,l1:P.crit,c1:P.good,c2:P.serious,c3:P.s1,c4:P.warn,c5:P.s4,c6:P.s3,c7:'var(--accent)',c8:P.serious};
   const tabOf=id=>id[0]==='o'?'onb':(id==='l1'||id==='f1'||id[0]==='k')?'col':'del';
   const box=(id,title,sub,wide)=>'<div class="card dash-card'+(wide?' wide':'')+'" data-tab="'+tabOf(id)+'" style="--dc:'+DC[id]+'"><div class="dash-head"><div><div class="dash-title">'+title+'</div><div class="hint" style="margin:0">'+sub+'</div></div>'+
     '<button class="btn-xs dx" style="white-space:nowrap;flex:none" data-dx="'+id+'">⬇ Excel</button></div><div class="dash-body" id="'+id+'"></div></div>';
@@ -1438,6 +1457,8 @@ function dashRender(){
     box('o6','Onboarding staff performance','Cards and activation quality by staff · counted cards in the Period',true)+
     sec('🚚','Card Delivery','cards issued in the Period and their latest delivery status','del')+
     box('d0','Delivery overview','Total / New / Reissues = cards by create date · Delivered, Pending = latest status of those cards · On Hold = by submit date · Submissions = delivery records',true)+
+    sec('📍','Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
+    box('c8','Pending cards by region','Latest status of each card that is not Delivered · Not yet submitted, On Hold, Not Delivered · sorted by most pending',true)+
     sec('📈','Monthly trends','cards issued vs delivered · by month in the Period','del')+
     box('c0','Cards issued vs Delivered','Issued = cards by create date month · Delivered = records with status Delivered, by delivery month',true)+
     sec('💵','Collections & fee income','Late Payment and Interest Rate pages · by month in the Period','col')+
@@ -1830,6 +1851,26 @@ function dashRender(){
       options:{maintainAspectRatio:false,scales:{x:{...axis,grid:{display:false},ticks:{...axis.ticks,maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{...axis,beginAtZero:true,ticks:{...axis.ticks,precision:0}}},
         plugins:{legend:{display:false},tooltip:{...tt,callbacks:{title:it=>(gran==='week'?'Week of ':'')+it[0].label}}}}}));
 
+  // 8) not yet delivered, by region (Region = last part of the Address)
+  { const R={}, pSeen={};
+    cards.forEach(r=>{ const g=regionOf(r.address)||'(no region)', k=stateOf(r); R[g]=R[g]||{t:0,d:0,p:0}; R[g].t++;
+      if(k==='Delivered'){ R[g].d++; return; } R[g].p++; R[g][k]=(R[g][k]||0)+1; pSeen[k]=1; });
+    const pStates=pendStates.filter(k=>pSeen[k]);
+    const regs=Object.keys(R).filter(g=>R[g].p).sort((a,b)=>R[b].p-R[a].p||a.localeCompare(b));
+    const allRegs=Object.keys(R).sort((a,b)=>R[b].p-R[a].p||a.localeCompare(b));
+    EXP.c8={h:['Region'].concat(pStates,['Pending total','Cards issued','Delivered','Pending share']),
+      r:allRegs.map(g=>[g].concat(pStates.map(k=>R[g][k]||0),[R[g].p,R[g].t,R[g].d,pct(R[g].p,R[g].t)]))};
+    if(!cards.length) empty('c8');
+    else if(!regs.length) empty('c8','Nothing pending — every card in this period is delivered. 🎉');
+    else { const totP=regs.reduce((a,g)=>a+R[g].p,0), top=regs.slice(0,15);
+      $('c8').innerHTML='<div class="hint" style="margin:0 0 8px"><b>'+totP.toLocaleString()+'</b> pending card'+(totP>1?'s':'')+' in <b>'+regs.length+'</b> region'+(regs.length>1?'s':'')+
+        (regs.length>15?' · showing the top 15 — Excel export has every region':'')+'</div><div style="position:relative;height:'+Math.max(200,top.length*38+70)+'px"><canvas></canvas></div>';
+      let gi=0;
+      DASH.charts.push(new Chart($('c8').querySelector('canvas'),{type:'bar',plugins:[endLbl],data:{labels:top,datasets:pStates.map((k,i)=>({label:k,data:top.map(g=>R[g][k]||0),...bar(stateColor(k)||extra[(gi++)%extra.length]),borderWidth:{top:0,right:0,bottom:0,left:i?2:0}}))},
+        options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:34}},scales:{x:{...axis,stacked:true,beginAtZero:true,ticks:{...axis.ticks,precision:0}},y:{...axis,stacked:true,grid:{display:false}}},
+          plugins:{legend,tooltip:{...tt,mode:'index',callbacks:{footer:it=>{const g=top[it[0].dataIndex];return 'Pending: '+R[g].p+' of '+R[g].t+' cards ('+pct(R[g].p,R[g].t)+') · Delivered: '+R[g].d;}}}}}})); }
+  }
+
   // 4) by unit — one stacked bar per delivery status (Delivered, On Hold, …)
   const stName=s=>{const k=lc(s.delivery_card_status); return k==='delivered'?'Delivered':k==='on hold'?'On Hold':k==='not delivered'?'Not Delivered':(s.delivery_card_status||'(no status)');};
   const U={}, stSeen={}; subs.forEach(s=>{ const u=normTxt(s.delivery_unit)||'(none)', k=stName(s); U[u]=U[u]||{t:0,d:0}; U[u][k]=(U[u][k]||0)+1; U[u].t++; if(k==='Delivered')U[u].d++; stSeen[k]=1; });
@@ -1879,7 +1920,7 @@ function dashRender(){
       '</tbody></table></div>'+(staff.length>10?'<div class="hint" style="margin:6px 0 0">Showing top 10 of '+staff.length+' — Excel export has everyone.</div>':'');
 
   // Excel buttons
-  const names={d0:'delivery_overview',o5:'not_activated_cards_by_age',o6:'onboarding_staff_performance',k1:'collections_overview',k3:'person_in_charge_performance',o1:'onboarding_overview',o2:'new_onboarding_msd_vs_madd',o3:'card_activation_rate',o4:'top_onboarding_staff',c0:'issued_vs_delivered',l1:'late_payment_vs_repayment',f1:'interest_and_late_fees',c1:'delivery_status',c2:'pending_by_age',c3:'deliveries_over_time',c4:'deliveries_by_unit',c5:'deliveries_by_branch',c6:'new_vs_reissue',c7:'top_delivery_staff'};
+  const names={d0:'delivery_overview',o5:'not_activated_cards_by_age',o6:'onboarding_staff_performance',k1:'collections_overview',k3:'person_in_charge_performance',o1:'onboarding_overview',o2:'new_onboarding_msd_vs_madd',o3:'card_activation_rate',o4:'top_onboarding_staff',c0:'issued_vs_delivered',l1:'late_payment_vs_repayment',f1:'interest_and_late_fees',c1:'delivery_status',c2:'pending_by_age',c3:'deliveries_over_time',c4:'deliveries_by_unit',c5:'deliveries_by_branch',c6:'new_vs_reissue',c7:'top_delivery_staff',c8:'pending_by_region'};
   $('dGrid').querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{ const id=b.getAttribute('data-dx'), e=EXP[id];
     if(!e||!e.r.length) return popup('Nothing to export for this period.');
     if(id==='f1'||id==='l1'||id[0]==='o'||id[0]==='k') return exportXlsx(names[id]+'.xlsx',e.h,e.r);
@@ -2007,8 +2048,8 @@ function settingsHolder(){
       '<button class="btn-sm" style="background:var(--accent);margin-top:10px;padding:9px 14px" id="ch_save">Add card</button></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Address','Create date','Reason','Delivered by','Card status','Actions'];
-  const exportHead=['Customer name','Type','Address','Create date','Reason','Delivered by','Unit','Delivery date','Card status'];
+  const colHead=['Customer name','Type','Address','Region','Create date','Reason','Delivered by','Card status','Actions'];
+  const exportHead=['Customer name','Type','Address','Region','Create date','Reason','Delivered by','Unit','Delivery date','Card status'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
@@ -2016,6 +2057,7 @@ function settingsHolder(){
     '<div style="display:flex;flex-direction:column;flex:1;min-width:200px">'+lab('Card holder')+'<input id="chSearch" placeholder="Search card holder…"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('From (create date)')+'<input type="date" id="cFrom" style="width:150px"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('To (create date)')+'<input type="date" id="cTo" style="width:150px"></div>'+
+    '<div style="display:flex;flex-direction:column">'+lab('Region')+'<select id="cRegion" style="width:160px"><option value="">All</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Reason')+'<select id="cReason" style="width:190px"><option value="">All</option><option value="__new">New card (no reason)</option><option value="__re">All re-issues</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Card status')+'<select id="cStatus" style="width:170px"><option value="">All</option><option value="__none">Not yet submitted</option>'+[...new Set(OPTIONS.cardStatus||[])].sort().map(x=>'<option>'+escHtml(x)+'</option>').join('')+'</select></div>'+
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
@@ -2023,9 +2065,10 @@ function settingsHolder(){
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button></div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
-    const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value;
+    const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value;
     return CARDS.filter(r=>{
       if(term && !String(r.cardholder_name).toLowerCase().includes(term))return false;
+      if(rg && (regionOf(r.address)||'__none')!==rg)return false;
       const rr=normTxt(r.reason_for_reissue).toLowerCase();
       if(rs==='__new'){ if(rr)return false; } else if(rs==='__re'){ if(!rr)return false; } else if(rs && rr!==rs)return false;
       const l=LATEST[String(r.id)];
@@ -2040,7 +2083,7 @@ function settingsHolder(){
     const rows=matchRows(); const esc=s=>(s==null||s===''?'—':escHtml(s));
     $('chList').innerHTML=rows.length?(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+(admin?bulkHead():'')+colHead.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
-        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td>'+esc(r.address)+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(r.reason_for_reissue)+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
+        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td>'+esc(r.address)+'</td><td>'+esc(regionOf(r.address))+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(r.reason_for_reissue)+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
           '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+idx+'">Edit</button>'+
           (admin?' <button class="btn-xs" style="background:var(--danger)" data-delc="'+idx+'">Remove</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
@@ -2062,6 +2105,9 @@ function settingsHolder(){
       rsel.innerHTML='<option value="">All</option><option value="__new">New card (no reason)</option><option value="__re">All re-issues</option>'+
         [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,t])=>'<option value="'+escHtml(k)+'">'+escHtml(t)+'</option>').join('');
       rsel.value=[...rsel.options].some(o=>o.value===keep)?keep:''; }
+    { const gsel=$('cRegion'), keep=gsel.value, regs=[...new Set(CARDS.map(c=>regionOf(c.address)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      gsel.innerHTML='<option value="">All</option>'+regs.map(x=>'<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>').join('')+(CARDS.some(c=>!regionOf(c.address))?'<option value="__none">(no region)</option>':'');
+      gsel.value=[...gsel.options].some(o=>o.value===keep)?keep:''; }
     const sel=$('cStatus'), have=new Set([...sel.options].map(o=>o.value));
     (su.data||[]).map(s=>s.delivery_card_status).filter(x=>x&&!have.has(x)).forEach(x=>{have.add(x);const o=document.createElement('option');o.textContent=x;sel.appendChild(o);});
     draw();
@@ -2069,9 +2115,9 @@ function settingsHolder(){
   // Conditions are applied when Search is clicked (Search also reloads the latest data).
   $('cSearch').onclick=load;
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
-  $('cReason').onchange=draw;
-  $('cClear').onclick=()=>{['chSearch','cReason','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'Reissue':'New',r.address,fmtD(r.create_date),r.reason_for_reissue,l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
+  $('cReason').onchange=draw; $('cRegion').onchange=draw;
+  $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'Reissue':'New',r.address,regionOf(r.address),fmtD(r.create_date),r.reason_for_reissue,l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('card_data.xlsx',exportHead,rows);};
   renderUploader($('upWrap'),()=>load());
   $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim();
@@ -2616,8 +2662,11 @@ function makeMockClient(){
       action_log:[{at:lpNow,by:'Demo Admin',event:'Case added',status:a[5],late_count:a[2],remark:a[6]}]}));
   const lpTouch=(row,old)=>{ if(!row.status) row.status=Number(row.late_count)>=3?'Loan Recovery':'In Processing'; const t=new Date().toISOString(); row.updated_at=t;
     if(row.status==='Done repayment'){ if(!row.repayment_date) row.repayment_date=t.slice(0,10); } else row.repayment_date=null;
-    const log=(old&&old.action_log)||[]; if(!old||row.status!==old.status||Number(row.late_count)!==Number(old.late_count))
-      row.action_log=log.concat([{at:t,by:'Demo Admin',event:old?'Updated':'Case added',status:row.status,late_count:row.late_count,remark:row.remark||''}]); else row.action_log=log; return row; };
+    const log=(old&&old.action_log)||[], nv=v=>v==null||v===''?null:String(v);
+    const changes=LP_LOG_FIELDS.map(([f])=>f).filter(f=>!old?nv(row[f])!==null:nv(row[f])!==nv(old[f])).map(f=>({f,from:old?old[f]??null:null,to:row[f]??null}));
+    if(!old||changes.length){ const ev=!old?'Case added':(row.status==='Done repayment'&&old.status!=='Done repayment')?'Done repayment':(row.status!==old.status)?'Status changed':'Updated';
+      row.action_log=log.concat([{at:t,by:'Demo Admin',event:ev,status:row.status,late_count:row.late_count,min_due:row.min_due??null,full_amount:row.full_amount??null,remark:row.remark||'',changes}]); }
+    else row.action_log=log; return row; };
   const onboarding=[]; { const nm=['SOK DARA','CHAN THIDA','LIM SOPHEA','KEO VUTHY','MEAS SREYNICH','HENG RITHY','PICH SOKHA','TOUCH MONY','SAY CHENDA','RIN VISAL','OUK SAMNANG','YIM BOPHA'],
       st=['C-Declared','A-Active','A-Active','A-Active','9-Closed','A-Active','C-Declared'], sf=['Sokha','Vanna','Dara','Sophea','Piseth','Ratana'], dp=['MSD','MADD','MSD','MADD','MSD'];
     let id=0; for(let m=1;m<=11;m++) for(let i=0;i<4+m;i++){ const k=(m*7+i*3)%nm.length;
