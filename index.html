@@ -591,7 +591,8 @@ function submitSingle(host){
 function submitUploader(host){
   host.innerHTML=
     '<p class="hint">Upload a CSV or Excel file — each row becomes one delivery record. Required columns: <b>cardholder_name</b> (must match Card Data), <b>branch_code</b> (number), <b>delivery_name</b> (CAPITAL letters; lowercase is converted), <b>staff_id</b> (number), <b>delivery_unit</b>, <b>delivery_date</b> (DD-MMM-YY e.g. 17-Nov-26, or an Excel date; not before the card create date), <b>delivery_card_status</b>. Optional: <b>remark</b> (required unless status is Delivered), <b>reason_for_reissue</b> (to pick a specific card when a name has more than one).</p>'+
-    '<input type="file" id="s_file" accept=".csv,.xlsx,.xls" style="margin-top:6px">'+
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
+    '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
     '<div id="sPrev"></div>'+
     '<button class="primary" id="sUpBtn" disabled>Validate &amp; submit</button>'+
     '<div class="msg" id="sUpMsg"></div><div id="sUpResult"></div>';
@@ -607,6 +608,19 @@ function submitUploader(host){
     reasonforreissue:'reason_for_reissue',reissuereason:'reason_for_reissue',reason:'reason_for_reissue',reissue:'reason_for_reissue'};
   const norm=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,'');
   const fmtDate=toISO;
+  $('sTpl').onclick=()=>{ const L=a=>(a&&a.length?a:['(none set up yet)']);
+    downloadTemplate('submit_template.xlsx',[
+      ['Cardholder Name','Yes','Must match a name in Card Data exactly (extra spaces / case are ignored).','SOK DARA'],
+      ['Branch Code','Yes','Branch number — see the allowed list below.',(OPTIONS.branch||[])[0]||'100'],
+      ['Delivery Name','Yes','Name of the staff who delivered the card, in CAPITAL letters (lowercase is converted).','CHAN THIDA'],
+      ['Staff ID','Yes','Numbers only.','10234'],
+      ['Delivery Unit','Yes','See the allowed list below.',(OPTIONS.unit||[])[0]||'Team A'],
+      ['Delivery Date','Yes','DD-MMM-YY (e.g. 17-Nov-26) or an Excel date. Not before the card create date, not in the future.','17-Nov-26'],
+      ['Delivery Card Status','Yes','See the allowed list below. On Hold cards can be submitted again later; Delivered / Not Delivered cards cannot.','Delivered'],
+      ['Remark','If status is not Delivered','Why the card was not delivered / is on hold.','Customer not at shop'],
+      ['Reason for Reissue','No','Only when a name has more than one card — picks which card this row is for. Leave blank for the new card.','']],
+      [['Allowed Branch Codes',L(OPTIONS.branch)],['Allowed Delivery Units',L(OPTIONS.unit)],['Allowed Delivery Card Status',L(OPTIONS.cardStatus)],
+       ['Tips',['One row = one delivery record.','Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]); };
   $('s_file').onchange=function(){
     const file=this.files&&this.files[0]; if(!file)return;
     const r=new FileReader();
@@ -2135,12 +2149,20 @@ function settingsHolder(){
 function renderUploader(host,onDone){
   host.innerHTML=
     '<p class="hint">Upload the daily card list (CSV or Excel). Each row adds a card. A customer can have one <b>new</b> card (blank reason) plus any number of <b>reissues</b>. Customers are matched by <b>name + address</b> — the same name at a different address is treated as a different person. Columns: <b>cardholder_name / customer name</b> (required), <b>address</b> (required), <b>create_date</b> (required; creating in TWCMS — DD-MMM-YY e.g. 17-Nov-26, or an Excel date), reason_for_reissue (blank = new). <b>Duplicate new cards are rejected</b> — rows whose customer already has a new card, or appears twice as a new card in the file.</p>'+
-    '<input type="file" id="f_file" accept=".csv,.xlsx,.xls" style="margin-top:6px">'+
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="f_file" accept=".csv,.xlsx,.xls">'+
+    '<button type="button" class="btn-sm" id="fTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
     '<div id="upPrev"></div>'+
     '<button class="primary" id="upBtn" disabled>Upload &amp; merge</button>'+
     '<div class="msg" id="upMsg"></div><div id="upResult"></div>';
   let parsed=null;
   const FIELDS=['cardholder_name','address','create_date','reason_for_reissue'];
+  $('fTpl').onclick=()=>downloadTemplate('card_data_template.xlsx',[
+      ['Cardholder Name','Yes','Customer name as on the card.','SOK DARA'],
+      ['Address','Yes','Full address, separated by commas. The last part becomes the Region automatically.','119,N/A,271,Phum 3,Phsar Daeum Thkov,Chamkar Mon,Phnom Penh'],
+      ['Create Date','Yes','Creating date in TWCMS — DD-MMM-YY (e.g. 17-Nov-26) or an Excel date.','17-Nov-26'],
+      ['Reason for Reissue','No','Blank = new card. Fill it for a reissued card (e.g. Lost, Damaged, Expired).','']],
+    [['Rules',['One row = one card.','Customers are matched by Name + Address.','A customer can have only ONE new card (blank reason); reissues are unlimited.',
+      'Region is NOT a column — it is taken from the last part of the Address.','Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]);
   const MAP={cardholdername:'cardholder_name',customername:'cardholder_name',customer:'cardholder_name',name:'cardholder_name',cardholder:'cardholder_name',address:'address',location:'address',createdate:'create_date',creatingintwcms:'create_date',createdintwcms:'create_date',createddate:'create_date',twcms:'create_date',reasonforreissue:'reason_for_reissue',reissuereason:'reason_for_reissue',reason:'reason_for_reissue',reissue:'reason_for_reissue'};
   const norm=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,'');
   const nameKey=v=>String(v==null?'':v).trim().replace(/\s+/g,' ').toLowerCase();
@@ -2588,6 +2610,19 @@ function filterBar(p,units,statuses){
   '</div>';
 }
 /* build and download an .xlsx from header row + array-of-arrays */
+/* Upload template: sheet "Data" = the column headers only (fill your rows there),
+   sheet "How to fill" = what each column means, an example and the allowed values.
+   Examples are kept off the Data sheet so they can never be uploaded by mistake. */
+function downloadTemplate(filename,cols,extra){
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet([cols.map(c=>c[0])]); ws['!cols']=cols.map(c=>({wch:Math.max(14,c[0].length+4)}));
+  XLSX.utils.book_append_sheet(wb,ws,'Data');
+  const help=[['Column','Required','How to fill','Example']].concat(cols.map(c=>[c[0],c[1],c[2],c[3]]));
+  (extra||[]).forEach(b=>{ help.push([]); help.push([b[0]]); b[1].forEach(v=>help.push(['',v])); });
+  const wh=XLSX.utils.aoa_to_sheet(help); wh['!cols']=[{wch:24},{wch:12},{wch:70},{wch:30}];
+  XLSX.utils.book_append_sheet(wb,wh,'How to fill');
+  XLSX.writeFile(wb,filename);
+}
 function exportXlsx(filename,headers,rows){ const ws=XLSX.utils.aoa_to_sheet([headers].concat(rows)); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Data'); XLSX.writeFile(wb,filename); }
 function subErr(m){ m=String(m||'');
   if(/\bDUP\b/.test(m)) return 'This card has already been submitted. Only "On Hold" cards can be submitted again.';
