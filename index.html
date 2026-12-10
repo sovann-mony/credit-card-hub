@@ -203,6 +203,11 @@
   .pager .pg-b:hover:not(:disabled){background:var(--card)}
   .pager .pg-b:disabled{opacity:.4;cursor:default;color:var(--hint)}
   body.dark .pager .pg-b{background:var(--card)}
+  /* single-entry form grid — matches Onboarding add-card */
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 14px}
+  .fgrid>div{display:flex;flex-direction:column;min-width:0}
+  .fgrid label{margin:8px 0 4px}
+  .fgrid .full{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -560,16 +565,17 @@ function viewSubmit(hostId){
 function submitSingle(host, onDone){
   let selectedCard=null, t=null;
   host.innerHTML =
-    lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type to search card holder…"><div id="hResults"></div><div class="lookup" id="lookup"></div>'+
-    lbl(F.branch)+'<div class="combo"><input id="f_branch" autocomplete="off" placeholder="Type branch code or name to search"><div class="combo-list" id="f_branch_list"></div></div>'+
-    lbl(F.dname)+'<input id="f_dname" placeholder="CAPITAL LETTERS ONLY">'+
-    lbl(F.staff)+'<input id="f_staff" inputmode="numeric" placeholder="Numbers only">'+
-    lbl(F.unit)+'<select id="f_unit"><option value="">Select…</option>'+opts(OPTIONS.unit)+'<option value="__other">Other…</option></select>'+
-      '<input id="f_unit_other" placeholder="Enter unit / team" style="display:none;margin-top:6px">'+
-    lbl(F.status)+'<select id="f_status"><option value="">Select…</option>'+opts(OPTIONS.cardStatus)+'</select>'+
-    '<label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date">'+
-    '<label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea>'+
-    '<button class="primary" id="subBtn">Submit</button><div class="msg" id="subMsg"></div>'+
+    '<div class="card" style="padding:14px;margin-bottom:12px"><div class="fgrid">'+
+      '<div class="full">'+lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type to search card holder…"><div id="hResults"></div><div class="lookup" id="lookup"></div></div>'+
+      '<div>'+lbl(F.branch)+'<div class="combo"><input id="f_branch" autocomplete="off" placeholder="Type branch code or name to search"><div class="combo-list" id="f_branch_list"></div></div></div>'+
+      '<div>'+lbl(F.dname)+'<input id="f_dname" placeholder="CAPITAL LETTERS ONLY"></div>'+
+      '<div>'+lbl(F.staff)+'<input id="f_staff" inputmode="numeric" placeholder="Numbers only"></div>'+
+      '<div>'+lbl(F.unit)+'<select id="f_unit"><option value="">Select…</option>'+opts(OPTIONS.unit)+'<option value="__other">Other…</option></select><input id="f_unit_other" placeholder="Enter unit / team" style="display:none;margin-top:6px"></div>'+
+      '<div>'+lbl(F.status)+'<select id="f_status"><option value="">Select…</option>'+opts(OPTIONS.cardStatus)+'</select></div>'+
+      '<div><label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date"></div>'+
+      '<div class="full"><label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea></div>'+
+    '</div>'+
+    '<button class="primary" id="subBtn" style="margin-top:14px">Submit</button><div class="msg" id="subMsg"></div></div>'+
     (!ME?'<p class="hint" style="margin-top:16px;text-align:center;font-size:13px;line-height:1.5">If you have any concerns, please contact our <a id="subHelp" style="color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">Credit Card Support Team</a></p>':'');
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   function pick(r){
@@ -654,11 +660,13 @@ function submitSingle(host, onDone){
 /* ---------- HISTORY ---------- */
 function submitUploader(host, onDone){
   host.innerHTML=
-    '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
-    '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
-    '<div id="sPrev"></div>'+
-    '<button class="primary" id="sUpBtn" disabled>Validate &amp; submit</button>'+
-    '<div class="msg" id="sUpMsg"></div><div id="sUpResult"></div>';
+    '<div class="card" style="padding:14px;margin-bottom:12px">'+
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
+      '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
+      '<div id="sPrev"></div>'+
+      '<button class="primary" id="sUpBtn" disabled>Validate &amp; submit</button>'+
+      '<div class="msg" id="sUpMsg"></div><div id="sUpResult"></div>'+
+    '</div>';
   let parsed=null;
   const MAP={cardholdername:'cardholder_name',customername:'cardholder_name',customer:'cardholder_name',name:'cardholder_name',cardholder:'cardholder_name',
     branchcode:'branch_code',branch:'branch_code',branchcodestaff:'branch_code',
