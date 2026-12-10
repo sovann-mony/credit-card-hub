@@ -557,7 +557,7 @@ function viewSubmit(hostId){
   }
   submitSingle($('subArea'));
 }
-function submitSingle(host){
+function submitSingle(host, onDone){
   let selectedCard=null, t=null;
   host.innerHTML =
     lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type to search card holder…"><div id="hResults"></div><div class="lookup" id="lookup"></div>'+
@@ -570,7 +570,7 @@ function submitSingle(host){
     '<label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date">'+
     '<label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea>'+
     '<button class="primary" id="subBtn">Submit</button><div class="msg" id="subMsg"></div>'+
-    (!ME?'<button type="button" class="btn-sm" id="subHelp" style="width:100%;margin-top:14px;background:#0a7bb5;padding:12px;font-size:14px">📞 Contact Credit Card Support Team</button>':'');
+    (!ME?'<p class="hint" style="margin-top:16px;text-align:center;font-size:13px;line-height:1.5">If you have any concerns, please contact our <a id="subHelp" style="color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">Credit Card Support Team</a></p>':'');
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   function pick(r){
     selectedCard=r; $('f_holder').value=r.cardholder_name; $('hResults').innerHTML='';
@@ -641,18 +641,18 @@ function submitSingle(host){
       const {error}=await sb.from('submissions').insert(payload);
       this.disabled=false;
       if(error){ popup(subErr(error.message)); }
-      else { submitSingle(host); submittedBox(payload); }
+      else { submitSingle(host, onDone); submittedBox(payload); onDone&&onDone(); }
     }else{
       const res=await tgCall('submit',{record:payload});
       this.disabled=false;
       if(res.error){ popup(res.error); }
-      else { submitSingle(host); submittedBox(payload); }
+      else { submitSingle(host, onDone); submittedBox(payload); onDone&&onDone(); }
     }
   };
 }
 
 /* ---------- HISTORY ---------- */
-function submitUploader(host){
+function submitUploader(host, onDone){
   host.innerHTML=
     '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
     '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
@@ -750,6 +750,7 @@ function submitUploader(host){
       exportName:'rejected_delivery_records.xlsx',
       exportHeaders:['Row','Card holder','Delivery date (file)','Status (file)','Reason','Details'],
       exportRows:fails.map(f=>[f[0],f[1],fmtD(f[3]),f[4]||'',f[2],f[5]||''])});
+    if(ok) onDone&&onDone();
     $('s_file').value=''; parsed=null; $('sPrev').innerHTML=''; $('sUpBtn').disabled=true;
   };
 
@@ -759,9 +760,9 @@ async function viewHistory(){
     '<div id="subTabs" style="display:flex;gap:6px;margin-bottom:12px"><button class="setTab active" id="tabSingle">Single entry</button><button class="setTab" id="tabUpload">Upload file</button></div>'+
     '<div id="subArea" style="margin-bottom:22px"></div>'+
     '<div id="histBar"></div><div id="hist"><div class="empty ldg">Loading…</div></div>';
-  $('tabSingle').onclick=()=>{$('tabSingle').classList.add('active');$('tabUpload').classList.remove('active');submitSingle($('subArea'));};
-  $('tabUpload').onclick=()=>{$('tabUpload').classList.add('active');$('tabSingle').classList.remove('active');submitUploader($('subArea'));};
-  submitSingle($('subArea'));
+  $('tabSingle').onclick=()=>{$('tabSingle').classList.add('active');$('tabUpload').classList.remove('active');submitSingle($('subArea'),load);};
+  $('tabUpload').onclick=()=>{$('tabUpload').classList.add('active');$('tabSingle').classList.remove('active');submitUploader($('subArea'),load);};
+  submitSingle($('subArea'),load);
   let ALL=[]; const HSEL=new Set();
   // Filter bar is built once; the lists combine the Settings options with values already used.
   const uniq=a=>{const m=new Map();(a||[]).forEach(v=>{const t=normTxt(v);if(t&&!m.has(t.toLowerCase()))m.set(t.toLowerCase(),t);});return [...m.values()].sort((x,y)=>x.localeCompare(y));};
@@ -2793,7 +2794,7 @@ function contactSupport(){
   box.innerHTML='<div class="card" style="background:var(--bg);max-width:380px;width:100%;padding:20px;text-align:center">'+
     '<div style="font-size:34px;line-height:1">📞</div>'+
     '<div style="font-weight:800;font-size:17px;margin:8px 0 4px">Credit Card Support Team</div>'+
-    '<div class="hint" style="margin:0 0 14px">If you have any concerns, please contact our Credit Card Support Team.</div>'+
+    '<div class="hint" style="margin:0 0 14px">Please reach out to us anytime:</div>'+
     '<div class="card" style="margin-bottom:8px;text-align:left"><div style="font-weight:700">Mr. CHHEN Pheap</div><a href="tel:016796505" style="color:var(--accent);font-weight:700;font-size:15px;text-decoration:none">016 796 505</a></div>'+
     '<div class="card" style="margin-bottom:4px;text-align:left"><div style="font-weight:700">Ms. CHEA Sreynath</div><a href="tel:015271125" style="color:var(--accent);font-weight:700;font-size:15px;text-decoration:none">015 271 125</a></div>'+
     '<button type="button" class="btn-sm" style="width:100%;margin-top:14px;background:var(--accent);padding:11px">Close</button></div>';
