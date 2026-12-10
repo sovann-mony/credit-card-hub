@@ -17,8 +17,8 @@
   body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
   /* layout */
   #app{display:none;min-height:100vh}
-  .layout{display:flex;min-height:100vh;max-width:1560px;margin:0 auto}
-  .side{width:210px;flex:0 0 210px;background:#003349;color:#cbd2e0;display:flex;flex-direction:column;padding:10px 0;position:sticky;top:0;height:100vh;align-self:flex-start;overflow-y:auto}
+  .layout{display:flex;min-height:100vh}
+  .side{width:210px;flex:0 0 210px;background:#003349;color:#cbd2e0;display:flex;flex-direction:column;padding:10px 0;position:fixed;left:0;top:0;height:100vh;z-index:40;overflow-y:auto}
   .brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;font-size:15px;padding:10px 12px 14px;border-bottom:1px solid #0b3a52;margin-bottom:6px}
   .brand .bt{display:flex;flex-direction:column;line-height:1.05}
   .brand small{font-weight:400;color:#9aa4b8;font-size:9.5px;letter-spacing:.3px}
@@ -29,7 +29,7 @@
   .nav a:hover{background:#014a66}
   .nav a.active{background:#014a66;color:#fff;border-left-color:#0088cc}
   .nav a.hide{display:none}
-  .content{flex:1;display:flex;flex-direction:column;min-width:0}
+  .content{flex:1;display:flex;flex-direction:column;min-width:0;margin-left:210px}
   .topbar{display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:30}
   .tb-brand{display:none;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--text)}
   .tb-right{display:flex;align-items:center;gap:14px;margin-left:auto}
@@ -164,6 +164,7 @@
   .seg.active{background:var(--accent);color:#fff}
   @media(max-width:767px){
     .layout{flex-direction:column;max-width:none;margin:0}
+    .content{margin-left:0}
     .side{flex:none;width:100%;height:0;padding:0;background:none;position:static;overflow:visible}
     .side .brand{display:none}
     .topbar{padding:9px 14px}
@@ -185,11 +186,29 @@
   #splash .sl{width:160px;height:160px;background:var(--logo) center/contain no-repeat;animation:splashpop .6s ease}
   #splash .sn{color:#fff;font-weight:800;font-size:22px;letter-spacing:.3px;animation:splashpop .6s ease .05s both}
   @keyframes splashpop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
+  /* data-loading spinner */
+  .empty.ldg{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--hint)}
+  .empty.ldg:before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:ccspin .7s linear infinite}
+  @keyframes ccspin{to{transform:rotate(360deg)}}
+  /* top route progress bar */
+  #rbar{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#0a7bb5,#2f93cc);z-index:9998;opacity:0;transition:width .25s ease,opacity .3s ease;box-shadow:0 0 8px rgba(47,147,204,.6)}
+  #rbar.on{opacity:1}
+  /* table pagination */
+  .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 2px 2px;font-size:12.5px;color:var(--hint)}
+  .pager .pg-info b{color:var(--text)}
+  .pager .pg-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+  .pager .pg-size select{width:auto;padding:5px 7px;font-size:12.5px}
+  .pager .pg-page{font-weight:700;color:var(--text);margin:0 4px}
+  .pager .pg-b{padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer}
+  .pager .pg-b:hover:not(:disabled){background:var(--card)}
+  .pager .pg-b:disabled{opacity:.4;cursor:default;color:var(--hint)}
+  body.dark .pager .pg-b{background:var(--card)}
 </style>
 </head>
 <body>
 <div id="splash" onclick="this.classList.add('hide')"><div class="sl"></div><div class="sn">Credit Card Hub</div></div>
 <script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.classList.add('hide');},1800);</script>
+<div id="rbar"></div>
 <div class="banner" id="cfgBanner" style="display:none">⚠️ Set SUPABASE_URL and SUPABASE_ANON_KEY at the top of index.html</div>
 
 <!-- AUTH -->
@@ -236,7 +255,7 @@
         <a data-view="history"   data-roles="officer,admin"><span class="ic">🕑</span><span class="lb">History</span></a>
         <a data-view="cards"     data-roles="officer,admin"><span class="ic">💳</span><span class="lb">Card Data</span></a>
         <a data-view="onboarding" data-roles="officer,admin"><span class="ic">🧾</span><span class="lb">Onboarding</span></a>
-        <a data-view="fees"      data-roles="officer,admin"><span class="ic">💰</span><span class="lb">Interest Rate</span></a>
+        <a data-view="fees"      data-roles="officer,admin"><span class="ic">💰</span><span class="lb">Interest Earn</span></a>
         <a data-view="late"      data-roles="officer,admin"><span class="ic">⏰</span><span class="lb">Late Payment</span></a>
         <a data-view="dashboard" data-roles="officer,admin"><span class="ic">📊</span><span class="lb">Dashboard</span></a>
         <a data-view="profile"   data-roles="officer,admin"><span class="ic">👤</span><span class="lb">Profile</span></a>
@@ -474,9 +493,49 @@ function pageHero(view,hostId){ const cfg=PAGE_HERO[view], m=$(hostId||'main'); 
   box.innerHTML='<h2><span class="pic">'+cfg[0]+'</span>'+escHtml(h.textContent)+'</h2><div class="sub">'+(hostId==='publicMain'?'Fill in the delivery details below, then tap Submit':cfg[2])+'</div>'; h.replaceWith(box); }
 function go(view){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-view')===view));
+  routeBar(true);
   const r=({submit:viewSubmit,history:viewHistory,onboarding:viewOnboarding,cards:viewCards,fees:viewFees,late:viewLate,dashboard:viewDashboard,profile:viewProfile,settings:viewSettings}[view])();
-  pageHero(view); if(r&&r.then) r.then(()=>pageHero(view)).catch(()=>{});
+  pageHero(view);
+  if(r&&r.then) r.then(()=>{pageHero(view);routeBar(false);}).catch(()=>routeBar(false));
+  else routeBar(false);
 }
+/* top route progress bar — shows while a page loads its data */
+function routeBar(on){ const b=$('rbar'); if(!b) return;
+  if(on){ b.style.transition='none'; b.style.width='0'; b.classList.add('on'); void b.offsetWidth; b.style.transition=''; b.style.width='82%'; }
+  else { b.style.width='100%'; setTimeout(()=>{ b.classList.remove('on'); setTimeout(()=>{ if(!b.classList.contains('on')) b.style.width='0'; },320); },200); }
+}
+/* ---------- table pagination (rows per page) — applied to any large data table ---------- */
+let PG_SIZE=50; try{ const _s=parseInt(localStorage.getItem('cc_pgsize'),10); if([25,50,100,200].indexOf(_s)>=0) PG_SIZE=_s; }catch(e){}
+function paginateTable(table){
+  if(table.dataset.pg) return;
+  const tbody=table.tBodies&&table.tBodies[0]; if(!tbody) return;
+  const rows=[].slice.call(tbody.rows);
+  if(rows.length<=PG_SIZE) return;           // only paginate when there's more than one page
+  table.dataset.pg='1';
+  let page=1;
+  const wrap=table.closest('div')||table;
+  const bar=document.createElement('div'); bar.className='pager';
+  wrap.insertAdjacentElement('afterend',bar);
+  function draw(){
+    const total=rows.length, size=PG_SIZE, pages=Math.max(1,Math.ceil(total/size));
+    if(page>pages)page=pages; if(page<1)page=1;
+    const start=(page-1)*size, end=Math.min(start+size,total);
+    for(let i=0;i<rows.length;i++) rows[i].style.display=(i>=start&&i<end)?'':'none';
+    bar.innerHTML='<div class="pg-info">Showing <b>'+(total?start+1:0)+'–'+end+'</b> of <b>'+total.toLocaleString()+'</b></div>'+
+      '<div class="pg-ctl"><label class="pg-size">Rows <select>'+[25,50,100,200].map(n=>'<option'+(n===size?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+      '<span class="pg-page">Page '+page+' of '+pages+'</span>'+
+      '<button class="pg-b" data-a="first"'+(page<=1?' disabled':'')+'>« First</button>'+
+      '<button class="pg-b" data-a="prev"'+(page<=1?' disabled':'')+'>‹ Prev</button>'+
+      '<button class="pg-b" data-a="next"'+(page>=pages?' disabled':'')+'>Next ›</button>'+
+      '<button class="pg-b" data-a="last"'+(page>=pages?' disabled':'')+'>Last »</button></div>';
+    bar.querySelector('select').onchange=function(){ const v=parseInt(this.value,10)||50; PG_SIZE=v; try{localStorage.setItem('cc_pgsize',v);}catch(e){} page=1; draw(); };
+    bar.querySelectorAll('.pg-b').forEach(function(b){ b.onclick=function(){ const a=b.getAttribute('data-a'); page=a==='first'?1:a==='prev'?page-1:a==='next'?page+1:pages; draw(); try{wrap.scrollIntoView({block:'nearest'});}catch(e){} }; });
+  }
+  draw();
+}
+function scanPaginate(){ try{ document.querySelectorAll('#main table.htable:not([data-pg])').forEach(paginateTable); }catch(e){} }
+(function(){ const m=document.getElementById('main'); if(!m||!window.MutationObserver) return;
+  new MutationObserver(function(){ scanPaginate(); }).observe(m,{childList:true,subtree:true}); })();
 
 /* ---------- SUBMIT ---------- */
 function lbl(f){ return '<label>'+f[0]+' <span class="req">*</span><span class="km">'+f[1]+'</span></label>'; }
@@ -511,8 +570,7 @@ function submitSingle(host){
     lbl(F.status)+'<select id="f_status"><option value="">Select…</option>'+opts(OPTIONS.cardStatus)+'</select>'+
     '<label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date">'+
     '<label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea>'+
-    '<button class="primary" id="subBtn">Submit</button><div class="msg" id="subMsg"></div>'+
-    '<p class="hint">Pick the card holder from the search list — only names in the uploaded data can be submitted, and each card can be submitted once.</p>';
+    '<button class="primary" id="subBtn">Submit</button><div class="msg" id="subMsg"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   function pick(r){
     selectedCard=r; $('f_holder').value=r.cardholder_name; $('hResults').innerHTML='';
@@ -595,7 +653,6 @@ function submitSingle(host){
 /* ---------- HISTORY ---------- */
 function submitUploader(host){
   host.innerHTML=
-    '<p class="hint">Upload a CSV or Excel file — each row becomes one delivery record. Required columns: <b>cardholder_name</b> (must match Card Data), <b>branch_code</b> (code, e.g. 100 — or the full “100 - Head Office”), <b>delivery_name</b> (CAPITAL letters; lowercase is converted), <b>staff_id</b> (number), <b>delivery_unit</b>, <b>delivery_date</b> (DD-MMM-YY e.g. 17-Nov-26, or an Excel date; not before the card create date), <b>delivery_card_status</b>. Optional: <b>remark</b> (required unless status is Delivered), <b>reason_for_reissue</b> (to pick a specific card when a name has more than one).</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
     '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
     '<div id="sPrev"></div>'+
@@ -697,7 +754,7 @@ function submitUploader(host){
 
 }
 async function viewHistory(){
-  $('main').innerHTML='<h2>History</h2><div id="histBar"></div><div id="hist"><div class="empty">Loading…</div></div>';
+  $('main').innerHTML='<h2>History</h2><div id="histBar"></div><div id="hist"><div class="empty ldg">Loading…</div></div>';
   let ALL=[]; const HSEL=new Set();
   // Filter bar is built once; the lists combine the Settings options with values already used.
   const uniq=a=>{const m=new Map();(a||[]).forEach(v=>{const t=normTxt(v);if(t&&!m.has(t.toLowerCase()))m.set(t.toLowerCase(),t);});return [...m.values()].sort((x,y)=>x.localeCompare(y));};
@@ -707,7 +764,7 @@ async function viewHistory(){
   function addMissing(selId,vals){ const sel=$(selId); const have=new Set([...sel.options].map(o=>normTxt(o.value).toLowerCase()));
     vals.forEach(v=>{ const t=normTxt(v), k=t.toLowerCase(); if(!t||have.has(k)) return; have.add(k); const o=document.createElement('option');o.textContent=t;sel.appendChild(o); }); }
   async function load(){
-    $('hist').innerHTML='<div class="empty">Loading…</div>';
+    $('hist').innerHTML='<div class="empty ldg">Loading…</div>';
     const {data,error}=await fetchAll('submissions','*');
     if(data) data.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
     if(error){$('hist').innerHTML='<div class="empty">'+escHtml(error.message)+'</div>';return;}
@@ -801,7 +858,7 @@ async function viewFees(){
   const admin=IS_ADMIN();
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   const col=(l,h,extra)=>'<div style="display:flex;flex-direction:column'+(extra||'')+'">'+lab(l)+h+'</div>';
-  $('main').innerHTML='<h2>Interest Rate</h2>'+
+  $('main').innerHTML='<h2>Interest Earn</h2>'+
     '<div class="card" style="padding:14px;margin-bottom:12px"><div style="font-weight:700;margin-bottom:8px">Add or update a month</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
         col('Month *','<input type="month" id="fMonth" style="width:170px">')+
@@ -809,12 +866,12 @@ async function viewFees(){
         col('Late Payment Fee (USD) *','<input id="fLate" inputmode="decimal" placeholder="0.00" style="width:170px">')+
         col('Remark','<input id="fRemark" placeholder="Optional">',';flex:1;min-width:180px')+
         '<button class="btn-sm" id="fSave" style="background:var(--accent);padding:9px 18px">Save</button></div>'+
-      '<div class="hint" style="margin:6px 0 0">Amounts in US dollars. If the month is already saved, its fees are updated.</div></div>'+
+      '</div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
       col('Year','<select id="fYear" style="width:150px"><option value="">All years</option></select>')+
       '<button class="btn-sm" id="fExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
       '<div class="hint" id="fSum" style="margin:0 0 0 auto;align-self:center"></div></div>'+
-    '<div id="feeList"><div class="empty">Loading…</div></div>';
+    '<div id="feeList"><div class="empty ldg">Loading…</div></div>';
   let ROWS=[];
   const cur=()=>{ const y=$('fYear').value; return ROWS.filter(r=>!y||String(r.month).slice(0,4)===y); };
   function render(){
@@ -892,12 +949,6 @@ async function viewLate(){
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   const col=(l,h,extra)=>'<div style="display:flex;flex-direction:column'+(extra||'')+'">'+lab(l)+h+'</div>';
   $('main').innerHTML='<h2>Late Payment</h2>'+
-    '<div class="card" style="padding:12px 14px;margin-bottom:12px;border-left:4px solid #d97706">'+
-      '<div style="font-weight:700;margin-bottom:4px">📌 Rule</div>'+
-      '<div style="font-size:13px;line-height:1.55">Merchant must repay at least <b>20% (minimum due) before the 15th</b> to avoid a late payment.<br>'+
-      lpPill(LP_STATUS[0])+' under 3 late months — our team takes action to resolve the case with the merchant.<br>'+
-      lpPill(LP_STATUS[1])+' 3 consecutive late months — merchant account is <b>blocked</b>, <b>full repayment</b> required (record the <b>full amount</b>, not 20%), Loan Recovery Team takes action.<br>'+
-      lpPill(LP_STATUS[2])+' merchant has repaid. '+lpPill(LP_STATUS[3])+' Loan Recovery still can’t resolve the case.</div></div>'+
     '<div style="display:flex;gap:8px;margin-bottom:10px"><button class="setTab active" data-lt="add">Add case</button><button class="setTab" data-lt="up">Upload file</button></div>'+
     '<div class="card" id="ltAdd" style="padding:14px;margin-bottom:12px">'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
@@ -915,8 +966,6 @@ async function viewLate(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn-sm" id="lpSave" style="background:var(--accent);padding:9px 18px">Save case</button>'+
       '<span class="hint" id="lpAutoHint" style="margin:0"></span></div></div>'+
     '<div class="card" id="ltUp" style="padding:14px;margin-bottom:12px;display:none">'+
-      '<div class="hint" style="margin:0 0 8px">Excel or CSV with columns: <b>Credit name</b> (required), <b>Late payment charge</b> = number of months (required), <b>Minimum due</b> (required under 3 months), <b>Full amount</b> (required for 3+ months), <b>Months late</b> (one month, e.g. Oct-26), <b>Onboarding by</b>, <b>Person in charge</b>, <b>Status</b>, <b>Remark</b>.<br>'+
-      'Each credit name has <b>one case only</b>: if the credit name already exists, that case is <b>updated</b> (no duplicate is added); otherwise a new case is added. Blank Status = keep the current status (automatic by late months for a new case).</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="lpFile" accept=".xlsx,.xls,.csv" style="max-width:320px">'+
       '<button class="btn-sm" id="lpUpBtn" style="background:var(--accent);padding:9px 16px" disabled>Upload</button>'+
       '<button class="btn-sm" id="lpTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button><span class="hint" id="lpUpInfo" style="margin:0"></span></div></div>'+
@@ -929,7 +978,7 @@ async function viewLate(){
       '<button class="btn-sm" id="lpClear" style="background:#6b7280;padding:9px 14px">Clear</button>'+
       '<button class="btn-sm" id="lpSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
       '<button class="btn-sm" id="lpExport" style="background:var(--accent);padding:9px 14px">Export Excel</button></div>'+
-    '<div id="lpList"><div class="empty">Loading…</div></div>';
+    '<div id="lpList"><div class="empty ldg">Loading…</div></div>';
 
   // tabs
   $('main').querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ $('main').querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('active',x===b));
@@ -1127,12 +1176,6 @@ async function viewOnboarding(){
   const col=(l,h,extra)=>'<div style="display:flex;flex-direction:column'+(extra||'')+'">'+lab(l)+h+'</div>';
   const deptSel=id=>'<select id="'+id+'"><option value="">Select…</option>'+ONB_DEPTS.map(d=>'<option>'+d+'</option>').join('')+'</select>';
   $('main').innerHTML='<h2>Onboarding</h2>'+
-    '<div class="card" style="padding:12px 14px;margin-bottom:12px;border-left:4px solid #0e9aa7">'+
-      '<div style="font-weight:700;margin-bottom:4px">📌 How cards are counted</div>'+
-      '<div style="font-size:13px;line-height:1.6">Only Department <b>MSD</b> and <b>MADD</b> are counted — other departments are ignored on upload.<br>'+
-      '<b>TWO Status:</b> '+onbPill('Not activated')+' C-Declared · '+onbPill('Closed')+' 9-Closed · '+onbPill('Activated')+' any other status.<br>'+
-      '<b>Reason for reissue</b> blank = <b>new card</b>; filled = <b>re-issued card</b> (a person can have many re-issues).<br>'+
-      'Same <b>customer name + address</b> = same person. A person has only one new card — if there are more, only the <b>latest</b> is counted.</div></div>'+
     '<div style="display:flex;gap:8px;margin-bottom:10px"><button class="setTab active" data-ot="add">Add card</button><button class="setTab" data-ot="up">Upload file</button></div>'+
     '<div class="card" id="otAdd" style="padding:14px;margin-bottom:12px">'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
@@ -1148,9 +1191,6 @@ async function viewOnboarding(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn-sm" id="obSave" style="background:var(--accent);padding:9px 18px">Save card</button>'+
       '<span class="hint" id="obHint" style="margin:0"></span></div></div>'+
     '<div class="card" id="otUp" style="padding:14px;margin-bottom:12px;display:none">'+
-      '<div class="hint" style="margin:0 0 8px">Excel or CSV (e.g. the TWCMS batch export) with columns: <b>Customer Name</b>, <b>Merchant Name</b>, <b>Address</b>, <b>Creating in TWCMS</b>, <b>TWO Status</b>, <b>Reason for Reissue</b>, <b>Staff Name</b>, <b>Department</b>.<br>'+
-      'Required: Customer Name, Address, Creating in TWCMS, TWO Status, Department. Rows from departments other than MSD / MADD are <b>ignored</b>.<br>'+
-      'A row already in the system (same customer, address, TWCMS date and reason) is <b>updated</b> — so you can upload the latest export again to refresh TWO Status.</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="obFile" accept=".xlsx,.xls,.csv" style="max-width:320px">'+
       '<button class="btn-sm" id="obUpBtn" style="background:var(--accent);padding:9px 16px" disabled>Upload</button>'+
       '<button class="btn-sm" id="obTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button><span class="hint" id="obUpInfo" style="margin:0"></span></div></div>'+
@@ -1166,7 +1206,7 @@ async function viewOnboarding(){
       '<button class="btn-sm" id="obSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
       '<button class="btn-sm" id="obExport" style="background:var(--accent);padding:9px 14px">Export Excel</button></div>'+
     '<div id="obSel" style="display:none;position:sticky;top:0;z-index:5;margin-bottom:8px;padding:9px 12px;border-radius:10px;background:linear-gradient(120deg,#7f1d1d,#b91c1c);color:#fff;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 12px rgba(185,28,28,.25)"></div>'+
-    '<div id="obList"><div class="empty">Loading…</div></div>';
+    '<div id="obList"><div class="empty ldg">Loading…</div></div>';
 
   $('main').querySelectorAll('[data-ot]').forEach(b=>b.onclick=()=>{ $('main').querySelectorAll('[data-ot]').forEach(x=>x.classList.toggle('active',x===b));
     $('otAdd').style.display=b.getAttribute('data-ot')==='add'?'':'none'; $('otUp').style.display=b.getAttribute('data-ot')==='up'?'':'none'; });
@@ -1205,9 +1245,9 @@ async function viewOnboarding(){
     const rows=cur(); selBar();
     if(!rows.length){ $('obList').innerHTML='<div class="empty">'+(ROWS.length?'No cards match the filter.':'No onboarding cards yet — add one or upload the TWCMS file.')+'</div>'; return; }
     const cnt=rows.filter(r=>CNT.set.has(String(r.id))).length;
-    $('obList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length.toLocaleString()+' row'+(rows.length>1?'s':'')+' · <b>'+cnt.toLocaleString()+'</b> counted'+(rows.length>LIMIT?' · showing the latest '+LIMIT+' — use the filters or Export Excel for everything':'')+'</div>'+
+    $('obList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length.toLocaleString()+' row'+(rows.length>1?'s':'')+' · <b>'+cnt.toLocaleString()+'</b> counted</div>'+
       '<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr><th style="width:34px"><input type="checkbox" id="obAll" title="Select all rows matching the filter" style="width:17px;height:17px"'+(rows.every(r=>SEL.has(String(r.id)))?' checked':'')+'></th><th style="min-width:150px">Customer name</th><th style="min-width:140px">Merchant name</th><th style="min-width:180px">Address</th><th>Creating in TWCMS</th><th>TWO Status</th><th>Reason for reissue</th><th>Staff name</th><th>Department</th><th>Counted</th><th>Actions</th></tr></thead><tbody>'+
-      rows.slice(0,LIMIT).map(r=>{ const st=onbState(r.two_status), dep=onbDept(r.department), nb=CNT.newer(r), counted=CNT.set.has(String(r.id));
+      rows.map(r=>{ const st=onbState(r.two_status), dep=onbDept(r.department), nb=CNT.newer(r), counted=CNT.set.has(String(r.id));
         const on=SEL.has(String(r.id));
         return '<tr style="'+(counted?'':'opacity:.62;')+(on?'background:color-mix(in srgb,#dc2626 9%,transparent)':'')+'"><td><input type="checkbox" data-obc="'+r.id+'" style="width:17px;height:17px"'+(on?' checked':'')+'></td><td><b>'+escHtml(r.customer_name)+'</b></td><td>'+escHtml(r.merchant_name||'')+'</td><td>'+escHtml(r.address||'')+'</td>'+
         '<td style="white-space:nowrap">'+escHtml(fmtD(r.twcms_date)||'')+'</td><td><div style="white-space:nowrap">'+escHtml(r.two_status||'')+'</div>'+onbPill(st)+'</td>'+
@@ -1368,7 +1408,7 @@ async function viewDashboard(){
       '<div class="hint" id="dScope" style="margin:0 0 0 auto;align-self:center;color:rgba(255,255,255,.9)"></div>'+
     '</div></div>'+
     '<div class="dtabs" id="dTabs"></div>'+
-    '<div class="dash-kpis" id="dKpi"><div class="empty">Loading…</div></div>'+
+    '<div class="dash-kpis" id="dKpi"><div class="empty ldg">Loading…</div></div>'+
     '<div class="dgrid" id="dGrid"></div>';
   if(!DASH.tab){ try{ DASH.tab=localStorage.getItem('dashTab')||''; }catch(e){} }
   if(!['onb','del','col'].includes(DASH.tab)) DASH.tab='onb';
@@ -1402,7 +1442,7 @@ function dashRange(){
   return {from:null,to:null,label:'All time'};
 }
 async function dashLoad(){
-  $('dKpi').innerHTML='<div class="empty">Loading…</div>'; $('dGrid').innerHTML='';
+  $('dKpi').innerHTML='<div class="empty ldg">Loading…</div>'; $('dGrid').innerHTML='';
   const [c,s]=await Promise.all([fetchAll('merchant_card_detail','id,cardholder_name,address,create_date,reason_for_reissue'),
     fetchAll('submissions','id,card_ref,delivery_card_status,delivery_name,staff_id,branch_code,delivery_unit,delivery_date,created_at')]);
   if(c.error||s.error){ $('dKpi').innerHTML='<div class="empty">'+escHtml((c.error||s.error).message)+'</div>'; return; }
@@ -1480,11 +1520,11 @@ function dashRender(){
     box('d0','Delivery overview','Total / New / Reissues = cards by create date · Delivered, Pending = latest status of those cards · On Hold = by submit date · Submissions = delivery records',true)+
     sec('📈','Monthly trends','cards issued vs delivered · by month in the Period','del')+
     box('c0','Cards issued vs Delivered','Issued = cards by create date month · Delivered = records with status Delivered, by delivery month',true)+
-    sec('💵','Collections & fee income','Late Payment and Interest Rate pages · by month in the Period','col')+
+    sec('💵','Collections & fee income','Late Payment and Interest Earn pages · by month in the Period','col')+
     box('k1','Collections overview','Open cases and Loan Recovery = right now · other totals = the Period',true)+
     box('l1','Late Payment vs Repayment','Cases from the Late Payment page · Late = by Months late · Repayment (Done repayment) = same month as the late payment; 3+ month cases = Repayment date',true)+
     box('k3','Person in charge performance','Late payment cases with Months late in the Period',true)+
-    box('f1','Interest Fee & Late Payment Fee','Monthly fee income (USD) · entered on the Interest Rate page · months in the Period',true)+
+    box('f1','Interest Fee & Late Payment Fee','Monthly fee income (USD) · entered on the Interest Earn page · months in the Period',true)+
     sec('🚚','Delivery operations','cards issued and delivery records in the Period','del')+
     box('c1','Delivery status','Cards issued in the period, by latest delivery status')+
     box('c2','Pending cards by age','Days since the card was issued (not yet delivered)')+
@@ -1636,7 +1676,7 @@ function dashRender(){
     EXP.f1={h:['Month','Interest Fee (USD)','Late Payment Fee (USD)','Total (USD)'],r:F.map(r=>[monLbl(r.month),iv(r),lv(r),iv(r)+lv(r)])};
     if(F.length){ const ti=F.reduce((a,r)=>a+iv(r),0), tl=F.reduce((a,r)=>a+lv(r),0); EXP.f1.r.push(['Total ('+scopeL+')',ti,tl,ti+tl]); }
     if(st.fees===null){ $('f1').innerHTML='<div class="empty" style="padding:30px 0">The fee table is not set up yet.</div>'; }
-    else if(!F.length){ $('f1').innerHTML='<div class="empty" style="padding:30px 0">'+(ALLF.length?'No fees for '+scopeP+'.':'No fees entered yet — add them on the Interest Rate page.')+'</div>'; }
+    else if(!F.length){ $('f1').innerHTML='<div class="empty" style="padding:30px 0">'+(ALLF.length?'No fees for '+scopeP+'.':'No fees entered yet — add them on the Interest Earn page.')+'</div>'; }
     else {
       const ti=F.reduce((a,r)=>a+iv(r),0), tl=F.reduce((a,r)=>a+lv(r),0);
       const stat=(l,v,c)=>'<div><div class="hint" style="margin:0">'+l+'</div><div style="font-size:22px;font-weight:800'+(c?';color:'+c:'')+'">'+v+'</div></div>';
@@ -1970,7 +2010,7 @@ const REFSEL={};   // Settings lists: selected ids per list (kept while you move
 async function settingsRef(key){
   const c=REFCFG[key], body=$('setBody'), ea=escHtml, isBr=key==='branch';
   const SEL=REFSEL[key]=REFSEL[key]||new Set();
-  body.innerHTML='<div class="empty">Loading…</div>';
+  body.innerHTML='<div class="empty ldg">Loading…</div>';
   const {data:raw,error}=await sb.from(c.table).select('*').order('label');
   if(error){body.innerHTML='<div class="empty">'+ea(error.message)+'</div>';return;}
   const data=(raw||[]).slice();
@@ -2078,7 +2118,7 @@ async function settingsRef(key){
   draw();
 }
 async function settingsUsers(){
-  const body=$('setBody'); body.innerHTML='<div class="empty">Loading…</div>';
+  const body=$('setBody'); body.innerHTML='<div class="empty ldg">Loading…</div>';
   const {data,error}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
   if(error){body.innerHTML='<div class="empty">'+error.message+'</div>';return;}
   const esc=escHtml;
@@ -2092,8 +2132,8 @@ async function settingsUsers(){
     ['Card Data — view, add, upload, export',Y,Y],
     ['Card Data — edit a card',Y,Y],
     ['Card Data — remove a card',N,Y],
-    ['Interest Rate — view, add, update monthly fees',Y,Y],
-    ['Interest Rate — remove a month',N,Y],
+    ['Interest Earn — view, add, update monthly fees',Y,Y],
+    ['Interest Earn — remove a month',N,Y],
     ['Late Payment — add, upload, update status',Y,Y],
     ['Late Payment — edit Repayment date',N,Y],
     ['Late Payment — remove a case',N,Y],
@@ -2208,7 +2248,7 @@ function settingsHolder(){
       confirmBox('Remove the card for '+r.cardholder_name+'? This cannot be undone.','Remove',async()=>{const {error}=await sb.from('merchant_card_detail').delete().eq('id',r.id);if(error)popup(error.message);else load();});});
   }
   async function load(){
-    $('chList').innerHTML='<div class="empty">Loading…</div>';
+    $('chList').innerHTML='<div class="empty ldg">Loading…</div>';
     const [cd,su]=await Promise.all([
       fetchAll('merchant_card_detail','*'),
       fetchAll('submissions','id,card_ref,delivery_name,delivery_unit,delivery_date,delivery_card_status,created_at')
@@ -2249,7 +2289,6 @@ function settingsHolder(){
 /* ---------- UPLOADER (reused inside Settings → Card Holder Name) ---------- */
 function renderUploader(host,onDone){
   host.innerHTML=
-    '<p class="hint">Upload the daily card list (CSV or Excel). Each row adds a card. A customer can have one <b>new</b> card (blank reason) plus any number of <b>reissues</b>. Customers are matched by <b>name + address</b> — the same name at a different address is treated as a different person. Columns: <b>cardholder_name / customer name</b> (required), <b>address</b> (required), <b>create_date</b> (required; creating in TWCMS — DD-MMM-YY e.g. 17-Nov-26, or an Excel date), reason_for_reissue (blank = new). <b>Duplicate new cards are rejected</b> — rows whose customer already has a new card, or appears twice as a new card in the file.</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="f_file" accept=".csv,.xlsx,.xls">'+
     '<button type="button" class="btn-sm" id="fTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
     '<div id="upPrev"></div>'+
