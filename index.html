@@ -251,7 +251,6 @@
     <div class="side">
       <div class="brand"><div class="logo-sm"></div><span class="bt">Credit Card Hub</span></div>
       <div class="nav" id="nav">
-        <a data-view="submit"    data-roles="officer,admin"><span class="ic">📝</span><span class="lb">Submit</span></a>
         <a data-view="history"   data-roles="officer,admin"><span class="ic">🕑</span><span class="lb">History</span></a>
         <a data-view="cards"     data-roles="officer,admin"><span class="ic">💳</span><span class="lb">Card Data</span></a>
         <a data-view="onboarding" data-roles="officer,admin"><span class="ic">🧾</span><span class="lb">Onboarding</span></a>
@@ -486,7 +485,7 @@ function setupNav(){
   });
   if(first) go(first.getAttribute('data-view'));
 }
-const PAGE_HERO={submit:['📝','#0f9d63','Record a card delivery — one at a time or by file'],history:['🕑','#6a52d9','Every delivery record, with filters and Excel export'],onboarding:['🧾','#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
+const PAGE_HERO={submit:['📝','#0f9d63','Record a card delivery — one at a time or by file'],history:['🕑','#6a52d9','Submit a delivery record, and browse every record with filters and Excel export'],onboarding:['🧾','#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
   cards:['💳','#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:['💰','#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:['⏰','#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:['👤','#d9822b','Your account details'],settings:['⚙️','#64748b','Users, branches, units and card statuses']};
 function pageHero(view,hostId){ const cfg=PAGE_HERO[view], m=$(hostId||'main'); if(!cfg||!m) return; const h=m.querySelector(':scope > h2'); if(!h||h.closest('.page-hero')) return;
   const box=document.createElement('div'); box.className='page-hero'; box.style.setProperty('--h2',cfg[1]);
@@ -570,7 +569,8 @@ function submitSingle(host){
     lbl(F.status)+'<select id="f_status"><option value="">Select…</option>'+opts(OPTIONS.cardStatus)+'</select>'+
     '<label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date">'+
     '<label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea>'+
-    '<button class="primary" id="subBtn">Submit</button><div class="msg" id="subMsg"></div>';
+    '<button class="primary" id="subBtn">Submit</button><div class="msg" id="subMsg"></div>'+
+    (!ME?'<button type="button" class="btn-sm" id="subHelp" style="width:100%;margin-top:14px;background:#0a7bb5;padding:12px;font-size:14px">📞 Contact Credit Card Support Team</button>':'');
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   function pick(r){
     selectedCard=r; $('f_holder').value=r.cardholder_name; $('hResults').innerHTML='';
@@ -611,6 +611,7 @@ function submitSingle(host){
   capsOnly($('f_dname'));
   $('f_unit').onchange=function(){$('f_unit_other').style.display=this.value==='__other'?'block':'none';};
   $('f_status').addEventListener('change',function(){ const h=isHold(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; });
+  if($('subHelp')) $('subHelp').onclick=contactSupport;
   $('subBtn').onclick=async function(){
     if(!selectedCard){ popup('Card holder name does not match the existing data. Please pick a valid card holder from the list.'); return; }
     const branch=branchCode($('f_branch').value);
@@ -754,7 +755,13 @@ function submitUploader(host){
 
 }
 async function viewHistory(){
-  $('main').innerHTML='<h2>History</h2><div id="histBar"></div><div id="hist"><div class="empty ldg">Loading…</div></div>';
+  $('main').innerHTML='<h2>History</h2>'+
+    '<div id="subTabs" style="display:flex;gap:6px;margin-bottom:12px"><button class="setTab active" id="tabSingle">Single entry</button><button class="setTab" id="tabUpload">Upload file</button></div>'+
+    '<div id="subArea" style="margin-bottom:22px"></div>'+
+    '<div id="histBar"></div><div id="hist"><div class="empty ldg">Loading…</div></div>';
+  $('tabSingle').onclick=()=>{$('tabSingle').classList.add('active');$('tabUpload').classList.remove('active');submitSingle($('subArea'));};
+  $('tabUpload').onclick=()=>{$('tabUpload').classList.add('active');$('tabSingle').classList.remove('active');submitUploader($('subArea'));};
+  submitSingle($('subArea'));
   let ALL=[]; const HSEL=new Set();
   // Filter bar is built once; the lists combine the Settings options with values already used.
   const uniq=a=>{const m=new Map();(a||[]).forEach(v=>{const t=normTxt(v);if(t&&!m.has(t.toLowerCase()))m.set(t.toLowerCase(),t);});return [...m.values()].sort((x,y)=>x.localeCompare(y));};
@@ -2195,12 +2202,14 @@ async function settingsUsers(){
 function settingsHolder(){
   const body=$('setBody'), admin=IS_ADMIN();
   body.innerHTML='<div class="card" style="padding:12px"><div class="k" style="font-weight:700;margin-bottom:6px">Upload daily card data</div><div id="upWrap"></div></div>'+
-    '<div class="card" style="padding:12px"><div class="k" style="font-weight:700;margin-bottom:6px">Add a card</div>'+
-      '<label>Customer name (card holder) *</label><input id="ch_name">'+
-      '<label>Address *</label><input id="ch_addr">'+
-      '<label>Creating in TWCMS (date) *</label><input id="ch_date" type="date">'+
-      '<label>Reason for reissue</label><input id="ch_reason" placeholder="Leave blank for a new card">'+
-      '<button class="btn-sm" style="background:var(--accent);margin-top:10px;padding:9px 14px" id="ch_save">Add card</button></div>'+
+    '<div class="card" style="padding:14px"><div style="font-weight:700;margin-bottom:8px">Add a card</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Customer name (card holder) *</label><input id="ch_name" placeholder="Card holder name"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Address *</label><input id="ch_addr" placeholder="Address"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Creating in TWCMS *</label><input id="ch_date" type="date"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Reason for reissue</label><input id="ch_reason" placeholder="Leave blank for a new card"></div>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add card</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   const colHead=['Customer name','Type','Address','Region','Create date','Reason','Delivered by','Card status','Actions'];
@@ -2779,6 +2788,17 @@ function stat(n,l){return '<div class="stat"><div class="n">'+n+'</div><div clas
 function breakdown(t,o){const ks=Object.keys(o||{});if(!ks.length)return '';return '<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">'+t+'</div>'+ks.map(k=>kv(k,o[k])).join('')+'</div>';}
 function fmt(n){return (Number(n)||0).toLocaleString();}
 function setMsg(id,cls,text){const m=$(id);m.className='msg show '+cls;m.textContent=text;}
+function contactSupport(){
+  const box=document.createElement('div'); box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2600;padding:16px';
+  box.innerHTML='<div class="card" style="background:var(--bg);max-width:380px;width:100%;padding:20px;text-align:center">'+
+    '<div style="font-size:34px;line-height:1">📞</div>'+
+    '<div style="font-weight:800;font-size:17px;margin:8px 0 4px">Credit Card Support Team</div>'+
+    '<div class="hint" style="margin:0 0 14px">If you have any concerns, please contact our Credit Card Support Team.</div>'+
+    '<div class="card" style="margin-bottom:8px;text-align:left"><div style="font-weight:700">Mr. CHHEN Pheap</div><a href="tel:016796505" style="color:var(--accent);font-weight:700;font-size:15px;text-decoration:none">016 796 505</a></div>'+
+    '<div class="card" style="margin-bottom:4px;text-align:left"><div style="font-weight:700">Ms. CHEA Sreynath</div><a href="tel:015271125" style="color:var(--accent);font-weight:700;font-size:15px;text-decoration:none">015 271 125</a></div>'+
+    '<button type="button" class="btn-sm" style="width:100%;margin-top:14px;background:var(--accent);padding:11px">Close</button></div>';
+  document.body.appendChild(box); box.querySelector('button').onclick=()=>box.remove(); box.onclick=e=>{ if(e.target===box) box.remove(); };
+}
 function popup(msg){ if(tg&&tg.showAlert){try{tg.showAlert(String(msg));return;}catch(e){}}
   let o=$('popupBox');
   if(!o){ o=document.createElement('div'); o.id='popupBox';
