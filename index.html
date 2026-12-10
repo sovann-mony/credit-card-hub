@@ -208,6 +208,20 @@
   .fgrid>div{display:flex;flex-direction:column;min-width:0}
   .fgrid label{margin:8px 0 4px}
   .fgrid .full{grid-column:1/-1}
+  /* From Uiverse.io by Zameerahmad01 - https://uiverse.io/Zameerahmad01/fast-chipmunk-67
+     MIT License, Copyright (c) wilsondesouza (Wilson Souza), Zameerahmad01 (Zameer Amad)
+     Adapted for Credit Card Hub: scoped to .cc-contact, repurposed as support call buttons in ABA colors. */
+  .cc-contact{list-style:none;display:flex;justify-content:center;align-items:flex-start;gap:22px;padding:0;margin:4px 0 0}
+  .cc-contact .icon-content{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .cc-contact .icon-content .tooltip{position:absolute;top:-30px;left:50%;transform:translateX(-50%);color:#fff;background:var(--accent);padding:4px 9px;border-radius:5px;opacity:0;visibility:hidden;font-size:12px;white-space:nowrap;transition:all .3s ease}
+  .cc-contact .icon-content:hover .tooltip{opacity:1;visibility:visible;top:-34px}
+  .cc-contact .icon-content a.cc-btn{position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center;width:52px;height:52px;border-radius:50%;color:var(--accent);background:var(--card);border:1px solid var(--line);transition:all .3s ease-in-out}
+  .cc-contact .icon-content a.cc-btn:hover{color:#fff;box-shadow:0 6px 18px rgba(0,73,115,.25)}
+  .cc-contact .icon-content a.cc-btn svg{position:relative;z-index:1;width:22px;height:22px}
+  .cc-contact .icon-content a.cc-btn .filled{position:absolute;left:0;bottom:0;width:100%;height:0;background:var(--accent);transition:all .3s ease-in-out}
+  .cc-contact .icon-content a.cc-btn:hover .filled{height:100%}
+  .cc-contact .cc-name{font-weight:700;font-size:12.5px}
+  .cc-contact .cc-num{color:var(--accent);font-weight:700;font-size:13px;text-decoration:none}
 </style>
 </head>
 <body>
@@ -2799,13 +2813,18 @@ function fmt(n){return (Number(n)||0).toLocaleString();}
 function setMsg(id,cls,text){const m=$(id);m.className='msg show '+cls;m.textContent=text;}
 function contactSupport(){
   const box=document.createElement('div'); box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2600;padding:16px';
-  box.innerHTML='<div class="card" style="background:var(--bg);max-width:380px;width:100%;padding:20px;text-align:center">'+
-    '<div style="font-size:34px;line-height:1">📞</div>'+
-    '<div style="font-weight:800;font-size:17px;margin:8px 0 4px">Credit Card Support Team</div>'+
-    '<div class="hint" style="margin:0 0 14px">Please reach out to us anytime:</div>'+
-    '<div class="card" style="margin-bottom:8px;text-align:left"><div style="font-weight:700">Mr. CHHEN Pheap</div><a href="tel:016796505" style="color:var(--accent);font-weight:700;font-size:15px;text-decoration:none">016 796 505</a></div>'+
-    '<div class="card" style="margin-bottom:4px;text-align:left"><div style="font-weight:700">Ms. CHEA Sreynath</div><a href="tel:015271125" style="color:var(--accent);font-weight:700;font-size:15px;text-decoration:none">015 271 125</a></div>'+
-    '<button type="button" class="btn-sm" style="width:100%;margin-top:14px;background:var(--accent);padding:11px">Close</button></div>';
+  const PHONE='<svg viewBox="0 0 16 16" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M3.654 1.328a.678.678 0 0 0-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.6 17.6 0 0 0 4.168 6.608 17.6 17.6 0 0 0 6.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 0 0-.063-1.015l-2.307-1.794a.68.68 0 0 0-.58-.122l-2.19.547a1.75 1.75 0 0 1-1.657-.459L5.482 8.062a1.75 1.75 0 0 1-.46-1.657l.548-2.19a.68.68 0 0 0-.122-.58z"/></svg>';
+  const person=(name,num,tel)=>'<li class="icon-content">'+
+    '<a class="cc-btn" href="tel:'+tel+'" aria-label="Call '+name+'"><div class="filled"></div>'+PHONE+'</a>'+
+    '<div class="tooltip">Call now</div>'+
+    '<div class="cc-name">'+name+'</div>'+
+    '<a class="cc-num" href="tel:'+tel+'">'+num+'</a></li>';
+  box.innerHTML='<div class="card" style="background:var(--bg);max-width:400px;width:100%;padding:22px 20px 20px;text-align:center">'+
+    '<div style="font-size:30px;line-height:1">📞</div>'+
+    '<div style="font-weight:800;font-size:17px;margin:6px 0 2px">Credit Card Support Team</div>'+
+    '<div class="hint" style="margin:0 0 20px">If you have any concerns, please contact us:</div>'+
+    '<ul class="cc-contact">'+person('Mr. CHHEN Pheap','016 796 505','016796505')+person('Ms. CHEA Sreynath','015 271 125','015271125')+'</ul>'+
+    '<button type="button" class="btn-sm" style="width:100%;margin-top:22px;background:var(--accent);padding:11px">Close</button></div>';
   document.body.appendChild(box); box.querySelector('button').onclick=()=>box.remove(); box.onclick=e=>{ if(e.target===box) box.remove(); };
 }
 function popup(msg){ if(tg&&tg.showAlert){try{tg.showAlert(String(msg));return;}catch(e){}}
