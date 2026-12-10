@@ -30,6 +30,18 @@
   .nav a.active{background:#014a66;color:#fff;border-left-color:#0088cc}
   .nav a.hide{display:none}
   .content{flex:1;display:flex;flex-direction:column;min-width:0;margin-left:210px}
+  .side,.content{transition:width .2s ease,margin-left .2s ease}
+  .brand .sb-toggle{margin-left:auto;background:transparent;border:0;color:#9aa4b8;font-size:18px;line-height:1;cursor:pointer;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .brand .sb-toggle:hover{background:#014a66;color:#fff}
+  @media(min-width:768px){
+    body.sb-collapsed .side{width:64px}
+    body.sb-collapsed .content{margin-left:64px}
+    body.sb-collapsed .side .brand{justify-content:center;gap:0}
+    body.sb-collapsed .side .brand .logo-sm,body.sb-collapsed .side .brand .bt{display:none}
+    body.sb-collapsed .side .brand .sb-toggle{margin:0}
+    body.sb-collapsed .side .nav a{justify-content:center;padding:12px 0}
+    body.sb-collapsed .side .nav a .lb{display:none}
+  }
   .topbar{display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:30}
   .tb-brand{display:none;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--text)}
   .tb-right{display:flex;align-items:center;gap:14px;margin-left:auto}
@@ -268,14 +280,14 @@
 <div id="app">
   <div class="layout">
     <div class="side">
-      <div class="brand"><div class="logo-sm"></div><span class="bt">Credit Card Hub</span></div>
+      <div class="brand"><div class="logo-sm"></div><span class="bt">Credit Card Hub</span><button class="sb-toggle" id="sbToggle" title="Collapse sidebar" aria-label="Collapse sidebar">‹</button></div>
       <div class="nav" id="nav">
+        <a data-view="dashboard" data-roles="officer,admin"><span class="ic">📊</span><span class="lb">Dashboard</span></a>
         <a data-view="history"   data-roles="officer,admin"><span class="ic">🕑</span><span class="lb">History</span></a>
         <a data-view="cards"     data-roles="officer,admin"><span class="ic">💳</span><span class="lb">Card Data</span></a>
         <a data-view="onboarding" data-roles="officer,admin"><span class="ic">🧾</span><span class="lb">Onboarding</span></a>
         <a data-view="fees"      data-roles="officer,admin"><span class="ic">💰</span><span class="lb">Interest Earn</span></a>
         <a data-view="late"      data-roles="officer,admin"><span class="ic">⏰</span><span class="lb">Late Payment</span></a>
-        <a data-view="dashboard" data-roles="officer,admin"><span class="ic">📊</span><span class="lb">Dashboard</span></a>
         <a data-view="profile"   data-roles="officer,admin"><span class="ic">👤</span><span class="lb">Profile</span></a>
         <a data-view="settings"  data-roles="admin"><span class="ic">⚙️</span><span class="lb">Settings</span></a>
       </div>
@@ -2958,6 +2970,14 @@ function makeMockClient(){
 function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); const b=$('themeBtn'); if(b)b.textContent=t==='dark'?'\u2600\uFE0F':'\uD83C\uDF19'; }
 (function(){ let t='light'; try{t=localStorage.getItem('cc_theme')||'light';}catch(e){} applyTheme(t); })();
 if($('themeBtn')) $('themeBtn').onclick=function(){ const dark=!document.body.classList.contains('dark'); const t=dark?'dark':'light'; try{localStorage.setItem('cc_theme',t);}catch(e){} applyTheme(t); if(DASH.state&&$('dGrid')) dashRender(); };
+/* expand / collapse sidebar */
+(function(){ try{ if(localStorage.getItem('cc_sidebar')==='collapsed') document.body.classList.add('sb-collapsed'); }catch(e){}
+  const t=$('sbToggle'); if(!t) return;
+  const upd=()=>{ const c=document.body.classList.contains('sb-collapsed'); t.textContent=c?'›':'‹'; t.title=c?'Expand sidebar':'Collapse sidebar'; t.setAttribute('aria-label',t.title); };
+  document.querySelectorAll('#nav a').forEach(a=>{ const lb=a.querySelector('.lb'); if(lb) a.title=lb.textContent; });
+  upd();
+  t.onclick=()=>{ const c=document.body.classList.toggle('sb-collapsed'); try{localStorage.setItem('cc_sidebar',c?'collapsed':'expanded');}catch(e){} upd(); if(DASH&&DASH.state&&$('dGrid')){ try{dashRender();}catch(e){} } };
+})();
 boot();
 </script>
 </body>
