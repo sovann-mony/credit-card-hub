@@ -606,7 +606,7 @@ function submitSingle(host, onDone){
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   function pick(r){
     selectedCard=r; $('f_holder').value=r.cardholder_name; $('hResults').innerHTML='';
-    if($('f_date')) $('f_date').min = r.create_date || '';   // delivery date can't precede the card's create date
+    if($('f_date')){ $('f_date').min = r.create_date || ''; $('f_date').max = localISO(new Date()); }   // delivery date: not before create date, not after today
     $('lookup').innerHTML='<span class="pill ok">Selected</span> '+tag(r)+'<div class="card" style="margin-top:8px">'+
       kv('Card holder',r.cardholder_name)+kv('Address',r.address)+kv('Created in TWCMS',fmtD(r.create_date))+kv('Reason for reissue',r.reason_for_reissue||'— (new card)')+'</div>';
   }
@@ -663,6 +663,8 @@ function submitSingle(host, onDone){
     if(!/^\d+$/.test(payload.staff_id)){ popup('Staff ID must be a number.'); return; }
     if(selectedCard.create_date && payload.delivery_date && payload.delivery_date < selectedCard.create_date){
       popup('Delivery Date cannot be earlier than the card\'s create date ('+fmtD(selectedCard.create_date)+').'); return; }
+    if(payload.delivery_date && payload.delivery_date > localISO(new Date())){
+      popup('Delivery Date cannot be later than today ('+fmtD(localISO(new Date()))+').'); return; }
     if(payload.delivery_card_status.trim().toLowerCase()!=='delivered' && !payload.remark){
       popup('Remark is required when the status is not "Delivered".'); return; }
     this.disabled=true;
@@ -769,6 +771,7 @@ function submitUploader(host, onDone){
       if(!/^\d+$/.test(String(p.staff_id))){ F('Staff ID must be a number'); continue; }
       if(p.delivery_date && !isISO(p.delivery_date)){ F('Delivery Date "'+p.delivery_date+'" is not a valid date (use DD-MMM-YY, e.g. 17-Nov-26)'); continue; }
       if(card.create_date && p.delivery_date && p.delivery_date < card.create_date){ F('Delivery Date earlier than card create date ('+fmtD(card.create_date)+')'); continue; }
+      if(p.delivery_date && p.delivery_date > localISO(new Date())){ F('Delivery Date later than today ('+fmtD(localISO(new Date()))+')'); continue; }
       if(String(p.delivery_card_status).trim().toLowerCase()!=='delivered' && !(p.remark&&String(p.remark).trim())){ F('Remark required when status is not Delivered'); continue; }
       const payload={card_ref:String(card.id),card_holder_name:card.cardholder_name,branch_code:String(p.branch_code),delivery_name:String(p.delivery_name),staff_id:String(p.staff_id),delivery_unit:String(p.delivery_unit),delivery_date:p.delivery_date,delivery_card_status:String(p.delivery_card_status),remark:(p.remark&&String(p.remark).trim())||null};
       const {error}=await sb.from('submissions').insert(payload);
@@ -852,6 +855,7 @@ async function viewHistory(){
         {key:'remark',label:'Remark',value:s.remark,type:'textarea',hint:'Required when the status is not "Delivered".'}
       ]),async v=>{
         for(const k of ['branch_code','delivery_name','staff_id','delivery_unit','delivery_date','delivery_card_status']){ if(k==='delivery_date'&&isHold(v.delivery_card_status)) continue; if(!v[k]) return 'Please fill in all required information.'; }
+        if(v.delivery_date && v.delivery_date>localISO(new Date())) return 'Delivery Date cannot be later than today ('+fmtD(localISO(new Date()))+').';
         if(!v.delivery_date) v.delivery_date=null;
         if(!IS_ADMIN()) delete v.created_at;
         else if(!v.created_at) return 'Submission Date is required.';
