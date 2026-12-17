@@ -615,7 +615,7 @@ function submitSingle(host, onDone){
     selectedCard=r; $('f_holder').value=r.cardholder_name; $('hResults').innerHTML='';
     if($('f_date')){ $('f_date').min = r.create_date || ''; $('f_date').max = localISO(new Date()); }   // delivery date: not before create date, not after today
     $('lookup').innerHTML='<span class="pill ok">Selected</span> '+tag(r)+'<div class="card" style="margin-top:8px">'+
-      kv('Customer',r.cardholder_name)+kv('Contact',r.contact_masked||maskPhone(r.contact)||'—')+kv('Created in TWCMS',fmtD(r.create_date))+kv('Type',cardIsReissue(r)?'Reissue':'New')+'</div>';
+      kv('Customer',r.cardholder_name)+kv('Contact',r.contact_masked||maskPhone(r.contact)||'—')+kv('Region',r.region||'—')+kv('Created in TWCMS',fmtD(r.create_date))+kv('Type',cardIsReissue(r)?'Reissue':'New')+'</div>';
   }
   $('f_holder').addEventListener('input',function(){
     const term=this.value.trim(); selectedCard=null; $('lookup').innerHTML=''; clearTimeout(t);
@@ -625,7 +625,7 @@ function submitSingle(host, onDone){
       if(ME){
         { const dg=phoneDigits(term), byPhone=/^[\d\s\-+]+$/.test(term)&&dg.length>=3;
           ({data}=await sb.from('merchant_card_detail')
-            .select('id,cardholder_name,contact,create_date,reason_for_reissue')
+            .select('id,cardholder_name,contact,region,create_date,reason_for_reissue')
             .ilike(byPhone?'contact':'cardholder_name','%'+(byPhone?dg:term)+'%').limit(10)); }
         // hide cards already submitted, unless their latest submission is "On Hold"
         if(data&&data.length){
@@ -643,7 +643,7 @@ function submitSingle(host, onDone){
       $('hResults').innerHTML='<div class="card" style="padding:4px">'+data.map((r,i)=>
         '<div class="hopt" data-i="'+i+'" style="padding:9px;border-radius:7px;cursor:pointer">'+escHtml(r.cardholder_name)+' '+tag(r)+
         ' <span class="hint">· '+escHtml(fmtD(r.create_date))+'</span>'+
-        ((r.contact_masked||r.contact)?'<div class="hint" style="margin:2px 0 0">📞 '+escHtml(r.contact_masked||maskPhone(r.contact))+'</div>':'')+'</div>').join('')+'</div>';
+        ((r.contact_masked||r.contact||r.region)?'<div class="hint" style="margin:2px 0 0">'+[(r.contact_masked||r.contact)?'📞 '+escHtml(r.contact_masked||maskPhone(r.contact)):'',r.region?'📍 '+escHtml(r.region):''].filter(Boolean).join(' · ')+'</div>':'')+'</div>').join('')+'</div>';
       $('hResults').querySelectorAll('.hopt').forEach(el=>el.onclick=()=>pick(data[+el.getAttribute('data-i')]));
     },300);
   });
@@ -2252,16 +2252,16 @@ function settingsHolder(){
     '<div class="card" style="padding:14px"><div style="font-weight:700;margin-bottom:8px">Add new</div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Customer name *</label><input id="ch_name" placeholder="Customer name"></div>'+
-        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Region *</label><input id="ch_region" list="ch_region_list" placeholder="e.g. Phnom Penh"><datalist id="ch_region_list"></datalist></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Contact *</label><input id="ch_contact" inputmode="tel" autocomplete="off" placeholder="e.g. 012 345 678"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Region *</label><input id="ch_region" list="ch_region_list" placeholder="e.g. Phnom Penh"><datalist id="ch_region_list"></datalist></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Creating in TWCMS *</label><input id="ch_date" type="date"></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Type *</label><select id="ch_type"><option value="New">New</option><option value="Reissue">Reissue</option></select></div>'+
       '</div>'+
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add card</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Region','Contact','Create date','Delivered by','Status','Actions'];
-  const exportHead=['Customer name','Type','Region','Contact','Create date','Delivered by','Unit','Delivery date','Status'];
+  const colHead=['Customer name','Type','Contact','Region','Create date','Delivered by','Status','Actions'];
+  const exportHead=['Customer name','Type','Contact','Region','Create date','Delivered by','Unit','Delivery date','Status'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
@@ -2297,15 +2297,15 @@ function settingsHolder(){
     const rows=matchRows(); const esc=s=>(s==null||s===''?'—':escHtml(s));
     $('chList').innerHTML=rows.length?(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+(admin?bulkHead():'')+colHead.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
-        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td>'+esc(cardRegion(r))+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
+        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(cardRegion(r))+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
           '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+idx+'">Edit</button>'+
           (admin?' <button class="btn-xs" style="background:var(--danger)" data-delc="'+idx+'">Remove</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
     $('chList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-edit')];editModal('Edit card',[
         {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
-        {key:'region',label:'Region *',value:cardRegion(r)},
         {key:'contact',label:'Contact'+(r.address?'':' *'),value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — type the phone number.'},
+        {key:'region',label:'Region *',value:cardRegion(r)},
         {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
         {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']}],
       async v=>{
@@ -2344,7 +2344,7 @@ function settingsHolder(){
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('cReason').onchange=draw; $('cRegion').onchange=draw;
   $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',cardRegion(r),maskPhone(r.contact),fmtD(r.create_date),l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('card_data.xlsx',exportHead,rows);};
   renderUploader($('upWrap'),()=>load());
   $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
@@ -2372,8 +2372,8 @@ function renderUploader(host,onDone){
   const FIELDS=['cardholder_name','region','contact','address','create_date','reason_for_reissue','type'];
   $('fTpl').onclick=()=>downloadTemplate('card_data_template.xlsx',[
       ['Customer Name','Yes','Customer name as on the card.','SOK DARA'],
-      ['Region','Yes','Province / city, e.g. Phnom Penh, Siemreap, Kandal.','Phnom Penh'],
       ['Contact','Yes','Customer phone number (8–12 digits). The app shows only the last 3 digits.','012345678'],
+      ['Region','Yes','Province / city, e.g. Phnom Penh, Siemreap, Kandal.','Phnom Penh'],
       ['Create Date','Yes','Creating date in TWCMS — DD-MMM-YY (e.g. 17-Nov-26) or an Excel date.','17-Nov-26'],
       ['Type','Yes','New or Reissue.','New']],
     [['Rules',['One row = one card.','A customer is identified by Name + Contact.','A customer can have only ONE new card (Type = New); reissues are unlimited.',
