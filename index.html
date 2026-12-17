@@ -220,24 +220,6 @@
   .fgrid>div{display:flex;flex-direction:column;min-width:0}
   .fgrid label{margin:8px 0 4px}
   .fgrid .full{grid-column:1/-1}
-  .sec-h{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}
-  .sec-h .km{display:block;font-weight:500;font-size:11.5px;color:var(--hint);margin-top:1px}
-  .sec-ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:16px;flex:0 0 auto}
-  .staff-card{display:flex;align-items:center;gap:14px;margin-top:12px;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));
-    background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 9%,var(--bg)),var(--bg));animation:scIn .25s ease-out}
-  @keyframes scIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-  .sc-av{width:48px;height:48px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.5px;
-    color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#7c3aed))}
-  .sc-body{flex:1;min-width:0}
-  .sc-name{font-weight:800;font-size:15.5px;line-height:1.25;word-break:break-word}
-  .sc-ok{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);vertical-align:2px}
-  .sc-id{font-size:12px;color:var(--hint);margin-top:2px}
-  .sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .sc-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;font-size:12.5px;font-weight:600;background:var(--card);border:1px solid var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sc-chip b{font-weight:400}
-  .sc-edit{flex:0 0 auto;align-self:flex-start;background:transparent;border:1px solid var(--line);color:var(--accent);font-weight:700;font-size:12.5px;padding:7px 12px;border-radius:9px;cursor:pointer}
-  .sc-edit:hover{background:var(--card)}
-  @media (max-width:520px){ .staff-card{flex-wrap:wrap} .sc-edit{order:3;width:100%} }
   /* From Uiverse.io by Zameerahmad01 - https://uiverse.io/Zameerahmad01/fast-chipmunk-67
      MIT License, Copyright (c) wilsondesouza (Wilson Souza), Zameerahmad01 (Zameer Amad)
      Adapted for Credit Card Hub: scoped to .cc-contact, repurposed as support call buttons in ABA colors. */
@@ -639,18 +621,12 @@ function viewSubmit(hostId){
 function submitSingle(host, onDone){
   let selectedCard=null, t=null;
   host.innerHTML =
-    '<div class="card subform" style="padding:16px;margin-bottom:12px">'+
-      '<div class="sec-h"><span class="sec-ic">👤</span><span>Delivery staff<span class="km">អ្នកដឹកកាត</span></span></div>'+
-      '<div class="fgrid"><div class="full">'+lbl(F.staff)+'<input id="f_staff" inputmode="numeric" autocomplete="off" placeholder="Enter your Staff ID — details fill in automatically"><div id="staffInfo" class="hint" style="margin:6px 0 0"></div></div></div>'+
-      '<div id="staffCard" class="staff-card" style="display:none"></div>'+
-      '<div class="fgrid" id="staffFields">'+
+    '<div class="card" style="padding:14px;margin-bottom:12px"><div class="fgrid">'+
+      '<div class="full">'+lbl(F.staff)+'<input id="f_staff" inputmode="numeric" autocomplete="off" placeholder="Numbers only — your details fill in automatically"><div id="staffInfo" class="hint" style="margin:4px 0 0"></div></div>'+
+      '<div class="full">'+lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type customer name or contact digits…"><div id="hResults"></div><div class="lookup" id="lookup"></div></div>'+
       '<div>'+lbl(F.branch)+'<div class="combo"><input id="f_branch" autocomplete="off" placeholder="Type branch code or name to search"><div class="combo-list" id="f_branch_list"></div></div></div>'+
       '<div>'+lbl(F.dname)+'<input id="f_dname" placeholder="CAPITAL LETTERS ONLY"></div>'+
       '<div>'+lbl(F.unit)+'<select id="f_unit"><option value="">Select…</option>'+opts(OPTIONS.unit)+'<option value="__other">Other…</option></select><input id="f_unit_other" placeholder="Enter unit / team" style="display:none;margin-top:6px"></div>'+
-      '</div>'+
-      '<div class="sec-h" style="margin-top:20px"><span class="sec-ic">💳</span><span>Customer &amp; delivery<span class="km">អតិថិជន និងការដឹកកាត</span></span></div>'+
-      '<div class="fgrid">'+
-      '<div class="full">'+lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type customer name or contact digits…"><div id="hResults"></div><div class="lookup" id="lookup"></div></div>'+
       '<div>'+lbl(F.status)+'<select id="f_status"><option value="">Select…</option>'+opts(OPTIONS.cardStatus)+'</select></div>'+
       '<div><label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date"></div>'+
       '<div class="full"><label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea></div>'+
@@ -699,8 +675,8 @@ function submitSingle(host, onDone){
   $('f_unit').onchange=function(){$('f_unit_other').style.display=this.value==='__other'?'block':'none';};
   // Staff ID → auto-fill Branch Code, Delivery Name and Unit from Settings → Staff Information
   let staffT=null, staffFilled=false;
-  // matched staff: show a profile card and hide the three fields (their values are still submitted)
-  const lockStaff=on=>{ $('staffFields').style.display=on?'none':''; $('staffCard').style.display=on?'':'none'; };
+  const lockStaff=on=>{ ['f_branch','f_dname','f_unit_other'].forEach(i=>{ const el=$(i); el.readOnly=on; el.style.background=on?'var(--soft,#f3f4f6)':''; el.style.pointerEvents=on?'none':''; });
+    $('f_unit').disabled=on; $('f_unit').style.background=on?'var(--soft,#f3f4f6)':''; };
   const clearStaff=()=>{ if(!staffFilled) return; staffFilled=false; lockStaff(false);
     $('f_branch').value=''; $('f_dname').value=''; $('f_unit').value=''; $('f_unit_other').value=''; $('f_unit_other').style.display='none'; };
   async function staffLookup(id){
@@ -712,16 +688,10 @@ function submitSingle(host, onDone){
     $('f_branch').value=branchLabel(st.branch_code); $('f_dname').value=capsName(st.full_name||'');
     if(st.unit&&(OPTIONS.unit||[]).includes(st.unit)){ $('f_unit').value=st.unit; $('f_unit_other').style.display='none'; }
     else if(st.unit){ $('f_unit').value='__other'; $('f_unit_other').value=st.unit; $('f_unit_other').style.display='block'; }
-    staffFilled=true;
-    const nm=capsName(st.full_name||''), ini=nm.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('');
-    $('staffCard').innerHTML=
-      '<div class="sc-av">'+escHtml(ini||'?')+'</div>'+
-      '<div class="sc-body"><div class="sc-name">'+escHtml(nm)+' <span class="sc-ok">✓ Verified</span></div>'+
-        '<div class="sc-id">Staff ID '+escHtml(st.staff_id||id)+'</div>'+
-        '<div class="sc-chips"><span class="sc-chip"><b>🏦</b>'+escHtml(branchLabel(st.branch_code))+'</span><span class="sc-chip"><b>👥</b>'+escHtml(st.unit||'—')+'</span></div></div>'+
-      '<button type="button" class="sc-edit" id="staffEdit" title="Edit branch, name or unit">✎ Change</button>';
-    $('staffInfo').innerHTML=''; lockStaff(true);
-    $('staffEdit').onclick=()=>{ lockStaff(false); $('staffInfo').innerHTML='<span>You can now edit Branch Code, Delivery Name and Unit below.</span>'; };
+    staffFilled=true; lockStaff(true);
+    $('staffInfo').innerHTML='<span style="color:var(--ok);font-weight:700">✓ '+escHtml(st.full_name)+'</span> · '+escHtml(branchLabel(st.branch_code))+' · '+escHtml(st.unit||'')+
+      ' <a id="staffEdit" style="color:var(--accent);cursor:pointer;margin-left:4px">Change</a>';
+    $('staffEdit').onclick=()=>{ lockStaff(false); $('staffInfo').innerHTML='<span class="hint">You can now edit Branch, Delivery Name and Unit.</span>'; };
     try{ localStorage.setItem('cc_last_staff',id); }catch(e){}
   }
   $('f_staff').addEventListener('input',function(){
@@ -2142,70 +2112,94 @@ function viewSettings(){
 }
 /* Settings → Staff Information: Staff ID → name, branch, unit (used to auto-fill the Submit form) */
 const STAFF_DEFAULT_UNIT='In-Store Merchant Support Unit';
+const STAFFSEL=new Set();   // Staff Information: ticked Staff IDs (kept while you move around)
 async function settingsStaff(){
-  const body=$('setBody'), ea=escHtml, admin=IS_ADMIN();
+  const body=$('setBody'), ea=escHtml, SEL=STAFFSEL;
   body.innerHTML='<div class="empty ldg">Loading…</div>';
   const {data,error}=await fetchAll('staff_info','staff_id,full_name,position,branch_code,unit,active,updated_at','staff_id');
   if(error){ body.innerHTML='<div class="empty">'+ea(/Could not find the table|relation .* does not exist/i.test(error.message)?'Staff Information is not set up in the database yet.':error.message)+'</div>'; return; }
   const ALL=(data||[]).slice().sort((a,b)=>(Number(a.staff_id)||0)-(Number(b.staff_id)||0));
+  { const live=new Set(ALL.map(r=>r.staff_id)); [...SEL].forEach(id=>{ if(!live.has(id)) SEL.delete(id); }); }
   const units=[...new Set((OPTIONS.unit||[]).concat(ALL.map(r=>r.unit).filter(Boolean)))];
   const btn=(id,txt,bg)=>'<button class="btn-sm" id="'+id+'" style="background:'+bg+';padding:9px 14px">'+txt+'</button>';
   body.innerHTML=
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">'+
+      '<input id="nsId" inputmode="numeric" placeholder="Staff ID" style="flex:0 1 120px;min-width:100px">'+
+      '<input id="nsName" placeholder="Name (CAPITAL LETTERS)" style="flex:2 1 200px">'+
+      '<input id="nsBr" inputmode="numeric" placeholder="Branch Code" style="flex:0 1 130px;min-width:110px">'+
+      '<select id="nsUnit" style="flex:1 1 220px;width:auto">'+units.map(u=>'<option'+(u===STAFF_DEFAULT_UNIT?' selected':'')+'>'+ea(u)+'</option>').join('')+'</select>'+
+      '<button class="btn-sm" style="background:var(--accent);padding:10px 14px" id="nsAdd">Add</button></div>'+
     '<div class="card" style="padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
-      '<input id="stQ" placeholder="Search Staff ID, name or branch…" style="flex:1;min-width:220px">'+
+      '<input id="stQ" placeholder="Search Staff ID, name or branch…" style="flex:1;min-width:200px">'+
       '<select id="stUnitF" style="width:auto"><option value="">All units</option>'+units.map(u=>'<option>'+ea(u)+'</option>').join('')+'</select>'+
-      (admin?btn('stAdd','+ Add staff','var(--accent)')+btn('stUp','⬆ Upload file','var(--ok)')+btn('stTpl','⬇ Template','#6b7280'):'')+
-      btn('stExp','Export Excel','var(--accent)')+
+      btn('stUp','⬆ Upload file','var(--ok)')+btn('stTpl','⬇ Template','#6b7280')+btn('stExp','Export Excel','var(--accent)')+
       '<input type="file" id="stFile" accept=".xlsx,.xls,.csv" style="display:none"></div>'+
-    '<div class="hint" style="margin:0 0 8px">When staff type their <b>Staff ID</b> on the Submit form (website or mini app), their <b>Branch Code</b>, <b>Delivery Name</b> and <b>Unit</b> fill in automatically. Inactive staff are not auto-filled.</div>'+
-    '<div id="stCount" class="hint" style="margin:0 0 6px"></div><div id="stTable"></div>';
+    '<div class="hint" style="margin:0 0 8px">Upload a staff list with <b>ID</b>, <b>Name</b>, <b>Position</b> and <b>Branch Code</b> (your HR file works as it is). A Staff ID that already exists is <b>updated</b>; new ones are added. '+
+      'On the Submit form, typing a Staff ID fills in Branch Code, Delivery Name and Unit. Tick the boxes to remove many at once.</div>'+
+    '<div id="stList"></div>';
+
+  const reload=()=>settingsStaff();
+  function rows(){ const q=$('stQ').value.trim().toLowerCase(), uf=$('stUnitF').value;
+    return ALL.filter(r=>(!uf||r.unit===uf)&&(!q||[r.staff_id,r.full_name,r.position,branchLabel(r.branch_code)].join(' ').toLowerCase().includes(q))); }
   function draw(){
-    const q=$('stQ').value.trim().toLowerCase(), uf=$('stUnitF').value;
-    const rows=ALL.filter(r=>(!uf||r.unit===uf)&&(!q||[r.staff_id,r.full_name,r.position,branchLabel(r.branch_code)].join(' ').toLowerCase().includes(q)));
-    $('stCount').textContent=rows.length+' of '+ALL.length+' staff';
-    $('stTable').innerHTML=rows.length?'<div class="tbl-wrap"><table><thead><tr><th>Staff ID</th><th>Name</th><th>Position</th><th>Branch</th><th>Unit</th><th>Status</th>'+(admin?'<th>Actions</th>':'')+'</tr></thead><tbody>'+
-      rows.map(r=>'<tr><td>'+ea(r.staff_id)+'</td><td>'+ea(r.full_name)+'</td><td>'+ea(r.position||'')+'</td><td>'+ea(branchLabel(r.branch_code))+'</td><td>'+ea(r.unit||'')+'</td>'+
+    const list=rows();
+    if(!ALL.length){ $('stList').innerHTML='<div class="empty">No staff yet.</div>'; return; }
+    if(!list.length){ $('stList').innerHTML='<div class="empty">No match.</div>'; return; }
+    $('stList').innerHTML=bulkBarHtml()+'<div class="hint" style="margin:0 0 6px">'+list.length+(list.length<ALL.length?' of '+ALL.length:'')+' staff</div>'+
+      '<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+bulkHead()+'<th>Staff ID</th><th>Name</th><th>Position</th><th>Branch</th><th>Unit</th><th>Status</th><th style="width:150px">Actions</th></tr></thead><tbody>'+
+      list.map(r=>'<tr>'+bulkCell(r.staff_id,SEL)+
+        '<td style="white-space:nowrap"><b>'+ea(r.staff_id)+'</b></td><td style="white-space:normal">'+ea(r.full_name)+'</td><td style="white-space:normal">'+ea(r.position||'')+'</td>'+
+        '<td style="white-space:normal">'+ea(branchLabel(r.branch_code))+'</td><td style="white-space:normal">'+ea(r.unit||'')+'</td>'+
         '<td>'+(r.active===false?'<span class="pill bad">Inactive</span>':'<span class="pill ok">Active</span>')+'</td>'+
-        (admin?'<td style="white-space:nowrap"><button class="btn-sm" data-ed="'+ea(r.staff_id)+'">Edit</button> <button class="btn-sm" data-del="'+ea(r.staff_id)+'" style="background:var(--danger)">Delete</button></td>':'')+'</tr>').join('')+
-      '</tbody></table></div>':'<div class="empty">No staff found.</div>';
-    if(!admin) return;
-    $('stTable').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editStaff(ALL.find(r=>r.staff_id===b.getAttribute('data-ed'))));
-    $('stTable').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const id=b.getAttribute('data-del'), r=ALL.find(x=>x.staff_id===id);
-      confirmBox('Delete staff '+id+' — '+(r&&r.full_name||'')+'?','Delete',async()=>{ const {error}=await sb.from('staff_info').delete().eq('staff_id',id); if(error) return popup(error.message); settingsStaff(); }); });
+        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+ea(r.staff_id)+'">Edit</button> <button class="btn-xs" style="background:var(--danger)" data-del="'+ea(r.staff_id)+'">Remove</button></td></tr>').join('')+
+      '</tbody></table></div>';
+    attachBulk($('stList'),{table:'staff_info',key:'staff_id',noun:'staff',plural:'staff',sel:SEL,ids:list.map(r=>r.staff_id),onDone:reload});
+    $('stList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editStaff(ALL.find(r=>r.staff_id===b.getAttribute('data-edit'))));
+    $('stList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const id=b.getAttribute('data-del'), r=ALL.find(x=>x.staff_id===id);
+      confirmBox('Remove staff '+id+' — '+(r&&r.full_name||'')+'?','Remove',async()=>{ const {error}=await sb.from('staff_info').delete().eq('staff_id',id); if(error) return popup(error.message); SEL.delete(id); reload(); }); });
   }
+  const checkRow=(id,nm,br,unit)=>{
+    if(!/^\d+$/.test(id)) return 'Staff ID must be a number.';
+    if(!NAME_CAPS_RE.test(nm)) return 'Name must be in CAPITAL letters only (A–Z and spaces).';
+    if(!/^\d+$/.test(br)) return 'Branch Code must be a number.';
+    if(!unit) return 'Unit is required.'; return ''; };
   function editStaff(r){
-    const isNew=!r; r=r||{unit:STAFF_DEFAULT_UNIT,active:true};
-    editModal(isNew?'Add staff':'Edit staff '+r.staff_id,[
-      {key:'staff_id',label:'Staff ID *',value:r.staff_id||'',readonly:!isNew,hint:isNew?'Numbers only.':'Staff ID cannot be changed.'},
+    editModal('Edit staff '+r.staff_id,[
       {key:'full_name',label:'Name (Delivery Name) *',value:r.full_name||'',caps:true,hint:'CAPITAL letters only — this fills “Delivery Name”.'},
       {key:'position',label:'Position',value:r.position||''},
       {key:'branch_code',label:'Branch Code *',value:r.branch_code||'',hint:'Numbers only, e.g. 100.'},
       {key:'unit',label:'Unit *',value:r.unit||STAFF_DEFAULT_UNIT,type:'select',options:units},
       {key:'active',label:'Status',value:r.active===false?'Inactive':'Active',type:'select',options:['Active','Inactive']}],
     async v=>{
-      const id=String(v.staff_id||'').trim(), nm=capsName(v.full_name||'').trim().replace(/\s+/g,' '), br=branchCode(v.branch_code||'');
-      if(!/^\d+$/.test(id)) return 'Staff ID must be a number.';
-      if(!NAME_CAPS_RE.test(nm)) return 'Name must be in CAPITAL letters only (A–Z and spaces).';
-      if(!/^\d+$/.test(br)) return 'Branch Code must be a number.';
-      if(!v.unit) return 'Unit is required.';
-      const row={full_name:nm,position:v.position||null,branch_code:br,unit:v.unit,active:v.active!=='Inactive'};
-      const {error}=isNew?await sb.from('staff_info').insert(Object.assign({staff_id:id},row)):await sb.from('staff_info').update(row).eq('staff_id',id);
-      if(error) return /duplicate|unique/i.test(error.message)?'Staff ID '+id+' already exists.':error.message;
-      settingsStaff();
-    });
+      const nm=capsName(v.full_name||'').trim().replace(/\s+/g,' '), br=branchCode(v.branch_code||''), bad=checkRow(r.staff_id,nm,br,v.unit); if(bad) return bad;
+      const {error}=await sb.from('staff_info').update({full_name:nm,position:v.position||null,branch_code:br,unit:v.unit,active:v.active!=='Inactive'}).eq('staff_id',r.staff_id);
+      if(error) return error.message; reload(); });
   }
-  $('stQ').oninput=draw; $('stUnitF').onchange=draw; draw();
-  $('stExp').onclick=()=>exportXlsx('staff_information.xlsx',['Staff ID','Name','Position','Branch Code','Branch','Unit','Status'],
-    ALL.map(r=>[r.staff_id,r.full_name,r.position||'',r.branch_code||'',branchLabel(r.branch_code),r.unit||'',r.active===false?'Inactive':'Active']));
-  if(!admin) return;
-  $('stAdd').onclick=()=>editStaff(null);
+  $('stQ').addEventListener('input',draw); $('stUnitF').onchange=draw; draw();
+
+  // add one
+  capsOnly($('nsName'));
+  $('nsAdd').onclick=async()=>{
+    const id=$('nsId').value.trim(), nm=capsName($('nsName').value).trim().replace(/\s+/g,' '), br=branchCode($('nsBr').value), unit=$('nsUnit').value;
+    const bad=checkRow(id,nm,br,unit); if(bad) return popup(bad);
+    const ex=ALL.find(r=>r.staff_id===id); if(ex) return popup('Staff ID '+id+' already exists ('+ex.full_name+'). Use Edit to change it.');
+    const {error}=await sb.from('staff_info').insert({staff_id:id,full_name:nm,branch_code:br,unit,active:true});
+    if(error) return popup(/duplicate|unique/i.test(error.message)?'Staff ID '+id+' already exists.':error.message); reload(); };
+  ['nsId','nsName','nsBr'].forEach(i=>$(i).addEventListener('keydown',e=>{ if(e.key==='Enter') $('nsAdd').click(); }));
+
+  // export / template
+  $('stExp').onclick=()=>{ const list=rows(); if(!list.length) return popup('Nothing to export.');
+    exportXlsx('staff_information.xlsx',['Staff ID','Name','Position','Branch Code','Branch','Unit','Status'],
+      list.map(r=>[r.staff_id,r.full_name,r.position||'',r.branch_code||'',branchLabel(r.branch_code),r.unit||'',r.active===false?'Inactive':'Active'])); };
   $('stTpl').onclick=()=>downloadTemplate('staff_information_template.xlsx',[
       ['ID','Yes','Staff ID — numbers only. An existing ID is updated.','12345'],
       ['Name','Yes','Staff name; saved in CAPITAL letters (fills Delivery Name).','SOK DARA'],
       ['Position','No','Job title.','Merchant Support Officer'],
       ['Branch Code','Yes','Numbers only.','100'],
       ['Unit','No','Delivery unit. Leave out the column to use '+STAFF_DEFAULT_UNIT+'.',STAFF_DEFAULT_UNIT]],
-    [['Tips',['Your HR staff list can be uploaded as it is — extra columns (Gender, DOE, Contact…) are ignored and not saved.','Only the first sheet is read.']]]);
+    [['Tips',['Your HR staff list can be uploaded as it is — extra columns (Gender, DOE, Contact…) are ignored and not saved.','Tip: Export Excel gives you the current list — edit it and upload it back.','Only the first sheet is read.']]]);
+
+  // upload
   $('stUp').onclick=()=>$('stFile').click();
   $('stFile').onchange=function(){ const f=this.files[0]; this.value=''; if(!f) return;
     const rd=new FileReader(); rd.onload=async e=>{ try{
@@ -2217,22 +2211,20 @@ async function settingsStaff(){
       const ci=col(/^(staff)?id$|^staffid|^staffno|^employeeid/), ni=col(/^(staff|full|employee)?name$/), pi=col(/^pos(i)?tion$|^title$/),
             bi=col(/^branch(code)?$|^branchcode|^code$/), ui=col(/^(delivery)?unit$/);
       if(ci<0||ni<0||bi<0) return popup('The file needs at least these columns: ID, Name, Branch Code. Download the Template to see the format.');
-      const rows=[], rej=[], seen=new Set();
+      const up=[], rej=[], seen=new Set();
       for(let i=1;i<aoa.length;i++){ const r=aoa[i], line=i+1;
         const id=String(r[ci]??'').trim().replace(/\.0+$/,''), nm=capsName(String(r[ni]??'')).trim().replace(/\s+/g,' '), br=branchCode(String(r[bi]??'').trim().replace(/\.0+$/,''));
         if(!id&&!nm) continue;
-        if(!/^\d+$/.test(id)){ rej.push('Row '+line+': Staff ID “'+id+'” is not a number'); continue; }
-        if(!NAME_CAPS_RE.test(nm)){ rej.push('Row '+line+': name “'+nm+'” must be letters A–Z only'); continue; }
-        if(!/^\d+$/.test(br)){ rej.push('Row '+line+': Branch Code “'+br+'” is not a number'); continue; }
+        const unit=(ui>=0&&String(r[ui]??'').trim())||STAFF_DEFAULT_UNIT, bad=checkRow(id,nm,br,unit);
+        if(bad){ rej.push('Row '+line+': '+bad); continue; }
         if(seen.has(id)){ rej.push('Row '+line+': Staff ID '+id+' appears more than once'); continue; } seen.add(id);
-        rows.push({staff_id:id,full_name:nm,position:pi>=0?(String(r[pi]??'').trim().replace(/\s+/g,' ')||null):null,branch_code:br,
-          unit:(ui>=0&&String(r[ui]??'').trim())||STAFF_DEFAULT_UNIT,active:true}); }
-      if(!rows.length) return popup('Nothing to upload.'+(rej.length?'\n\n'+rej.slice(0,8).join('\n'):''));
-      const known=new Set(ALL.map(r=>r.staff_id)), nNew=rows.filter(r=>!known.has(r.staff_id)).length;
-      confirmBox('Upload '+rows.length+' staff? ('+nNew+' new, '+(rows.length-nNew)+' updated'+(rej.length?', '+rej.length+' rows skipped':'')+')','Upload',async()=>{
-        for(let k=0;k<rows.length;k+=500){ const {error}=await sb.from('staff_info').upsert(rows.slice(k,k+500),{onConflict:'staff_id'}); if(error) return popup(error.message); }
-        popup('Uploaded '+rows.length+' staff — '+nNew+' new, '+(rows.length-nNew)+' updated.'+(rej.length?'\n\nSkipped:\n'+rej.slice(0,10).join('\n')+(rej.length>10?'\n…and '+(rej.length-10)+' more':''):''));
-        settingsStaff(); });
+        up.push({staff_id:id,full_name:nm,position:pi>=0?(String(r[pi]??'').trim().replace(/\s+/g,' ')||null):null,branch_code:br,unit,active:true}); }
+      if(!up.length) return popup('Nothing to upload.'+(rej.length?'\n\n'+rej.slice(0,8).join('\n'):''));
+      const known=new Set(ALL.map(r=>r.staff_id)), nNew=up.filter(r=>!known.has(r.staff_id)).length;
+      confirmBox('Upload '+up.length+' staff? ('+nNew+' new, '+(up.length-nNew)+' updated'+(rej.length?', '+rej.length+' rows skipped':'')+')','Upload',async()=>{
+        for(let k=0;k<up.length;k+=500){ const {error}=await sb.from('staff_info').upsert(up.slice(k,k+500),{onConflict:'staff_id'}); if(error) return popup(error.message); }
+        popup('Uploaded '+up.length+' staff — '+nNew+' new, '+(up.length-nNew)+' updated.'+(rej.length?'\n\nSkipped:\n'+rej.slice(0,10).join('\n')+(rej.length>10?'\n…and '+(rej.length-10)+' more':''):''));
+        reload(); });
     }catch(err){ popup('Could not read the file: '+err.message); } }; rd.readAsArrayBuffer(f); };
 }
 /* Settings → Telegram Alert: admin switch for the group message sent on each new delivery record */
@@ -2984,7 +2976,7 @@ function attachBulk(host,cfg){
     const go=async()=>{
       let done=0, err=null;
       for(let i=0;i<ids.length;i+=200){ const chunk=ids.slice(i,i+200);
-        const {error}=await sb.from(cfg.table).delete().in('id',chunk);
+        const {error}=await sb.from(cfg.table).delete().in(cfg.key||'id',chunk);
         if(error){ err=error; break; } done+=chunk.length; }
       cfg.sel.clear();
       popup(err? 'Removed '+done+' of '+n+'. Stopped: '+err.message : n+' '+(n===1?cfg.noun:(cfg.plural||cfg.noun+'s'))+' removed.');
