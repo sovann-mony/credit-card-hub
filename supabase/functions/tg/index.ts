@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
     const byPhone = /^[\d\s\-+]+$/.test(q) && digits.length >= 3;
     const { data, error } = await db
       .from("merchant_card_detail")
-      .select("id,cardholder_name,contact,create_date,reason_for_reissue")
+      .select("id,cardholder_name,contact,region,create_date,reason_for_reissue")
       .ilike(byPhone ? "contact" : "cardholder_name", `%${byPhone ? digits : q}%`)
       .order("cardholder_name")
       .limit(20);
@@ -122,6 +122,7 @@ Deno.serve(async (req) => {
       id: c.id,
       cardholder_name: c.cardholder_name,
       contact_masked: mask(c.contact),
+      region: c.region,
       create_date: c.create_date,
       reason_for_reissue: c.reason_for_reissue,
     }));
