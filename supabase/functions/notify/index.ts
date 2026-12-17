@@ -47,16 +47,17 @@ type Row = {
 };
 
 function oneRecord(r: Row): string {
+  const onHold = String(r.delivery_card_status ?? "").trim().toLowerCase() === "on hold";
   const L = [
     `${icon(r.delivery_card_status)} <b>New delivery record</b>`,
     ``,
     `👤 Customer: <b>${esc(r.card_holder_name)}</b>`,
-    `📌 Status: <b>${esc(r.delivery_card_status || "—")}</b>`,
+    `🏦 Branch: ${esc(r.branch_code || "—")}`,
     `🚚 Delivered by: ${esc(r.delivery_name || "—")}${r.staff_id ? ` (ID ${esc(r.staff_id)})` : ""}`,
     `👥 Unit: ${esc(r.delivery_unit || "—")}`,
-    `🏦 Branch: ${esc(r.branch_code || "—")}`,
-    `📅 Delivery date: ${esc(fmtD(r.delivery_date) || "—")}`,
+    `📌 Status: <b>${esc(r.delivery_card_status || "—")}</b>`,
   ];
+  if (!onHold) L.push(`📅 Delivery date: ${esc(fmtD(r.delivery_date) || "—")}`);   // no date for On Hold
   if (r.remark && String(r.remark).trim()) L.push(`📝 Remark: ${esc(r.remark)}`);
   L.push(``, `<i>via ${r.tg_user_id ? "Telegram mini app" : "Credit Card Hub (web)"}</i>`);
   return L.join("\n");
@@ -72,7 +73,8 @@ function manyRecords(rows: Row[]): string {
   ];
   rows.slice(0, MAX_LINES).forEach((r, i) =>
     L.push(`${i + 1}. <b>${esc(r.card_holder_name)}</b> — ${esc(r.delivery_card_status || "—")}` +
-      ` · ${esc(r.delivery_name || "—")} · ${esc(fmtD(r.delivery_date))}`));
+      ` · ${esc(r.delivery_name || "—")}` +
+      (String(r.delivery_card_status ?? "").trim().toLowerCase() === "on hold" ? "" : ` · ${esc(fmtD(r.delivery_date))}`)));
   if (rows.length > MAX_LINES) L.push(`…and ${rows.length - MAX_LINES} more (see History).`);
   return L.join("\n");
 }
