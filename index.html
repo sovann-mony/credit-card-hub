@@ -2257,7 +2257,7 @@ function settingsHolder(){
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Creating in TWCMS *</label><input id="ch_date" type="date"></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Type *</label><select id="ch_type"><option value="New">New</option><option value="Reissue">Reissue</option></select></div>'+
       '</div>'+
-      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add card</button></div></div>'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   const colHead=['Customer name','Type','Contact','Region','Create date','Delivered by','Status','Actions'];
