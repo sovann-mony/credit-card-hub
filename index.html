@@ -369,6 +369,13 @@ function regionOf(addr){
   if(!parts.length) return '';
   return parts[parts.length-1].toLowerCase().replace(/(^|[\s\-\/(.])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 }
+/* Contact (phone) — stored as digits only; shown masked so only the last 3 digits are visible */
+function phoneDigits(v){ return String(v==null?'':v).replace(/\D/g,''); }
+const PHONE_OK=d=>/^\d{8,12}$/.test(d);
+function maskPhone(v){ const d=phoneDigits(v); if(!d) return ''; return d.length<=3?d:'••• ••• '+d.slice(-3); }
+/* Region of a card: its Region field, or (older cards) the last part of the Address */
+function cardRegion(r){ return (r&&String(r.region||'').trim())||regionOf(r&&r.address); }
+const cardIsReissue=r=>!!(r&&r.reason_for_reissue&&String(r.reason_for_reissue).trim());
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function opts(list){ return list.map(o=>'<option>'+o+'</option>').join(''); }
 
@@ -592,7 +599,7 @@ function submitSingle(host, onDone){
   let selectedCard=null, t=null;
   host.innerHTML =
     '<div class="card" style="padding:14px;margin-bottom:12px"><div class="fgrid">'+
-      '<div class="full">'+lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type to search card holder…"><div id="hResults"></div><div class="lookup" id="lookup"></div></div>'+
+      '<div class="full">'+lbl(F.holder)+'<input id="f_holder" autocomplete="off" placeholder="Type customer name or contact digits…"><div id="hResults"></div><div class="lookup" id="lookup"></div></div>'+
       '<div>'+lbl(F.branch)+'<div class="combo"><input id="f_branch" autocomplete="off" placeholder="Type branch code or name to search"><div class="combo-list" id="f_branch_list"></div></div></div>'+
       '<div>'+lbl(F.dname)+'<input id="f_dname" placeholder="CAPITAL LETTERS ONLY"></div>'+
       '<div>'+lbl(F.staff)+'<input id="f_staff" inputmode="numeric" placeholder="Numbers only"></div>'+
@@ -608,7 +615,7 @@ function submitSingle(host, onDone){
     selectedCard=r; $('f_holder').value=r.cardholder_name; $('hResults').innerHTML='';
     if($('f_date')){ $('f_date').min = r.create_date || ''; $('f_date').max = localISO(new Date()); }   // delivery date: not before create date, not after today
     $('lookup').innerHTML='<span class="pill ok">Selected</span> '+tag(r)+'<div class="card" style="margin-top:8px">'+
-      kv('Card holder',r.cardholder_name)+kv('Address',r.address)+kv('Created in TWCMS',fmtD(r.create_date))+kv('Reason for reissue',r.reason_for_reissue||'— (new card)')+'</div>';
+      kv('Customer',r.cardholder_name)+kv('Contact',r.contact_masked||maskPhone(r.contact)||'—')+kv('Created in TWCMS',fmtD(r.create_date))+kv('Type',cardIsReissue(r)?'Reissue':'New')+'</div>';
   }
   $('f_holder').addEventListener('input',function(){
     const term=this.value.trim(); selectedCard=null; $('lookup').innerHTML=''; clearTimeout(t);
@@ -616,9 +623,10 @@ function submitSingle(host, onDone){
     t=setTimeout(async()=>{
       let data;
       if(ME){
-        ({data}=await sb.from('merchant_card_detail')
-          .select('id,cardholder_name,address,create_date,reason_for_reissue')
-          .ilike('cardholder_name','%'+term+'%').limit(10));
+        { const dg=phoneDigits(term), byPhone=/^[\d\s\-+]+$/.test(term)&&dg.length>=3;
+          ({data}=await sb.from('merchant_card_detail')
+            .select('id,cardholder_name,contact,create_date,reason_for_reissue')
+            .ilike(byPhone?'contact':'cardholder_name','%'+(byPhone?dg:term)+'%').limit(10)); }
         // hide cards already submitted, unless their latest submission is "On Hold"
         if(data&&data.length){
           const ids=data.map(r=>String(r.id));
@@ -634,8 +642,8 @@ function submitSingle(host, onDone){
       if(!data||!data.length){$('hResults').innerHTML='<div class="hint" style="padding:6px 2px">No match in uploaded data.</div>';return;}
       $('hResults').innerHTML='<div class="card" style="padding:4px">'+data.map((r,i)=>
         '<div class="hopt" data-i="'+i+'" style="padding:9px;border-radius:7px;cursor:pointer">'+escHtml(r.cardholder_name)+' '+tag(r)+
-        ' <span class="hint">· '+escHtml(fmtD(r.create_date))+(r.reason_for_reissue?' · '+escHtml(r.reason_for_reissue):'')+'</span>'+
-        (r.address?'<div class="hint" style="margin:2px 0 0;white-space:normal">📍 '+escHtml(r.address)+'</div>':'')+'</div>').join('')+'</div>';
+        ' <span class="hint">· '+escHtml(fmtD(r.create_date))+'</span>'+
+        ((r.contact_masked||r.contact)?'<div class="hint" style="margin:2px 0 0">📞 '+escHtml(r.contact_masked||maskPhone(r.contact))+'</div>':'')+'</div>').join('')+'</div>';
       $('hResults').querySelectorAll('.hopt').forEach(el=>el.onclick=()=>pick(data[+el.getAttribute('data-i')]));
     },300);
   });
@@ -1489,7 +1497,7 @@ function dashRange(){
 }
 async function dashLoad(){
   $('dKpi').innerHTML='<div class="empty ldg">Loading…</div>'; $('dGrid').innerHTML='';
-  const [c,s]=await Promise.all([fetchAll('merchant_card_detail','id,cardholder_name,address,create_date,reason_for_reissue'),
+  const [c,s]=await Promise.all([fetchAll('merchant_card_detail','id,cardholder_name,address,region,create_date,reason_for_reissue'),
     fetchAll('submissions','id,card_ref,delivery_card_status,delivery_name,staff_id,branch_code,delivery_unit,delivery_date,created_at')]);
   if(c.error||s.error){ $('dKpi').innerHTML='<div class="empty">'+escHtml((c.error||s.error).message)+'</div>'; return; }
   const [fz,lz,oz]=await Promise.all([fetchAll('fee_monthly','id,month,interest_fee,late_fee'),fetchAll('late_payment','id,credit_name,late_count,late_months,min_due,full_amount,status,repayment_date,person_in_charge,onboarding_by,action_log,updated_at'),
@@ -1960,7 +1968,7 @@ function dashRender(){
 
   // 8) not yet delivered, by region (Region = last part of the Address)
   { const R={}, pSeen={};
-    cards.forEach(r=>{ const g=regionOf(r.address)||'(no region)', k=stateOf(r); R[g]=R[g]||{t:0,d:0,p:0}; R[g].t++;
+    cards.forEach(r=>{ const g=cardRegion(r)||'(no region)', k=stateOf(r); R[g]=R[g]||{t:0,d:0,p:0}; R[g].t++;
       if(k==='Delivered'){ R[g].d++; return; } R[g].p++; R[g][k]=(R[g][k]||0)+1; pSeen[k]=1; });
     const pStates=pendStates.filter(k=>pSeen[k]);
     const regs=Object.keys(R).filter(g=>R[g].p).sort((a,b)=>R[b].p-R[a].p||a.localeCompare(b));
@@ -2242,26 +2250,27 @@ function settingsHolder(){
   const body=$('setBody'), admin=IS_ADMIN();
   body.innerHTML='<div class="card" style="padding:12px"><div class="k" style="font-weight:700;margin-bottom:6px">Upload daily card data</div><div id="upWrap"></div></div>'+
     '<div class="card" style="padding:14px"><div style="font-weight:700;margin-bottom:8px">Add new</div>'+
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Customer name *</label><input id="ch_name" placeholder="Customer name"></div>'+
-        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Address *</label><input id="ch_addr" placeholder="Address"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Region *</label><input id="ch_region" list="ch_region_list" placeholder="e.g. Phnom Penh"><datalist id="ch_region_list"></datalist></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Contact *</label><input id="ch_contact" inputmode="tel" autocomplete="off" placeholder="e.g. 012 345 678"></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Creating in TWCMS *</label><input id="ch_date" type="date"></div>'+
-        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Reason for reissue</label><input id="ch_reason" placeholder="Leave blank for a new card"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Type *</label><select id="ch_type"><option value="New">New</option><option value="Reissue">Reissue</option></select></div>'+
       '</div>'+
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add card</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Address','Region','Create date','Reason','Delivered by','Status','Actions'];
-  const exportHead=['Customer name','Type','Address','Region','Create date','Reason','Delivered by','Unit','Delivery date','Status'];
+  const colHead=['Customer name','Type','Region','Contact','Create date','Delivered by','Status','Actions'];
+  const exportHead=['Customer name','Type','Region','Contact','Create date','Delivered by','Unit','Delivery date','Status'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   $('cBar').innerHTML='<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
-    '<div style="display:flex;flex-direction:column;flex:1;min-width:200px">'+lab('Customer')+'<input id="chSearch" placeholder="Search customer…"></div>'+
+    '<div style="display:flex;flex-direction:column;flex:1;min-width:200px">'+lab('Customer')+'<input id="chSearch" placeholder="Search name or contact digits…"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('From (create date)')+'<input type="date" id="cFrom" style="width:150px"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('To (create date)')+'<input type="date" id="cTo" style="width:150px"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Region')+'<select id="cRegion" style="width:160px"><option value="">All</option></select></div>'+
-    '<div style="display:flex;flex-direction:column">'+lab('Reason')+'<select id="cReason" style="width:190px"><option value="">All</option><option value="__new">New card (no reason)</option><option value="__re">All re-issues</option></select></div>'+
+    '<div style="display:flex;flex-direction:column">'+lab('Type')+'<select id="cReason" style="width:140px"><option value="">All</option><option value="__new">New</option><option value="__re">Reissue</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Status')+'<select id="cStatus" style="width:170px"><option value="">All</option><option value="__none">Not yet submitted</option>'+[...new Set(OPTIONS.cardStatus||[])].sort().map(x=>'<option>'+escHtml(x)+'</option>').join('')+'</select></div>'+
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
@@ -2270,10 +2279,12 @@ function settingsHolder(){
     const term=$('chSearch').value.trim().toLowerCase();
     const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value;
     return CARDS.filter(r=>{
-      if(term && !String(r.cardholder_name).toLowerCase().includes(term))return false;
-      if(rg && (regionOf(r.address)||'__none')!==rg)return false;
-      const rr=normTxt(r.reason_for_reissue).toLowerCase();
-      if(rs==='__new'){ if(rr)return false; } else if(rs==='__re'){ if(!rr)return false; } else if(rs && rr!==rs)return false;
+      if(term){ const dt=phoneDigits(term); const byName=String(r.cardholder_name).toLowerCase().includes(term);
+        const byContact=/^[\d\s\-+]+$/.test(term)&&dt.length>=3&&phoneDigits(r.contact).includes(dt);
+        if(!byName&&!byContact)return false; }
+      if(rg && (cardRegion(r)||'__none')!==rg)return false;
+      const re=cardIsReissue(r);
+      if(rs==='__new'&&re)return false; if(rs==='__re'&&!re)return false;
       const l=LATEST[String(r.id)];
       if(f && (!r.create_date||r.create_date<f))return false;
       if(t && (!r.create_date||r.create_date>t))return false;
@@ -2286,12 +2297,28 @@ function settingsHolder(){
     const rows=matchRows(); const esc=s=>(s==null||s===''?'—':escHtml(s));
     $('chList').innerHTML=rows.length?(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+(admin?bulkHead():'')+colHead.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
-        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td>'+esc(r.address)+'</td><td>'+esc(regionOf(r.address))+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(r.reason_for_reissue)+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
+        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td>'+esc(cardRegion(r))+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
           '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+idx+'">Edit</button>'+
           (admin?' <button class="btn-xs" style="background:var(--danger)" data-delc="'+idx+'">Remove</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
-    $('chList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-edit')];editModal('Edit card',[{key:'cardholder_name',label:'Customer name',value:r.cardholder_name},{key:'address',label:'Address *',value:r.address},{key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},{key:'reason_for_reissue',label:'Reason for reissue',value:r.reason_for_reissue,hint:'Leave blank for a new card.'}],async v=>{if(!v.cardholder_name)return 'Customer name is required.';if(!(v.address||'').trim())return 'Address is required.';if(!v.create_date)return 'Creating in TWCMS (date) is required.';v.reason_for_reissue=v.reason_for_reissue||null;const {error}=await sb.from('merchant_card_detail').update(v).eq('id',r.id);if(error)return /duplicate|unique/i.test(error.message)?'A new card with this same name and address already exists — add a Reason for reissue, or check the address.':error.message;load();});});
+    $('chList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-edit')];editModal('Edit card',[
+        {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
+        {key:'region',label:'Region *',value:cardRegion(r)},
+        {key:'contact',label:'Contact'+(r.address?'':' *'),value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — type the phone number.'},
+        {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
+        {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']}],
+      async v=>{
+        if(!v.cardholder_name)return 'Customer name is required.';
+        if(!v.region)return 'Region is required.';
+        if(!v.create_date)return 'Creating in TWCMS (date) is required.';
+        const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
+          reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null};
+        if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
+        else if(!r.contact&&!r.address) return 'Contact is required.';
+        const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
+        if(error)return /duplicate|unique/i.test(error.message)?'This customer (same name and contact) already has a new card — set Type to Reissue, or check the contact.':error.message;
+        load();});});
     $('chList').querySelectorAll('[data-delc]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-delc')];
       confirmBox('Remove the card for '+r.cardholder_name+'? This cannot be undone.','Remove',async()=>{const {error}=await sb.from('merchant_card_detail').delete().eq('id',r.id);if(error)popup(error.message);else load();});});
   }
@@ -2304,13 +2331,10 @@ function settingsHolder(){
     if(cd.data) cd.data.sort((a,b)=>String(a.cardholder_name).localeCompare(String(b.cardholder_name)));
     if(cd.error){$('chList').innerHTML='<div class="empty">'+escHtml(cd.error.message)+'</div>';return;}
     CARDS=cd.data||[]; LATEST=latestByRef(su.data); { const live=new Set(CARDS.map(x=>String(x.id))); [...CSEL].forEach(id=>{ if(!live.has(id)) CSEL.delete(id); }); }
-    { const rsel=$('cReason'), keep=rsel.value, m=new Map(); CARDS.forEach(c=>{ const t=normTxt(c.reason_for_reissue); if(t&&!m.has(t.toLowerCase())) m.set(t.toLowerCase(),t); });
-      rsel.innerHTML='<option value="">All</option><option value="__new">New card (no reason)</option><option value="__re">All re-issues</option>'+
-        [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,t])=>'<option value="'+escHtml(k)+'">'+escHtml(t)+'</option>').join('');
-      rsel.value=[...rsel.options].some(o=>o.value===keep)?keep:''; }
-    { const gsel=$('cRegion'), keep=gsel.value, regs=[...new Set(CARDS.map(c=>regionOf(c.address)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-      gsel.innerHTML='<option value="">All</option>'+regs.map(x=>'<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>').join('')+(CARDS.some(c=>!regionOf(c.address))?'<option value="__none">(no region)</option>':'');
-      gsel.value=[...gsel.options].some(o=>o.value===keep)?keep:''; }
+    { const gsel=$('cRegion'), keep=gsel.value, regs=[...new Set(CARDS.map(c=>cardRegion(c)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      gsel.innerHTML='<option value="">All</option>'+regs.map(x=>'<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>').join('')+(CARDS.some(c=>!cardRegion(c))?'<option value="__none">(no region)</option>':'');
+      gsel.value=[...gsel.options].some(o=>o.value===keep)?keep:'';
+      if($('ch_region_list')) $('ch_region_list').innerHTML=regs.map(x=>'<option value="'+escHtml(x)+'">').join(''); }
     const sel=$('cStatus'), have=new Set([...sel.options].map(o=>o.value));
     (su.data||[]).map(s=>s.delivery_card_status).filter(x=>x&&!have.has(x)).forEach(x=>{have.add(x);const o=document.createElement('option');o.textContent=x;sel.appendChild(o);});
     draw();
@@ -2320,17 +2344,19 @@ function settingsHolder(){
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('cReason').onchange=draw; $('cRegion').onchange=draw;
   $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'Reissue':'New',r.address,regionOf(r.address),fmtD(r.create_date),r.reason_for_reissue,l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',cardRegion(r),maskPhone(r.contact),fmtD(r.create_date),l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('card_data.xlsx',exportHead,rows);};
   renderUploader($('upWrap'),()=>load());
-  $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim();
+  $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
     if(!name)return popup('Customer name is required.');
-    if(!$('ch_addr').value.trim())return popup('Address is required.');
+    if(!region)return popup('Region is required.');
+    if(!contact)return popup('Contact is required.');
+    if(!PHONE_OK(contact))return popup('Contact must be a phone number (8–12 digits), e.g. 012 345 678.');
     if(!$('ch_date').value)return popup('Creating in TWCMS (date) is required.');
-    const row={cardholder_name:name,address:$('ch_addr').value.trim(),create_date:$('ch_date').value||null,reason_for_reissue:$('ch_reason').value.trim()||null};
+    const row={cardholder_name:name,region,contact,create_date:$('ch_date').value||null,reason_for_reissue:$('ch_type').value==='Reissue'?'Reissue':null};
     const {error}=await sb.from('merchant_card_detail').insert(row);
-    if(error)popup(/duplicate|unique/i.test(error.message)?'This customer (same name and same address) already has a new card — a new card can exist only once. For another card, add a Reason for reissue. A different person with the same name must have a different address.':error.message);
-    else{['ch_name','ch_addr','ch_date','ch_reason'].forEach(i=>$(i).value='');load();}};
+    if(error)popup(/duplicate|unique/i.test(error.message)?'This customer (same name and same contact) already has a new card — a new card can exist only once. For another card, choose Type: Reissue.':error.message);
+    else{['ch_name','ch_region','ch_contact','ch_date'].forEach(i=>$(i).value='');$('ch_type').value='New';load();}};
   load();
 }
 
@@ -2343,18 +2369,27 @@ function renderUploader(host,onDone){
     '<button class="primary" id="upBtn" disabled>Upload &amp; merge</button>'+
     '<div class="msg" id="upMsg"></div><div id="upResult"></div>';
   let parsed=null;
-  const FIELDS=['cardholder_name','address','create_date','reason_for_reissue'];
+  const FIELDS=['cardholder_name','region','contact','address','create_date','reason_for_reissue','type'];
   $('fTpl').onclick=()=>downloadTemplate('card_data_template.xlsx',[
-      ['Cardholder Name','Yes','Customer name as on the card.','SOK DARA'],
-      ['Address','Yes','Full address, separated by commas. The last part becomes the Region automatically.','119,N/A,271,Phum 3,Phsar Daeum Thkov,Chamkar Mon,Phnom Penh'],
+      ['Customer Name','Yes','Customer name as on the card.','SOK DARA'],
+      ['Region','Yes','Province / city, e.g. Phnom Penh, Siemreap, Kandal.','Phnom Penh'],
+      ['Contact','Yes','Customer phone number (8–12 digits). The app shows only the last 3 digits.','012345678'],
       ['Create Date','Yes','Creating date in TWCMS — DD-MMM-YY (e.g. 17-Nov-26) or an Excel date.','17-Nov-26'],
-      ['Reason for Reissue','No','Blank = new card. Fill it for a reissued card (e.g. Lost, Damaged, Expired).','']],
-    [['Rules',['One row = one card.','Customers are matched by Name + Address.','A customer can have only ONE new card (blank reason); reissues are unlimited.',
-      'Region is NOT a column — it is taken from the last part of the Address.','Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]);
-  const MAP={cardholdername:'cardholder_name',customername:'cardholder_name',customer:'cardholder_name',name:'cardholder_name',cardholder:'cardholder_name',address:'address',location:'address',createdate:'create_date',creatingintwcms:'create_date',createdintwcms:'create_date',createddate:'create_date',twcms:'create_date',reasonforreissue:'reason_for_reissue',reissuereason:'reason_for_reissue',reason:'reason_for_reissue',reissue:'reason_for_reissue'};
+      ['Type','Yes','New or Reissue.','New']],
+    [['Rules',['One row = one card.','A customer is identified by Name + Contact.','A customer can have only ONE new card (Type = New); reissues are unlimited.',
+      'Do not include addresses — they are not needed and are not saved.','Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]);
+  const MAP={cardholdername:'cardholder_name',customername:'cardholder_name',customer:'cardholder_name',name:'cardholder_name',cardholder:'cardholder_name',
+    region:'region',province:'region',city:'region',
+    contact:'contact',contactnumber:'contact',phone:'contact',phonenumber:'contact',mobile:'contact',tel:'contact',telephone:'contact',
+    address:'address',location:'address',createdate:'create_date',creatingintwcms:'create_date',createdintwcms:'create_date',createddate:'create_date',twcms:'create_date',
+    type:'type',cardtype:'type',newreissue:'type',reasonforreissue:'reason_for_reissue',reissuereason:'reason_for_reissue',reason:'reason_for_reissue',reissue:'reason_for_reissue'};
+  // Type column (New / Reissue) wins; an old "Reason for reissue" column still works. undefined = invalid Type.
+  const rowReason=p=>{ const t=String(p.type==null?'':p.type).toLowerCase().replace(/[^a-z]/g,'');
+    if(t){ if(t==='new'||t==='n') return null; if(/^(reissue|reissued|re|r)$/.test(t)) return 'Reissue'; return undefined; }
+    return (p.reason_for_reissue&&String(p.reason_for_reissue).trim())||null; };
   const norm=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,'');
   const nameKey=v=>String(v==null?'':v).trim().replace(/\s+/g,' ').toLowerCase();
-  const personKey=(n,a)=>nameKey(n)+'|'+nameKey(a);   // same person = same name AND same address (ignoring case/extra spaces)
+  const personKey=(n,a,c)=>nameKey(n)+'|'+nameKey(a)+'|'+phoneDigits(c);   // same person = same name + address + contact (case/extra spaces ignored)
   const p2=n=>String(n).padStart(2,'0');
   // Excel date cells arrive as Date objects (cellDates:true); text dates may be DD-MMM-YY, DD-MMM-YYYY or YYYY-MM-DD
   const fmtDate=toISO;
@@ -2369,13 +2404,14 @@ function renderUploader(host,onDone){
       parsed=raw.map((row,i)=>{const o={_row:i+2};Object.keys(row).forEach(k=>{const n=norm(k);const f=MAP[n]||(FIELDS.indexOf(n)>=0?n:null);if(!f)return;let v=row[k];
         if(f==='create_date') v=fmtDate(v); else v=(v instanceof Date)?fmtDate(v):String(v).trim(); o[f]=v;});return o;}).filter(o=>o.cardholder_name);
       if(!parsed.length){ popup('No valid rows found. The file needs a cardholder_name (customer name) column.'); return; }
-      { const hasAddr=Object.keys(raw[0]||{}).some(k=>{const n=norm(k);return (MAP[n]||n)==='address';});
-        if(!hasAddr){ parsed=null; $('f_file').value=''; $('upPrev').innerHTML=''; $('upBtn').disabled=true;
-          popup('This file has no address column, so nothing was uploaded. Add a column named address (or "Address" / "Location") with an address for every card.'); return; } }
+      { const cols=Object.keys(raw[0]||{}).map(k=>{const n=norm(k);return MAP[n]||n;});
+        const stop=m=>{ parsed=null; $('f_file').value=''; $('upPrev').innerHTML=''; $('upBtn').disabled=true; popup(m); };
+        if(!cols.includes('contact')) return stop('This file has no Contact column, so nothing was uploaded. Download the Template and add a Contact (phone number) for every card.');
+        if(!cols.includes('region')&&!cols.includes('address')) return stop('This file has no Region column, so nothing was uploaded. Download the Template and add a Region for every card.'); }
       { const hasDate=Object.keys(raw[0]||{}).some(k=>{const n=norm(k);return (MAP[n]||n)==='create_date';});
         if(!hasDate){ parsed=null; $('f_file').value=''; $('upPrev').innerHTML=''; $('upBtn').disabled=true;
           popup('This file has no create date column, so nothing was uploaded. Add a column named create_date (or "Create date" / "Creating in TWCMS") with a date for every card, e.g. 17-Nov-26.'); return; } }
-      $('upPrev').innerHTML='<div class="card" style="margin-top:10px">'+kv('Rows found',parsed.length)+kv('Sample',parsed.slice(0,3).map(p=>p.cardholder_name+(p.reason_for_reissue?' (reissue)':' (new)')).join(', '))+'</div>';
+      $('upPrev').innerHTML='<div class="card" style="margin-top:10px">'+kv('Rows found',parsed.length)+kv('Sample',parsed.slice(0,3).map(p=>p.cardholder_name+(rowReason(p)?' (reissue)':' (new)')).join(', '))+'</div>';
       $('upBtn').disabled=false;
     }catch(err){ popup('Could not read the file: '+err.message); } };
     r.readAsArrayBuffer(file);
@@ -2385,23 +2421,27 @@ function renderUploader(host,onDone){
     // all existing NEW cards (paged, so lists over 1,000 cards are fully checked)
     const existingNew=new Map();
     for(let from=0;;from+=1000){
-      const {data,error}=await sb.from('merchant_card_detail').select('cardholder_name,address,create_date,reason_for_reissue').order('id').range(from,from+999);
+      const {data,error}=await sb.from('merchant_card_detail').select('cardholder_name,address,contact,create_date,reason_for_reissue').order('id').range(from,from+999);
       if(error){ this.disabled=false; setMsg('upMsg','bad',error.message); return; }
-      (data||[]).forEach(r=>{ if(!(r.reason_for_reissue&&String(r.reason_for_reissue).trim())) existingNew.set(personKey(r.cardholder_name,r.address),r); });
+      (data||[]).forEach(r=>{ if(!(r.reason_for_reissue&&String(r.reason_for_reissue).trim())) existingNew.set(personKey(r.cardholder_name,r.address,r.contact),r); });
       if(!data||data.length<1000) break;
     }
     const seenInFile=new Map(), toInsert=[], rejects=[];
     parsed.forEach(p=>{
-      const reason=(p.reason_for_reissue&&String(p.reason_for_reissue).trim())||null, key=personKey(p.cardholder_name,p.address), name=String(p.cardholder_name).trim().replace(/\s+/g,' ');
-      if(!p.address){ rejects.push([p._row,name,'Address is missing — every card needs an address',p.create_date||'',null]); return; }
+      const reason=rowReason(p), contact=phoneDigits(p.contact), region=(p.region&&String(p.region).trim().replace(/\s+/g,' '))||regionOf(p.address),
+        key=personKey(p.cardholder_name,'',contact), name=String(p.cardholder_name).trim().replace(/\s+/g,' ');
+      if(reason===undefined){ rejects.push([p._row,name,'Type "'+p.type+'" is not valid — use New or Reissue',p.create_date||'',null]); return; }
+      if(!region){ rejects.push([p._row,name,'Region is missing — every card needs a region',p.create_date||'',null]); return; }
+      if(!contact){ rejects.push([p._row,name,'Contact is missing — every card needs a phone number',p.create_date||'',null]); return; }
+      if(!PHONE_OK(contact)){ rejects.push([p._row,name,'Contact "'+p.contact+'" is not a valid phone number (8–12 digits)',p.create_date||'',null]); return; }
       if(!p.create_date){ rejects.push([p._row,name,'Create date is missing — every card needs a create date','',null]); return; }
       if(p.create_date && !isISO(p.create_date)){ rejects.push([p._row,name,'Create date "'+p.create_date+'" is not a valid date (use DD-MMM-YY, e.g. 17-Nov-26)',p.create_date,null]); return; }
       if(!reason){
-        if(existingNew.has(key)){ rejects.push([p._row,name,'Duplicate — this customer (same name and address) already has a new card in Card Data',p.create_date,existingNew.get(key)]); return; }
-        if(seenInFile.has(key)){ rejects.push([p._row,name,'Duplicate — same name and address as row '+seenInFile.get(key)+' in this file',p.create_date,null]); return; }
+        if(existingNew.has(key)){ rejects.push([p._row,name,'Duplicate — this customer (same name and contact) already has a new card in Card Data',p.create_date,existingNew.get(key)]); return; }
+        if(seenInFile.has(key)){ rejects.push([p._row,name,'Duplicate — same name and contact as row '+seenInFile.get(key)+' in this file',p.create_date,null]); return; }
         seenInFile.set(key,p._row);
       }
-      toInsert.push({_row:p._row,cardholder_name:name,address:p.address||null,create_date:p.create_date||null,reason_for_reissue:reason});
+      toInsert.push({_row:p._row,cardholder_name:name,region,contact,create_date:p.create_date||null,reason_for_reissue:reason});
     });
     let added=0;
     for(let i=0;i<toInsert.length;i+=500){
@@ -2411,7 +2451,7 @@ function renderUploader(host,onDone){
       if(!error){ added+=chunk.length; continue; }
       // a chunk failed (e.g. someone added the same customer meanwhile) — retry row by row so only the bad rows are rejected
       for(const r of chunk){ const {_row,...row}=r; const {error:e1}=await sb.from('merchant_card_detail').insert(row);
-        if(e1) rejects.push([_row,row.cardholder_name,/duplicate|unique/i.test(e1.message)?'Duplicate — this customer (same name and address) already has a new card in Card Data':e1.message,row.create_date,null]); else added++; }
+        if(e1) rejects.push([_row,row.cardholder_name,/duplicate|unique/i.test(e1.message)?'Duplicate — this customer (same name and contact) already has a new card in Card Data':e1.message,row.create_date,null]); else added++; }
     }
     this.disabled=false;
     rejects.sort((x,y)=>x[0]-y[0]);
