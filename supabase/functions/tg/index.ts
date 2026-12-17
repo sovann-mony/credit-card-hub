@@ -98,9 +98,19 @@ Deno.serve(async (req) => {
   // ---- access check when the mini app opens ----
   if (body.action === "check") return json({ ok: true });
 
+
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
+
+  // ---- Staff ID -> name / branch / unit (Settings -> Staff Information), for auto-fill ----
+  if (body.action === "staff") {
+    const id = str(body.staff_id, 20);
+    if (!/^\d+$/.test(id)) return json({ data: null });
+    const { data } = await db.from("staff_info").select("staff_id,full_name,branch_code,unit")
+      .eq("staff_id", id).eq("active", true).maybeSingle();
+    return json({ data: data || null });
+  }
 
   // ---- search the uploaded card list (names picked, never typed) ----
   if (body.action === "search") {
