@@ -684,7 +684,7 @@ function submitSingle(host, onDone){
     try{ if(ME){ const {data}=await sb.from('staff_info').select('staff_id,full_name,branch_code,unit,active').eq('staff_id',id).maybeSingle(); st=data&&data.active!==false?data:null; }
          else { const res=await tgCall('staff',{staff_id:id}); st=res&&res.data||null; } }catch(e){ st=null; }
     if($('f_staff').value.trim()!==id) return;   // the ID changed while we were looking it up
-    if(!st){ clearStaff(); $('staffInfo').innerHTML='<span style="color:var(--warn)">Staff ID not found in the staff list — please fill in your details below.</span>'; return; }
+    if(!st){ clearStaff(); $('staffInfo').innerHTML=''; return; }   // not in the list: no message, just fill in manually
     $('f_branch').value=branchLabel(st.branch_code); $('f_dname').value=capsName(st.full_name||'');
     if(st.unit&&(OPTIONS.unit||[]).includes(st.unit)){ $('f_unit').value=st.unit; $('f_unit_other').style.display='none'; }
     else if(st.unit){ $('f_unit').value='__other'; $('f_unit_other').value=st.unit; $('f_unit_other').style.display='block'; }
