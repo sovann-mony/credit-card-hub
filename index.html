@@ -2115,8 +2115,8 @@ const STAFF_DEFAULT_UNIT='In-Store Merchant Support Unit';
 async function settingsStaff(){
   const body=$('setBody'), ea=escHtml, admin=IS_ADMIN();
   body.innerHTML='<div class="empty ldg">Loading…</div>';
-  const {data,error}=await fetchAll('staff_info','staff_id,full_name,position,branch_code,unit,active,updated_at');
-  if(error){ body.innerHTML='<div class="empty">'+ea(/staff_info|does not exist|schema cache/i.test(error.message)?'Staff Information is not set up in the database yet.':error.message)+'</div>'; return; }
+  const {data,error}=await fetchAll('staff_info','staff_id,full_name,position,branch_code,unit,active,updated_at','staff_id');
+  if(error){ body.innerHTML='<div class="empty">'+ea(/Could not find the table|relation .* does not exist/i.test(error.message)?'Staff Information is not set up in the database yet.':error.message)+'</div>'; return; }
   const ALL=(data||[]).slice().sort((a,b)=>(Number(a.staff_id)||0)-(Number(b.staff_id)||0));
   const units=[...new Set((OPTIONS.unit||[]).concat(ALL.map(r=>r.unit).filter(Boolean)))];
   const btn=(id,txt,bg)=>'<button class="btn-sm" id="'+id+'" style="background:'+bg+';padding:9px 14px">'+txt+'</button>';
@@ -2210,7 +2210,7 @@ async function settingsAlerts(){
   const body=$('setBody'), ea=escHtml;
   body.innerHTML='<div class="empty ldg">Loading…</div>';
   const {data,error}=await sb.from('app_settings').select('value,updated_at,updated_by').eq('key','tg_notify').maybeSingle();
-  if(error){ body.innerHTML='<div class="empty">'+ea(/app_settings|does not exist|schema cache/i.test(error.message)?'The Telegram Alert setting is not set up in the database yet.':error.message)+'</div>'; return; }
+  if(error){ body.innerHTML='<div class="empty">'+ea(/Could not find the table|relation .* does not exist/i.test(error.message)?'The Telegram Alert setting is not set up in the database yet.':error.message)+'</div>'; return; }
   const on=!(data&&data.value&&data.value.enabled===false);
   let who='';
   if(data&&data.updated_by){ const {data:p}=await sb.from('profiles').select('full_name,email').eq('id',data.updated_by).maybeSingle(); who=p?(p.full_name||p.email||''):''; }
@@ -2891,10 +2891,10 @@ function uploadResultBox(added,rejects,total){
     exportRows:rejects.map(f=>[f[0],f[1],fmtD(f[3]),f[2],f[4]?fmtD(f[4].create_date):'',f[4]?(f[4].address||''):''])});
 }
 /* read every row of a table (Supabase returns at most 1,000 rows per request) */
-async function fetchAll(table,cols){
+async function fetchAll(table,cols,orderCol){
   let out=[];
   for(let from=0;;from+=1000){
-    const {data,error}=await sb.from(table).select(cols).order('id').range(from,from+999);
+    const {data,error}=await sb.from(table).select(cols).order(orderCol||'id').range(from,from+999);
     if(error) return {data:null,error};
     out=out.concat(data||[]); if(!data||data.length<1000) break;
   }
