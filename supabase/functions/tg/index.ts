@@ -7,6 +7,7 @@
 // Secrets (supabase secrets set ...):
 //   BOT_TOKEN             required  - token from @BotFather
 //   TG_ALLOWED_CHAT_ID    optional  - if set, caller must be a member of this group/chat
+//                                     (delivery team group: -1003334177043; the bot must be in it)
 //   TG_MAX_AGE_SECONDS    optional  - max age of initData (default 86400)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 //
@@ -91,8 +92,11 @@ Deno.serve(async (req) => {
 
   const chatId = Deno.env.get("TG_ALLOWED_CHAT_ID");
   if (chatId && !(await isChatMember(botToken, chatId, user.id))) {
-    return json({ error: "You are not authorised to use this form." }, 403);
+    return json({ error: "You are not authorised to use this form.", code: "not_member" }, 403);
   }
+
+  // ---- access check when the mini app opens ----
+  if (body.action === "check") return json({ ok: true });
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
