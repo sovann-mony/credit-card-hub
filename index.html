@@ -781,7 +781,7 @@ function submitUploader(host, onDone){
       if(card.create_date && p.delivery_date && p.delivery_date < card.create_date){ F('Delivery Date earlier than card create date ('+fmtD(card.create_date)+')'); continue; }
       if(p.delivery_date && p.delivery_date > localISO(new Date())){ F('Delivery Date later than today ('+fmtD(localISO(new Date()))+')'); continue; }
       if(String(p.delivery_card_status).trim().toLowerCase()!=='delivered' && !(p.remark&&String(p.remark).trim())){ F('Remark required when status is not Delivered'); continue; }
-      const payload={card_ref:String(card.id),card_holder_name:card.cardholder_name,branch_code:String(p.branch_code),delivery_name:String(p.delivery_name),staff_id:String(p.staff_id),delivery_unit:String(p.delivery_unit),delivery_date:p.delivery_date,delivery_card_status:String(p.delivery_card_status),remark:(p.remark&&String(p.remark).trim())||null};
+      const payload={source:'upload',card_ref:String(card.id),card_holder_name:card.cardholder_name,branch_code:String(p.branch_code),delivery_name:String(p.delivery_name),staff_id:String(p.staff_id),delivery_unit:String(p.delivery_unit),delivery_date:p.delivery_date,delivery_card_status:String(p.delivery_card_status),remark:(p.remark&&String(p.remark).trim())||null};
       const {error}=await sb.from('submissions').insert(payload);
       if(error){ F(/ALREADY_SUBMITTED|\bDUP\b|duplicate|unique/i.test(error.message)?'Duplicate — this card was already submitted (only "On Hold" cards can be submitted again)':subErr(error.message)); }
       else { ok++; inFile[card.id]={row:rowno,status:String(p.delivery_card_status).trim().toLowerCase()}; }
