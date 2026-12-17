@@ -324,13 +324,13 @@ const OPTIONS = {               // <-- replace with your real lists
 
 /* field labels (English + Khmer subtitle) */
 const F = {
-  holder: ["Card Holder Name", "ឈ្មោះម្ចាស់កាត"],
+  holder: ["Customer Name", "ឈ្មោះអតិថិជន"],
   branch: ["Branch Code (Staff)", "លេខកូដសាខា"],
   dname:  ["Delivery Name", "ឈ្មោះអ្នកដឹកកាត"],
   staff:  ["Staff ID", "លេខសម្គាល់បុគ្គលិក"],
   unit:   ["Delivery by (Unit)", "ដឹកកាតដោយ (ក្រុម)"],
   date:   ["Delivery Date", "កាលបរិច្ឆេទដឹកកាត"],
-  status: ["Credit Card Status", "ស្ថានភាពកាតឥណទាន"]
+  status: ["Status", "ស្ថានភាព"]
 };
 /* --------------------------------------------------------------------------- */
 const tg = window.Telegram ? window.Telegram.WebApp : null; if (tg){tg.ready();tg.expand();try{if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();}catch(e){}}
@@ -653,7 +653,7 @@ function submitSingle(host, onDone){
   $('f_status').addEventListener('change',function(){ const h=isHold(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; });
   if($('subHelp')) $('subHelp').onclick=contactSupport;
   $('subBtn').onclick=async function(){
-    if(!selectedCard){ popup('Card holder name does not match the existing data. Please pick a valid card holder from the list.'); return; }
+    if(!selectedCard){ popup('Customer name does not match the existing data. Please pick a valid customer from the list.'); return; }
     const branch=branchCode($('f_branch').value);
     const unit=$('f_unit').value==='__other'?$('f_unit_other').value.trim():$('f_unit').value;
     const payload={
@@ -717,16 +717,16 @@ function submitUploader(host, onDone){
   const fmtDate=toISO;
   $('sTpl').onclick=()=>{ const L=a=>(a&&a.length?a:['(none set up yet)']);
     downloadTemplate('submit_template.xlsx',[
-      ['Cardholder Name','Yes','Must match a name in Customer Data exactly (extra spaces / case are ignored).','SOK DARA'],
+      ['Customer Name','Yes','Must match a name in Customer Data exactly (extra spaces / case are ignored).','SOK DARA'],
       ['Branch Code','Yes','Branch code (e.g. 100) or the full branch as listed below (e.g. 100 - Head Office). Only the code is saved.',(OPTIONS.branch||[])[0]||'100'],
       ['Delivery Name','Yes','Name of the staff who delivered the card, in CAPITAL letters (lowercase is converted).','CHAN THIDA'],
       ['Staff ID','Yes','Numbers only.','10234'],
       ['Delivery Unit','Yes','See the allowed list below.',(OPTIONS.unit||[])[0]||'Team A'],
       ['Delivery Date','Yes','DD-MMM-YY (e.g. 17-Nov-26) or an Excel date. Not before the card create date, not in the future.','17-Nov-26'],
-      ['Delivery Card Status','Yes','See the allowed list below. On Hold cards can be submitted again later; Delivered / Not Delivered cards cannot.','Delivered'],
+      ['Status','Yes','See the allowed list below. On Hold cards can be submitted again later; Delivered / Not Delivered cards cannot.','Delivered'],
       ['Remark','If status is not Delivered','Why the card was not delivered / is on hold.','Customer not at shop'],
       ['Reason for Reissue','No','Only when a name has more than one card — picks which card this row is for. Leave blank for the new card.','']],
-      [['Allowed Branch Codes',L(OPTIONS.branch)],['Allowed Delivery Units',L(OPTIONS.unit)],['Allowed Delivery Card Status',L(OPTIONS.cardStatus)],
+      [['Allowed Branch Codes',L(OPTIONS.branch)],['Allowed Delivery Units',L(OPTIONS.unit)],['Allowed Status',L(OPTIONS.cardStatus)],
        ['Tips',['One row = one delivery record.','Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]); };
   $('s_file').onchange=function(){
     const file=this.files&&this.files[0]; if(!file)return;
@@ -758,7 +758,7 @@ function submitUploader(host, onDone){
       const F=(reason,detail)=>fails.push([rowno,name,reason,p.delivery_date,p.delivery_card_status,detail||'']);
       if(i%10===0) setMsg('sUpMsg','ok','Submitting… '+i+' / '+parsed.length);
       const cands=byName[nk(name)]||[]; let card=null;
-      if(cands.length===0){ F('Card holder not found in Customer Data'); continue; }
+      if(cands.length===0){ F('Customer not found in Customer Data'); continue; }
       if(cands.length===1){ card=cands[0]; }
       else { const want=nk(p.reason_for_reissue);
         const match=cands.filter(c=>nk(c.reason_for_reissue)===want);
@@ -790,10 +790,10 @@ function submitUploader(host, onDone){
     $('sUpMsg').className='msg'; $('sUpMsg').textContent=''; $('sUpResult').innerHTML='';
     fails.sort((x,y)=>x[0]-y[0]);
     uploadSummary({total:parsed.length,added:ok,addedLabel:'Records submitted',
-      headers:['Row','Card holder','Delivery date (file)','Status (file)','Rejected — reason'],
+      headers:['Row','Customer name','Delivery date (file)','Status (file)','Rejected — reason'],
       rows:fails.map(f=>[f[0],'<b>'+escHtml(f[1])+'</b>',escHtml(fmtD(f[3])||'—'),escHtml(f[4]||'—'),reasonCell(f[2],f[5])]),
       exportName:'rejected_delivery_records.xlsx',
-      exportHeaders:['Row','Card holder','Delivery date (file)','Status (file)','Reason','Details'],
+      exportHeaders:['Row','Customer name','Delivery date (file)','Status (file)','Reason','Details'],
       exportRows:fails.map(f=>[f[0],f[1],fmtD(f[3]),f[4]||'',f[2],f[5]||''])});
     if(ok) onDone&&onDone();
     $('s_file').value=''; parsed=null; $('sPrev').innerHTML=''; $('sUpBtn').disabled=true;
@@ -812,7 +812,7 @@ async function viewHistory(){
   // Filter bar is built once; the lists combine the Settings options with values already used.
   const uniq=a=>{const m=new Map();(a||[]).forEach(v=>{const t=normTxt(v);if(t&&!m.has(t.toLowerCase()))m.set(t.toLowerCase(),t);});return [...m.values()].sort((x,y)=>x.localeCompare(y));};
   $('histBar').innerHTML=filterBar('h',uniq(OPTIONS.unit),uniq(OPTIONS.cardStatus));
-  const head=['Date','Card holder','Delivery name','Staff ID','Branch','Unit','Card status','Delivery date','Remark','Status'];
+  const head=['Date','Customer name','Delivery name','Staff ID','Branch','Unit','Status','Delivery date','Remark','Result'];
   const td=v=>'<td>'+(v==null||v===''?'—':escHtml(v))+'</td>';
   function addMissing(selId,vals){ const sel=$(selId); const have=new Set([...sel.options].map(o=>normTxt(o.value).toLowerCase()));
     vals.forEach(v=>{ const t=normTxt(v), k=t.toLowerCase(); if(!t||have.has(k)) return; have.add(k); const o=document.createElement('option');o.textContent=t;sel.appendChild(o); }); }
@@ -858,7 +858,7 @@ async function viewHistory(){
         {key:'delivery_name',label:'Delivery Name (CAPITAL letters only)',value:s.delivery_name,caps:true},
         {key:'staff_id',label:'Staff ID (numbers only)',value:s.staff_id},
         {key:'delivery_unit',label:'Delivery by (Unit)',value:s.delivery_unit,type:'select',options:OPTIONS.unit},
-        {key:'delivery_card_status',label:'Credit Card Status',value:s.delivery_card_status,type:'select',options:OPTIONS.cardStatus},
+        {key:'delivery_card_status',label:'Status',value:s.delivery_card_status,type:'select',options:OPTIONS.cardStatus},
         {key:'delivery_date',label:'Delivery Date',value:s.delivery_date,type:'date',hint:'Optional when the status is On Hold.'},
         {key:'remark',label:'Remark',value:s.remark,type:'textarea',hint:'Required when the status is not "Delivered".'}
       ]),async v=>{
@@ -2731,7 +2731,7 @@ function submittedBox(p){
     '<div style="width:64px;height:64px;border-radius:50%;background:rgba(22,163,74,.12);color:#16a34a;font-size:36px;line-height:64px;text-align:center;margin:0 auto">✓</div>'+
     '<div style="font-weight:800;font-size:18px;text-align:center;margin:10px 0 2px">Submitted Successfully</div>'+
     '<div style="color:#6b7280;font-size:12.5px;text-align:center;margin-bottom:12px">បានបញ្ជូនដោយជោគជ័យ</div>'+
-    row('Card holder',p.card_holder_name)+row('Delivery name',p.delivery_name)+row('Delivery date',fmtD(p.delivery_date))+row('Credit card status',p.delivery_card_status)+
+    row('Customer name',p.card_holder_name)+row('Delivery name',p.delivery_name)+row('Delivery date',fmtD(p.delivery_date))+row('Status',p.delivery_card_status)+
     '<button class="primary" id="sb_ok" style="margin-top:16px">OK</button></div>';
   document.body.appendChild(o);
   const close=()=>{ o.remove(); try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } const h=$('f_holder'); if(h) h.focus(); };
@@ -2823,11 +2823,11 @@ function filterBar(p,units,statuses){
   const u=(units||[]).map(x=>'<option>'+escHtml(x)+'</option>').join('');
   const s=(statuses||[]).map(x=>'<option>'+escHtml(x)+'</option>').join('');
   return '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
-    '<div style="display:flex;flex-direction:column;flex:1;min-width:200px"><label class="hint" style="margin:0 0 2px">Card holder</label><input id="'+p+'Holder" placeholder="Search card holder…"></div>'+
+    '<div style="display:flex;flex-direction:column;flex:1;min-width:200px"><label class="hint" style="margin:0 0 2px">Customer</label><input id="'+p+'Holder" placeholder="Search customer name…"></div>'+
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">From (delivery date)</label><input type="date" id="'+p+'From" style="width:150px"></div>'+
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">To (delivery date)</label><input type="date" id="'+p+'To" style="width:150px"></div>'+
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Unit</label><select id="'+p+'Unit" style="width:150px"><option value="">All</option>'+u+'</select></div>'+
-    '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Card status</label><select id="'+p+'Status" style="width:150px"><option value="">All</option>'+s+'</select></div>'+
+    '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Status</label><select id="'+p+'Status" style="width:150px"><option value="">All</option>'+s+'</select></div>'+
     '<button class="btn-sm" id="'+p+'Clear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="'+p+'Search" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="'+p+'Export" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
@@ -2851,7 +2851,7 @@ function exportXlsx(filename,headers,rows){ const ws=XLSX.utils.aoa_to_sheet([he
 function subErr(m){ m=String(m||'');
   if(/\bDUP\b/.test(m)) return 'This card has already been submitted. Only "On Hold" cards can be submitted again.';
   if(/duplicate|unique/i.test(m)) return 'This card has already been submitted.';
-  if(/NO_MATCH/.test(m))   return 'Card holder does not match the existing data.';
+  if(/NO_MATCH/.test(m))   return 'Customer name does not match the existing data.';
   if(/BAD_BRANCH/.test(m)) return 'Branch Code must be a number.';
   if(/BAD_STAFF/.test(m))  return 'Staff ID must be a number.';
   if(/BAD_DATE/.test(m))   return 'Delivery Date cannot be earlier than the card\'s create date.';
