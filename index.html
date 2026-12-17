@@ -2252,7 +2252,7 @@ function settingsHolder(){
     '<div class="card" style="padding:14px"><div style="font-weight:700;margin-bottom:8px">Add new</div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Customer name *</label><input id="ch_name" placeholder="Customer name"></div>'+
-        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Contact *</label><input id="ch_contact" inputmode="tel" autocomplete="off" placeholder="e.g. 012 345 678"></div>'+
+        '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Contact</label><input id="ch_contact" inputmode="tel" autocomplete="off" placeholder="Optional — e.g. 012 345 678"></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Region *</label><input id="ch_region" list="ch_region_list" placeholder="e.g. Phnom Penh"><datalist id="ch_region_list"></datalist></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Creating in TWCMS *</label><input id="ch_date" type="date"></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Type *</label><select id="ch_type"><option value="New">New</option><option value="Reissue">Reissue</option></select></div>'+
@@ -2304,7 +2304,7 @@ function settingsHolder(){
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
     $('chList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-edit')];editModal('Edit card',[
         {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
-        {key:'contact',label:'Contact'+(r.address?'':' *'),value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — type the phone number.'},
+        {key:'contact',label:'Contact',value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — optional, type the phone number when you have it.'},
         {key:'region',label:'Region *',value:cardRegion(r)},
         {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
         {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']}],
@@ -2315,7 +2315,6 @@ function settingsHolder(){
         const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
           reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null};
         if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
-        else if(!r.contact&&!r.address) return 'Contact is required.';
         const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
         if(error)return /duplicate|unique/i.test(error.message)?'This customer (same name and contact) already has a new card — set Type to Reissue, or check the contact.':error.message;
         load();});});
@@ -2350,10 +2349,9 @@ function settingsHolder(){
   $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
     if(!name)return popup('Customer name is required.');
     if(!region)return popup('Region is required.');
-    if(!contact)return popup('Contact is required.');
-    if(!PHONE_OK(contact))return popup('Contact must be a phone number (8–12 digits), e.g. 012 345 678.');
+    if(contact&&!PHONE_OK(contact))return popup('Contact must be a phone number (8–12 digits), e.g. 012 345 678.');
     if(!$('ch_date').value)return popup('Creating in TWCMS (date) is required.');
-    const row={cardholder_name:name,region,contact,create_date:$('ch_date').value||null,reason_for_reissue:$('ch_type').value==='Reissue'?'Reissue':null};
+    const row={cardholder_name:name,region,contact:contact||null,create_date:$('ch_date').value||null,reason_for_reissue:$('ch_type').value==='Reissue'?'Reissue':null};
     const {error}=await sb.from('merchant_card_detail').insert(row);
     if(error)popup(/duplicate|unique/i.test(error.message)?'This customer (same name and same contact) already has a new card — a new card can exist only once. For another card, choose Type: Reissue.':error.message);
     else{['ch_name','ch_region','ch_contact','ch_date'].forEach(i=>$(i).value='');$('ch_type').value='New';load();}};
@@ -2372,11 +2370,11 @@ function renderUploader(host,onDone){
   const FIELDS=['cardholder_name','region','contact','address','create_date','reason_for_reissue','type'];
   $('fTpl').onclick=()=>downloadTemplate('customer_data_template.xlsx',[
       ['Customer Name','Yes','Customer name as on the card.','SOK DARA'],
-      ['Contact','Yes','Customer phone number (8–12 digits). The app shows only the last 3 digits.','012345678'],
+      ['Contact','No','Customer phone number (8–12 digits). Leave blank if unknown — add it later with Edit. The app shows only the last 3 digits.','012345678'],
       ['Region','Yes','Province / city, e.g. Phnom Penh, Siemreap, Kandal.','Phnom Penh'],
       ['Create Date','Yes','Creating date in TWCMS — DD-MMM-YY (e.g. 17-Nov-26) or an Excel date.','17-Nov-26'],
       ['Type','Yes','New or Reissue.','New']],
-    [['Rules',['One row = one card.','A customer is identified by Name + Contact.','A customer can have only ONE new card (Type = New); reissues are unlimited.',
+    [['Rules',['One row = one card.','A customer is identified by Name + Contact. Contact is optional — without it, the Name alone is used.','A customer can have only ONE new card (Type = New); reissues are unlimited.',
       'Do not include addresses — they are not needed and are not saved.','Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]);
   const MAP={cardholdername:'cardholder_name',customername:'cardholder_name',customer:'cardholder_name',name:'cardholder_name',cardholder:'cardholder_name',
     region:'region',province:'region',city:'region',
@@ -2406,7 +2404,6 @@ function renderUploader(host,onDone){
       if(!parsed.length){ popup('No valid rows found. The file needs a cardholder_name (customer name) column.'); return; }
       { const cols=Object.keys(raw[0]||{}).map(k=>{const n=norm(k);return MAP[n]||n;});
         const stop=m=>{ parsed=null; $('f_file').value=''; $('upPrev').innerHTML=''; $('upBtn').disabled=true; popup(m); };
-        if(!cols.includes('contact')) return stop('This file has no Contact column, so nothing was uploaded. Download the Template and add a Contact (phone number) for every card.');
         if(!cols.includes('region')&&!cols.includes('address')) return stop('This file has no Region column, so nothing was uploaded. Download the Template and add a Region for every card.'); }
       { const hasDate=Object.keys(raw[0]||{}).some(k=>{const n=norm(k);return (MAP[n]||n)==='create_date';});
         if(!hasDate){ parsed=null; $('f_file').value=''; $('upPrev').innerHTML=''; $('upBtn').disabled=true;
@@ -2432,8 +2429,7 @@ function renderUploader(host,onDone){
         key=personKey(p.cardholder_name,'',contact), name=String(p.cardholder_name).trim().replace(/\s+/g,' ');
       if(reason===undefined){ rejects.push([p._row,name,'Type "'+p.type+'" is not valid — use New or Reissue',p.create_date||'',null]); return; }
       if(!region){ rejects.push([p._row,name,'Region is missing — every card needs a region',p.create_date||'',null]); return; }
-      if(!contact){ rejects.push([p._row,name,'Contact is missing — every card needs a phone number',p.create_date||'',null]); return; }
-      if(!PHONE_OK(contact)){ rejects.push([p._row,name,'Contact "'+p.contact+'" is not a valid phone number (8–12 digits)',p.create_date||'',null]); return; }
+      if(contact&&!PHONE_OK(contact)){ rejects.push([p._row,name,'Contact "'+p.contact+'" is not a valid phone number (8–12 digits)',p.create_date||'',null]); return; }
       if(!p.create_date){ rejects.push([p._row,name,'Create date is missing — every card needs a create date','',null]); return; }
       if(p.create_date && !isISO(p.create_date)){ rejects.push([p._row,name,'Create date "'+p.create_date+'" is not a valid date (use DD-MMM-YY, e.g. 17-Nov-26)',p.create_date,null]); return; }
       if(!reason){
@@ -2441,7 +2437,7 @@ function renderUploader(host,onDone){
         if(seenInFile.has(key)){ rejects.push([p._row,name,'Duplicate — same name and contact as row '+seenInFile.get(key)+' in this file',p.create_date,null]); return; }
         seenInFile.set(key,p._row);
       }
-      toInsert.push({_row:p._row,cardholder_name:name,region,contact,create_date:p.create_date||null,reason_for_reissue:reason});
+      toInsert.push({_row:p._row,cardholder_name:name,region,contact:contact||null,create_date:p.create_date||null,reason_for_reissue:reason});
     });
     let added=0;
     for(let i=0;i<toInsert.length;i+=500){
