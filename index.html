@@ -234,6 +234,13 @@
   .cc-contact .icon-content a.cc-btn:hover .filled{height:100%}
   .cc-contact .cc-name{font-weight:700;font-size:12.5px}
   .cc-contact .cc-num{color:var(--accent);font-weight:700;font-size:13px;text-decoration:none}
+.tgsw{position:relative;display:inline-block;width:52px;height:30px;flex:0 0 auto}
+.tgsw input{opacity:0;width:0;height:0}
+.tgsw span{position:absolute;inset:0;cursor:pointer;background:#c7ccd4;border-radius:30px;transition:background .2s}
+.tgsw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tgsw input:checked+span{background:var(--ok)}
+.tgsw input:checked+span:before{transform:translateX(22px)}
+.tgsw input:disabled+span{cursor:not-allowed;opacity:.6}
 </style>
 </head>
 <body>
@@ -2050,14 +2057,46 @@ function viewCards(){
   settingsHolder();
 }
 function viewSettings(){
-  const subs=[['users','User Role & Permission'],['branch','Branch Code'],['unit','Delivery by (Unit)'],['status','Credit Card Status']];
+  const subs=[['users','User Role & Permission'],['branch','Branch Code'],['unit','Delivery by (Unit)'],['status','Credit Card Status'],['alerts','Telegram Alert']];
   $('main').innerHTML='<h2>Settings</h2><div id="setTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+
     subs.map(s=>'<button class="setTab" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div><div id="setBody"></div>';
   const tabs=$('setTabs').querySelectorAll('.setTab');
   function open(key){ tabs.forEach(t=>t.classList.toggle('active',t.getAttribute('data-s')===key));
-    if(key==='users')settingsUsers(); else settingsRef(key); }
+    if(key==='users')settingsUsers(); else if(key==='alerts')settingsAlerts(); else settingsRef(key); }
   tabs.forEach(t=>t.onclick=()=>open(t.getAttribute('data-s')));
   open('users');
+}
+/* Settings → Telegram Alert: admin switch for the group message sent on each new delivery record */
+async function settingsAlerts(){
+  const body=$('setBody'), ea=escHtml;
+  body.innerHTML='<div class="empty ldg">Loading…</div>';
+  const {data,error}=await sb.from('app_settings').select('value,updated_at,updated_by').eq('key','tg_notify').maybeSingle();
+  if(error){ body.innerHTML='<div class="empty">'+ea(/app_settings|does not exist|schema cache/i.test(error.message)?'The Telegram Alert setting is not set up in the database yet.':error.message)+'</div>'; return; }
+  const on=!(data&&data.value&&data.value.enabled===false);
+  let who='';
+  if(data&&data.updated_by){ const {data:p}=await sb.from('profiles').select('full_name,email').eq('id',data.updated_by).maybeSingle(); who=p?(p.full_name||p.email||''):''; }
+  const admin=IS_ADMIN();
+  body.innerHTML='<div class="card" style="padding:18px;max-width:640px">'+
+    '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
+      '<div><div style="font-weight:800;font-size:16px">📣 Telegram group alert</div>'+
+      '<div class="hint" style="margin:4px 0 0">Posts a message to the delivery team’s Telegram group each time a delivery record is submitted (Single entry or the mini app). File uploads are never posted.</div></div>'+
+      '<label class="tgsw" title="'+(admin?'Turn on / off':'Only admins can change this')+'"><input type="checkbox" id="tgSw"'+(on?' checked':'')+(admin?'':' disabled')+'><span></span></label>'+
+    '</div>'+
+    '<div id="tgState" style="margin-top:14px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON — alerts are being sent':'● OFF — no alerts are sent')+'</div>'+
+    (data&&data.updated_at?'<div class="hint" style="margin:6px 0 0">Last changed '+ea(fmtD(data.updated_at))+' '+ea(new Date(data.updated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+(who?' by '+ea(who):'')+'</div>':'')+
+    '<div class="hint" style="margin:10px 0 0">While OFF, new records are not queued — turning it back ON only posts records submitted from then on.</div>'+
+  '</div>';
+  if(!admin) return;
+  $('tgSw').onchange=function(){
+    const want=this.checked, el=this; el.checked=!want;
+    confirmBox((want?'Turn ON':'Turn OFF')+' the Telegram group alert?', want?'Turn ON':'Turn OFF', async()=>{
+      el.disabled=true;
+      const {error}=await sb.from('app_settings').upsert({key:'tg_notify',value:{enabled:want}});
+      el.disabled=false;
+      if(error) return popup(error.message);
+      settingsAlerts();
+    });
+  };
 }
 const REFCFG={branch:{table:'ref_branch',label:'Branch Code'},unit:{table:'ref_unit',label:'Delivery by (Unit)'},status:{table:'ref_card_status',label:'Credit Card Status'}};
 const REFSEL={};   // Settings lists: selected ids per list (kept while you move around)
