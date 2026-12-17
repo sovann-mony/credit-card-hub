@@ -479,7 +479,23 @@ $('signout').onclick = async ()=>{ if(sb) await sb.auth.signOut(); };
 function showPublic(){
   ME=null;PROFILE=null;
   $('app').style.display='none'; $('auth').style.display='none'; $('public').style.display='block';
-  renderAuth(); const r=viewSubmit('publicMain'); pageHero('submit','publicMain'); if(r&&r.then) r.then(()=>pageHero('submit','publicMain')).catch(()=>{});
+  renderAuth();
+  const openForm=()=>{ const r=viewSubmit('publicMain'); pageHero('submit','publicMain'); if(r&&r.then) r.then(()=>pageHero('submit','publicMain')).catch(()=>{}); };
+  if(!IN_TG){ openForm(); return; }
+  // Inside Telegram: only members of the delivery team group may use the form (checked on the server)
+  $('publicMain').innerHTML='<div class="empty ldg" style="margin-top:40px">Checking access…</div>';
+  tgCall('check').then(res=>{
+    if(res&&res.code==='not_member'){
+      $('publicMain').innerHTML='<div class="card" style="margin-top:28px;padding:26px 20px;text-align:center">'+
+        '<div style="font-size:44px;line-height:1">🔒</div>'+
+        '<div style="font-weight:800;font-size:18px;margin:12px 0 6px">Access restricted</div>'+
+        '<div class="hint" style="margin:0 0 4px;font-size:14px;line-height:1.55">Credit Card Hub is only for members of the merchant credit card delivery team group.</div>'+
+        '<div class="hint" style="margin:0 0 16px;font-size:13px;line-height:1.55">សូមអភ័យទោស! កម្មវិធីនេះសម្រាប់តែសមាជិកក្រុមដឹកជញ្ជូនកាតប៉ុណ្ណោះ។</div>'+
+        '<div class="hint" style="margin:0;font-size:13px">If you are on the team, please contact our <a id="lockSupport" style="color:var(--accent);font-weight:700;cursor:pointer">Credit Card Support Team</a> to be added.</div>'+
+      '</div>';
+      const a=$('lockSupport'); if(a) a.onclick=()=>contactSupport();
+    } else openForm();   // member — or a network hiccup (the server still checks every search/submit)
+  });
 }
 async function loadOptions(){
   try{
