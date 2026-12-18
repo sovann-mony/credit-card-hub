@@ -2161,7 +2161,7 @@ function fmtStamp(ts){ if(!ts) return ''; const d=new Date(ts); if(isNaN(d)) ret
   return fmtD(localISO(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 /* Customer Data change history (admins only; written by the database) */
 const CH_FIELDS={cardholder_name:'Customer name',contact:'Contact',region:'Region',create_date:'Create date',reason_for_reissue:'Type',
-  assigned_to:'Assigned to',assigned_date:'Assigned date',acceptance_received:'Acceptance form'};
+  assigned_to:'Assignee',assigned_date:'Assigned date',acceptance_received:'Acceptance form'};
 function chVal(k,x){ if(x==null||x==='') return k==='reason_for_reissue'?'New':'—';
   if(k==='reason_for_reissue') return 'Reissue'; if(k==='acceptance_received') return x===true||x==='true'?'Received':'Not received';
   if(/date$/.test(k)&&/^\d{4}-\d{2}-\d{2}/.test(String(x))) return fmtD(String(x).slice(0,10)); return String(x); }
@@ -2596,8 +2596,8 @@ function settingsHolder(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Status','Remark','Acceptance form'];
-  const exportHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status','Remark','Acceptance form','Acceptance received on','Acceptance received by'];
+  const colHead=['Customer name','Type','Contact','Region','Create date','Assignee','Assigned date','Delivered by','Staff ID','Unit','Status','Delivery date','Remark','Acceptance form'];
+  const exportHead=['Customer name','Type','Contact','Region','Create date','Assignee','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status','Remark','Acceptance form','Acceptance received on','Acceptance received by'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
@@ -2639,7 +2639,7 @@ function settingsHolder(){
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
         return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(cardRegion(r))+'</td><td>'+esc(fmtD(r.create_date))+'</td>'+
           '<td>'+esc(r.assigned_to)+'</td><td>'+esc(fmtD(r.assigned_date))+'</td>'+
-          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td><td style="min-width:140px">'+esc(l.remark)+'</td>'+
+          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td><td style="white-space:nowrap">'+esc(fmtD(l.delivery_date))+'</td><td style="min-width:140px">'+esc(l.remark)+'</td>'+
           '<td style="text-align:center"><input type="checkbox" class="accbox" data-acc="'+idx+'"'+(r.acceptance_received?' checked':'')+' title="'+(r.acceptance_received?escHtml('Received '+fmtStamp(r.acceptance_received_at)+(r.acceptance_received_by?' by '+r.acceptance_received_by:'')):'Tick when the acceptance form is received from the delivery team')+'" style="width:18px;height:18px;cursor:pointer;accent-color:var(--ok)"></td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
@@ -2655,7 +2655,7 @@ function settingsHolder(){
       sec('Customer')+
       row('Customer name',v(r.cardholder_name))+row('Type',tag(r))+row('Contact',v(maskPhone(r.contact)))+row('Region',v(cardRegion(r)))+row('Create date',v(fmtD(r.create_date)))+
       sec('Assignment')+
-      row('Assigned to',v(r.assigned_to))+row('Assigned date',v(fmtD(r.assigned_date)))+
+      row('Assignee',v(r.assigned_to))+row('Assigned date',v(fmtD(r.assigned_date)))+
       sec('Latest delivery')+
       row('Delivered by',v(l.delivery_name))+row('Staff ID',v(l.staff_id))+row('Unit',v(l.delivery_unit))+row('Delivery date',v(fmtD(l.delivery_date)))+
       row('Status',l.delivery_card_status?v(l.delivery_card_status):'<span class="hint" style="margin:0">Not yet submitted</span>')+
@@ -2680,13 +2680,21 @@ function settingsHolder(){
   function removeCard(r){
     confirmBox('Remove the card for '+r.cardholder_name+'? This cannot be undone.','Remove',async()=>{const {error}=await sb.from('merchant_card_detail').delete().eq('id',r.id);if(error)popup(error.message);else load();});
   }
-  function editCard(r){ editModal('Edit card',[
+  let STAFF_PICK=null;
+  async function staffPick(){
+    if(STAFF_PICK) return STAFF_PICK;
+    const {data}=await fetchAll('staff_info','staff_id,full_name,unit,active','staff_id');
+    STAFF_PICK=(data||[]).filter(s=>s.full_name&&s.active!==false); return STAFF_PICK;
+  }
+  async function editCard(r){ const staff=await staffPick();
+    const byId=Object.fromEntries(staff.map(s=>[String(s.staff_id).trim(),s.full_name]));
+    editModal('Edit card',[
         {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
         {key:'contact',label:'Contact',value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — optional, type the phone number when you have it.'},
         {key:'region',label:'Region *',value:cardRegion(r)},
         {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
         {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']},
-        {key:'assigned_to',label:'Assigned to',value:r.assigned_to||'',hint:'Who this card is assigned to (optional).'},
+        {key:'assigned_to',label:'Assignee',value:r.assigned_to||'',placeholder:'Type a name or Staff ID…',list:staff.map(s=>({value:s.full_name,label:s.staff_id+(s.unit?' · '+s.unit:'')})),hint:'Pick from Staff Information (type a name or Staff ID). Not in the list? Just type the name.'},
         {key:'assigned_date',label:'Assigned date',value:r.assigned_date||'',type:'date'}],
       async v=>{
         if(!v.cardholder_name)return 'Customer name is required.';
@@ -2694,7 +2702,7 @@ function settingsHolder(){
         if(!v.create_date)return 'Creating in TWCMS (date) is required.';
         const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
           reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null,
-          assigned_to:(v.assigned_to||'').trim().replace(/\s+/g,' ')||null, assigned_date:v.assigned_date||null};
+          assigned_to:(a=>byId[a]||a)((v.assigned_to||'').trim().replace(/\s+/g,' '))||null, assigned_date:v.assigned_date||null};
         if(upd.assigned_date&&upd.assigned_date>localISO(new Date())) return 'Assigned date cannot be in the future.';
         if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
         const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
@@ -3288,7 +3296,8 @@ function editModal(title,fields,onSave,opts){
         ? '<select id="em_'+i+'">'+[...new Set([f.value||''].concat(f.options||[]))].map(o=>'<option value="'+escHtml(o)+'"'+(o===(f.value||'')?' selected':'')+'>'+escHtml(o||'Select…')+'</option>').join('')+'</select>'
         : f.type==='textarea'
         ? '<textarea id="em_'+i+'" rows="2">'+escHtml(f.value)+'</textarea>'
-        : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>')+
+        : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.list?' list="em_dl_'+i+'" autocomplete="off" placeholder="'+escHtml(f.placeholder||'')+'"':'')+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>'+
+          (f.list?'<datalist id="em_dl_'+i+'">'+f.list.map(o=>'<option value="'+escHtml(o.value)+'">'+escHtml(o.label||'')+'</option>').join('')+'</datalist>':''))+
       (f.hint?'<div class="hint">'+escHtml(f.hint)+'</div>':'')).join('')+
     (side?'</div>':'')+
     '<div class="'+(side?'em-foot':'')+'" style="display:flex;gap:8px;margin-top:16px"><button id="em_cancel" class="btn-sm" style="flex:1;background:#6b7280;padding:10px">Cancel</button><button id="em_save" class="btn-sm" style="flex:1;background:var(--accent);padding:10px">Save</button></div></div>';
