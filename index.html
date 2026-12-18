@@ -52,7 +52,7 @@
   @keyframes rfSpin{to{transform:rotate(360deg)}}
   .dw-wrap{position:fixed;inset:0;z-index:900}
   .dw-back{position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:0;transition:opacity .25s}
-  .dw{position:absolute;top:0;left:0;bottom:0;width:min(430px,92vw);background:var(--card);box-shadow:8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(-102%);transition:transform .25s ease-out}
+  .dw{position:absolute;top:0;right:0;bottom:0;width:min(430px,92vw);background:var(--card);box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .25s ease-out}
   .dw-wrap.open .dw-back{opacity:1} .dw-wrap.open .dw{transform:none}
   .dw-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
   .dw-title{flex:1;font-weight:800;font-size:16px;word-break:break-word}
@@ -2136,7 +2136,7 @@ function viewSettings(){
   open(subs[0][0]);
 }
 /* Settings → Staff Information: Staff ID → name, branch, unit (used to auto-fill the Submit form) */
-/* Slide-in detail panel (opens from the left). actions: [{label,bg,onClick}] */
+/* Slide-in detail panel (opens from the right). actions: [{label,bg,onClick}] */
 function closeDrawer(){ const d=$('drawerWrap'); if(!d) return; d.classList.remove('open'); setTimeout(()=>d.remove(),250); document.removeEventListener('keydown',drawerEsc); }
 function drawerEsc(e){ if(e.key==='Escape') closeDrawer(); }
 function openDrawer(title,html,actions){
