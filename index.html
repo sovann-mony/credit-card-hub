@@ -3208,7 +3208,7 @@ function contactSupport(){
 function popup(msg){ if(tg&&tg.showAlert){try{tg.showAlert(String(msg));return;}catch(e){}}
   let o=$('popupBox');
   if(!o){ o=document.createElement('div'); o.id='popupBox';
-    o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px';
+    o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:3000;padding:20px';
     o.innerHTML='<div style="background:#fff;border-radius:12px;max-width:340px;width:100%;padding:18px;text-align:center"><div id="popupMsg" style="color:#1a1a1a;font-size:14px;line-height:1.5;margin-bottom:14px"></div><button id="popupOk" style="background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 22px;font-weight:700;cursor:pointer">OK</button></div>';
     document.body.appendChild(o); o.querySelector('#popupOk').onclick=()=>{o.style.display='none';};
   }
@@ -3227,13 +3227,13 @@ function editModal(title,fields,onSave,opts){
         : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>')+
       (f.hint?'<div class="hint">'+escHtml(f.hint)+'</div>':'')).join('')+
     (side?'</div>':'')+
-    '<div class="'+(side?'em-foot':'')+'" style="display:flex;gap:8px;margin-top:16px"><button id="em_cancel" class="btn-sm" style="flex:1;background:#6b7280;padding:10px">Cancel</button><button id="em_save" class="btn-sm" style="flex:1;background:var(--accent);padding:10px">Save</button></div></div>';
+    '<div class="'+(side?'em-foot':'')+'" style="display:flex;gap:8px;margin-top:16px"><button id="em_cancel" class="btn-sm" style="flex:1;background:#6b7280;padding:10px">'+(side?'Close':'Cancel')+'</button><button id="em_save" class="btn-sm" style="flex:1;background:var(--accent);padding:10px">Save</button></div></div>';
   document.body.appendChild(o);
   fields.forEach((f,i)=>{ if(f.caps) capsOnly(o.querySelector('#em_'+i)); });
   const close=()=>o.remove();
   o.addEventListener('click',e=>{if(e.target===o)close();});
   o.querySelector('#em_cancel').onclick=close; if(o.querySelector('#em_x')) o.querySelector('#em_x').onclick=close;
-  o.querySelector('#em_save').onclick=async()=>{const vals={};fields.forEach((f,i)=>vals[f.key]=o.querySelector('#em_'+i).value.trim());const err=await onSave(vals);if(err)popup(err);else close();};
+  o.querySelector('#em_save').onclick=async()=>{const vals={};fields.forEach((f,i)=>vals[f.key]=o.querySelector('#em_'+i).value.trim());const err=await onSave(vals);if(err)popup(err);else{ close(); if(side) popup('✅ Updated successfully.'); }};
 }
 
 /* ---------- demo mock (used only when no Supabase keys) ---------- */
