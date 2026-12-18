@@ -45,6 +45,11 @@
   .topbar{display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:30}
   .tb-brand{display:none;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--text)}
   .tb-right{display:flex;align-items:center;gap:14px;margin-left:auto}
+  .tb-right .themebtn+.themebtn{margin-left:-4px}
+  #refreshBtn svg{transition:transform .5s ease}
+  #refreshBtn:hover svg{transform:rotate(90deg)}
+  #refreshBtn.spin svg{animation:rfSpin .7s linear infinite}
+  @keyframes rfSpin{to{transform:rotate(360deg)}}
   .themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text)}
   .userchip{display:flex;align-items:center;gap:10px}
   .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
@@ -303,6 +308,7 @@
       <div class="topbar">
         <div class="tb-brand"><div class="logo-sm"></div><span>Credit Card Hub</span></div>
         <div class="tb-right">
+          <button class="themebtn" id="refreshBtn" title="Refresh — load the latest data and app version" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
           <button class="themebtn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme">🌙</button>
           <div class="userchip">
             <img class="avatar" id="tbAvatar" alt="">
@@ -536,15 +542,18 @@ async function handleSession(session){
   // first sign-in with an admin-generated password (new user or after a reset)
   if(PROFILE.must_change_password && !RESET_IN_PROGRESS) forcePasswordModal();
 }
+let CUR_VIEW=null;
 function setupNav(){
   const role = PROFILE.role;
   let first=null;
+  let back=null; try{ back=sessionStorage.getItem('cc_back_view'); sessionStorage.removeItem('cc_back_view'); }catch(e){}
   document.querySelectorAll('#nav a').forEach(a=>{
     const allowed = a.getAttribute('data-roles').split(',').includes(role);
     a.classList.toggle('hide',!allowed);
     if(allowed){ if(!first) first=a; a.onclick=()=>go(a.getAttribute('data-view')); }
   });
-  if(first) go(first.getAttribute('data-view'));
+  const backLink=back&&[...document.querySelectorAll('#nav a')].find(a=>a.getAttribute('data-view')===back&&!a.classList.contains('hide'));
+  if(backLink) go(back); else if(first) go(first.getAttribute('data-view'));
 }
 const PAGE_HERO={submit:['📝','#0f9d63','Record a card delivery — one at a time or by file'],history:['🕑','#6a52d9','Submit a delivery record, and browse every record with filters and Excel export'],onboarding:['🧾','#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
   cards:['💳','#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:['💰','#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:['⏰','#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:['👤','#d9822b','Your account details'],settings:['⚙️','#64748b','Users, branches, units and card statuses']};
@@ -552,6 +561,7 @@ function pageHero(view,hostId){ const cfg=PAGE_HERO[view], m=$(hostId||'main'); 
   const box=document.createElement('div'); box.className='page-hero'; box.style.setProperty('--h2',cfg[1]);
   box.innerHTML='<h2><span class="pic">'+cfg[0]+'</span>'+escHtml(h.textContent)+'</h2><div class="sub">'+(hostId==='publicMain'?'Fill in the delivery details below, then tap Submit':cfg[2])+'</div>'; h.replaceWith(box); }
 function go(view){
+  CUR_VIEW=view;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-view')===view));
   routeBar(true);
   const r=({submit:viewSubmit,history:viewHistory,onboarding:viewOnboarding,cards:viewCards,fees:viewFees,late:viewLate,dashboard:viewDashboard,profile:viewProfile,settings:viewSettings}[view])();
@@ -3216,6 +3226,10 @@ function makeMockClient(){
 /* theme toggle */
 function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); const b=$('themeBtn'); if(b)b.textContent=t==='dark'?'\u2600\uFE0F':'\uD83C\uDF19'; }
 (function(){ let t='light'; try{t=localStorage.getItem('cc_theme')||'light';}catch(e){} applyTheme(t); })();
+// Refresh: reload the page (newest app version + fresh data) and come back to the same page
+if($('refreshBtn')) $('refreshBtn').onclick=function(){ this.classList.add('spin');
+  try{ if(CUR_VIEW) sessionStorage.setItem('cc_back_view',CUR_VIEW); }catch(e){}
+  const u=new URL(location.href); u.searchParams.set('r',Date.now()); location.replace(u.toString()); };
 if($('themeBtn')) $('themeBtn').onclick=function(){ const dark=!document.body.classList.contains('dark'); const t=dark?'dark':'light'; try{localStorage.setItem('cc_theme',t);}catch(e){} applyTheme(t); if(DASH.state&&$('dGrid')) dashRender(); };
 /* expand / collapse sidebar */
 (function(){ try{ if(localStorage.getItem('cc_sidebar')==='collapsed') document.body.classList.add('sb-collapsed'); }catch(e){}
