@@ -1115,7 +1115,8 @@ async function viewLate(){
       col('Status','<select id="lpFS" style="width:220px"><option value="">All</option><option value="__open">All open cases</option>'+LP_STATUS.map(x=>'<option>'+x+'</option>').join('')+'</select>')+
       '<button class="btn-sm" id="lpClear" style="background:#6b7280;padding:9px 14px">Clear</button>'+
       '<button class="btn-sm" id="lpSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
-      '<button class="btn-sm" id="lpExport" style="background:var(--accent);padding:9px 14px">Export Excel</button></div>'+
+      '<button class="btn-sm" id="lpExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
+      (admin?'<button class="btn-sm" id="lpAllHist" style="background:#6a52d9;padding:9px 14px">🕘 History</button>':'')+'</div>'+
     '<div id="lpList"><div class="empty ldg">Loading…</div></div>';
 
   // tabs
@@ -1180,14 +1181,7 @@ async function viewLate(){
  });
     $('lpList').querySelectorAll('[data-lph]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lph')); if(!r) return;
       const log=(Array.isArray(r.action_log)?r.action_log:[]).slice().reverse();
-      const lbl=Object.fromEntries(LP_LOG_FIELDS);
-      const items=log.map((e,i)=>{ const ch=Array.isArray(e.changes)?e.changes:null;
-        const chHtml=ch?(ch.length?ch.map(c=>'<div class="hi-ch"><span>'+escHtml(lbl[c.f]||c.f)+':</span> '+(e.event==='Case added'?'':escHtml(lpLogVal(c.f,c.from))+' <b>→</b> ')+escHtml(lpLogVal(c.f,c.to))+'</div>').join(''):'')
-          :'<div class="hint" style="margin:2px 0 0">(recorded before full tracking)</div>';
-        return '<div class="hi-item"><div class="hi-top"><span class="hi-act" style="background:#6a52d9">#'+(log.length-i)+'</span><b>'+escHtml(e.event||e.action||'Update')+'</b>'+
-          (e.status?' '+lpPill(e.status):'')+'</div>'+
-          '<div class="hint" style="margin:2px 0 4px">'+escHtml(fmtStamp(e.at))+(e.by?' · '+escHtml(e.by):'')+(e.late_count!=null&&e.late_count!==''?' · '+escHtml(String(e.late_count))+' month(s) late':'')+'</div>'+
-          chHtml+(e.remark?'<div class="hi-ch"><span>Remark:</span> '+escHtml(e.remark)+'</div>':'')+'</div>'; }).join('');
+      const items=lpLogItems(log);
       openDrawer('History — '+(r.credit_name||''),
         '<div class="hint" style="margin:0 0 6px">Every update from when the case was added'+(r.status==='Done repayment'?' until Done repayment':' (case still open)')+' · newest first · '+log.length+' entr'+(log.length===1?'y':'ies')+'</div>'+
         (log.length?items:'<div class="empty">No history yet.</div>'),
@@ -1280,6 +1274,16 @@ async function viewLate(){
       exportName:'rejected_late_payment.xlsx',exportHeaders:['Row','Credit name','Reason'],exportRows:rejects});
     load(); };
 
+  if($('lpAllHist')) $('lpAllHist').onclick=()=>{
+    const all=[]; ROWS.forEach(r=>{ const lg=Array.isArray(r.action_log)?r.action_log:[]; lg.forEach((e,i)=>all.push(Object.assign({},e,{_name:r.credit_name||'',_n:i+1}))); });
+    all.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+    const render=q=>{ q=(q||'').trim().toLowerCase(); const list=q?all.filter(e=>[e._name,e.by,e.event,e.status,e.remark].join(' ').toLowerCase().includes(q)):all;
+      $('lpAhList').innerHTML='<div class="hint" style="margin:0 0 6px">'+list.length+(q?' of '+all.length:'')+' change'+(list.length===1?'':'s')+' · all cases · newest first</div>'+
+        (list.length?lpLogItems(list,true):'<div class="empty">'+(q?'No match.':'No history yet.')+'</div>'); };
+    openDrawer('History — all late payment cases',
+      '<input id="lpAhQ" placeholder="Search credit name, staff, status, remark…" style="width:100%;margin:0 0 8px"><div id="lpAhList"></div>',
+      [{label:'Close',bg:'#6b7280',onClick:closeDrawer}]);
+    render(''); $('lpAhQ').oninput=e=>render(e.target.value); };
   $('lpExport').onclick=()=>{ const rows=cur(); if(!rows.length) return popup('Nothing to export.');
     exportXlsx('late_payment_cases.xlsx',['Credit name','Late payment charge (months)','Minimum due 20% (USD)','Full amount (USD)','Months late','Onboarding by','Person in charge','Status','Repayment date','Remark','Last update'],
       rows.map(r=>[r.credit_name,Number(r.late_count||0),r.min_due==null?'':Number(r.min_due),r.full_amount==null?'':Number(r.full_amount),r.late_months||'',r.onboarding_by||'',r.person_in_charge||'',r.status,r.status==='Done repayment'?fmtD(r.repayment_date):'',r.remark||'',fmtD(r.updated_at)])); };
@@ -2177,6 +2181,18 @@ async function showCardHistory(cardId,name){
 }
 /* Any table with an "Actions" column: hide that column; clicking a row opens the right-side card
    (every column listed top to bottom) with the row's buttons at the bottom. */
+/* Late Payment change-log entries → right-card timeline. withName: show the case name on each entry (all-cases view). */
+function lpLogItems(log,withName){
+  const lbl=Object.fromEntries(LP_LOG_FIELDS);
+  return log.map((e,i)=>{ const ch=Array.isArray(e.changes)?e.changes:null;
+    const chHtml=ch?(ch.length?ch.map(c=>'<div class="hi-ch"><span>'+escHtml(lbl[c.f]||c.f)+':</span> '+(e.event==='Case added'?'':escHtml(lpLogVal(c.f,c.from))+' <b>→</b> ')+escHtml(lpLogVal(c.f,c.to))+'</div>').join(''):'')
+      :'<div class="hint" style="margin:2px 0 0">(recorded before full tracking)</div>';
+    return '<div class="hi-item"><div class="hi-top"><span class="hi-act" style="background:#6a52d9">#'+(withName?e._n:(log.length-i))+'</span>'+
+      (withName?'<b>'+escHtml(e._name||'')+'</b> · ':'')+'<b>'+escHtml(e.event||e.action||'Update')+'</b>'+
+      (e.status?' '+lpPill(e.status):'')+'</div>'+
+      '<div class="hint" style="margin:2px 0 4px">'+escHtml(fmtStamp(e.at))+(e.by?' · '+escHtml(e.by):'')+(e.late_count!=null&&e.late_count!==''?' · '+escHtml(String(e.late_count))+' month(s) late':'')+'</div>'+
+      chHtml+(e.remark?'<div class="hi-ch"><span>Remark:</span> '+escHtml(e.remark)+'</div>':'')+'</div>'; }).join('');
+}
 let SIDE_EDIT_UNTIL=0;   // an Edit window opened from the card also opens on the right
 function actionsToDrawer(root,opt){
   opt=opt||{}; const table=root&&root.querySelector('table'); if(!table) return;
