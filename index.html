@@ -50,6 +50,20 @@
   #refreshBtn:hover svg{transform:rotate(90deg)}
   #refreshBtn.spin svg{animation:rfSpin .7s linear infinite}
   @keyframes rfSpin{to{transform:rotate(360deg)}}
+  .dw-wrap{position:fixed;inset:0;z-index:900}
+  .dw-back{position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:0;transition:opacity .25s}
+  .dw{position:absolute;top:0;left:0;bottom:0;width:min(430px,92vw);background:var(--card);box-shadow:8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(-102%);transition:transform .25s ease-out}
+  .dw-wrap.open .dw-back{opacity:1} .dw-wrap.open .dw{transform:none}
+  .dw-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .dw-title{flex:1;font-weight:800;font-size:16px;word-break:break-word}
+  .dw-x{border:1px solid var(--line);background:transparent;color:var(--text);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px}
+  .dw-body{flex:1;overflow-y:auto;padding:6px 18px 14px}
+  .dw-sec{margin:14px 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+  .dw-row{display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .dw-k{flex:0 0 120px;color:var(--hint);font-size:13px}
+  .dw-v{flex:1;font-weight:600;font-size:14px;word-break:break-word}
+  .dw-foot{display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}
+  tr.rowclick{cursor:pointer} tr.rowclick:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
   .themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text)}
   .userchip{display:flex;align-items:center;gap:10px}
   .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
@@ -2122,6 +2136,23 @@ function viewSettings(){
   open(subs[0][0]);
 }
 /* Settings → Staff Information: Staff ID → name, branch, unit (used to auto-fill the Submit form) */
+/* Slide-in detail panel (opens from the left). actions: [{label,bg,onClick}] */
+function closeDrawer(){ const d=$('drawerWrap'); if(!d) return; d.classList.remove('open'); setTimeout(()=>d.remove(),250); document.removeEventListener('keydown',drawerEsc); }
+function drawerEsc(e){ if(e.key==='Escape') closeDrawer(); }
+function openDrawer(title,html,actions){
+  const old=$('drawerWrap'); if(old) old.remove();
+  const w=document.createElement('div'); w.id='drawerWrap'; w.className='dw-wrap';
+  w.innerHTML='<div class="dw-back"></div><aside class="dw" role="dialog" aria-label="Details">'+
+    '<div class="dw-head"><div class="dw-title">'+escHtml(title||'Details')+'</div><button class="dw-x" aria-label="Close">✕</button></div>'+
+    '<div class="dw-body">'+html+'</div>'+
+    ((actions&&actions.length)?'<div class="dw-foot">'+actions.map((a,i)=>'<button class="btn-sm" data-act="'+i+'" style="background:'+a.bg+';flex:1;padding:11px 14px">'+a.label+'</button>').join('')+'</div>':'')+
+  '</aside>';
+  document.body.appendChild(w);
+  w.querySelector('.dw-back').onclick=closeDrawer; w.querySelector('.dw-x').onclick=closeDrawer;
+  w.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>actions[+b.getAttribute('data-act')].onClick());
+  document.addEventListener('keydown',drawerEsc);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('open')));
+}
 const STAFF_DEFAULT_UNIT='E-Merchant Support Unit';   // used when a new staff has no unit
 const STAFFSEL=new Set();   // Staff Information: ticked Staff IDs (kept while you move around)
 async function settingsStaff(){
@@ -2472,8 +2503,8 @@ function settingsHolder(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Contact','Region','Create date','Delivered by','Status','Actions'];
-  const exportHead=['Customer name','Type','Contact','Region','Create date','Delivered by','Unit','Delivery date','Status'];
+  const colHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Status'];
+  const exportHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
@@ -2509,35 +2540,58 @@ function settingsHolder(){
     const rows=matchRows(); const esc=s=>(s==null||s===''?'—':escHtml(s));
     $('chList').innerHTML=rows.length?(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+(admin?bulkHead():'')+colHead.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
-        return '<tr>'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(cardRegion(r))+'</td><td>'+esc(fmtD(r.create_date))+'</td><td>'+esc(l.delivery_name)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
-          '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+idx+'">Edit</button>'+
-          (admin?' <button class="btn-xs" style="background:var(--danger)" data-delc="'+idx+'">Remove</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
+        return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(cardRegion(r))+'</td><td>'+esc(fmtD(r.create_date))+'</td>'+
+          '<td>'+esc(r.assigned_to)+'</td><td>'+esc(fmtD(r.assigned_date))+'</td>'+
+          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
-    $('chList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-edit')];editModal('Edit card',[
+    $('chList').querySelectorAll('tr[data-row]').forEach(tr=>tr.addEventListener('click',e=>{
+      if(e.target.closest('input,button,a,label,.bulkcell')) return;          // ticking the box doesn't open details
+      showCard(CARDS[+tr.getAttribute('data-row')]); }));
+  }
+  function showCard(r){
+    const l=LATEST[String(r.id)]||{}, v=x=>(x==null||String(x).trim()==='')?'—':escHtml(x);
+    const sec=t=>'<div class="dw-sec">'+t+'</div>', row=(k,x)=>'<div class="dw-row"><div class="dw-k">'+k+'</div><div class="dw-v">'+x+'</div></div>';
+    openDrawer(r.cardholder_name,
+      sec('Customer')+
+      row('Customer name',v(r.cardholder_name))+row('Type',tag(r))+row('Contact',v(maskPhone(r.contact)))+row('Region',v(cardRegion(r)))+row('Create date',v(fmtD(r.create_date)))+
+      sec('Assignment')+
+      row('Assigned to',v(r.assigned_to))+row('Assigned date',v(fmtD(r.assigned_date)))+
+      sec('Latest delivery')+
+      row('Delivered by',v(l.delivery_name))+row('Staff ID',v(l.staff_id))+row('Unit',v(l.delivery_unit))+row('Delivery date',v(fmtD(l.delivery_date)))+
+      row('Status',l.delivery_card_status?v(l.delivery_card_status):'<span class="hint" style="margin:0">Not yet submitted</span>')+
+      (l.remark&&String(l.remark).trim()?row('Remark',v(l.remark)):''),
+      [{label:'✎ Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}].concat(admin?[{label:'🗑 Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
+  }
+  function removeCard(r){
+    confirmBox('Remove the card for '+r.cardholder_name+'? This cannot be undone.','Remove',async()=>{const {error}=await sb.from('merchant_card_detail').delete().eq('id',r.id);if(error)popup(error.message);else load();});
+  }
+  function editCard(r){ editModal('Edit card',[
         {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
         {key:'contact',label:'Contact',value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — optional, type the phone number when you have it.'},
         {key:'region',label:'Region *',value:cardRegion(r)},
         {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
-        {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']}],
+        {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']},
+        {key:'assigned_to',label:'Assigned to',value:r.assigned_to||'',hint:'Who this card is assigned to (optional).'},
+        {key:'assigned_date',label:'Assigned date',value:r.assigned_date||'',type:'date'}],
       async v=>{
         if(!v.cardholder_name)return 'Customer name is required.';
         if(!v.region)return 'Region is required.';
         if(!v.create_date)return 'Creating in TWCMS (date) is required.';
         const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
-          reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null};
+          reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null,
+          assigned_to:(v.assigned_to||'').trim().replace(/\s+/g,' ')||null, assigned_date:v.assigned_date||null};
+        if(upd.assigned_date&&upd.assigned_date>localISO()) return 'Assigned date cannot be in the future.';
         if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
         const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
         if(error)return /duplicate|unique/i.test(error.message)?'This customer (same name and contact) already has a new card — set Type to Reissue, or check the contact.':error.message;
-        load();});});
-    $('chList').querySelectorAll('[data-delc]').forEach(b=>b.onclick=()=>{const r=CARDS[+b.getAttribute('data-delc')];
-      confirmBox('Remove the card for '+r.cardholder_name+'? This cannot be undone.','Remove',async()=>{const {error}=await sb.from('merchant_card_detail').delete().eq('id',r.id);if(error)popup(error.message);else load();});});
+        load();});
   }
   async function load(){
     $('chList').innerHTML='<div class="empty ldg">Loading…</div>';
     const [cd,su]=await Promise.all([
       fetchAll('merchant_card_detail','*'),
-      fetchAll('submissions','id,card_ref,delivery_name,delivery_unit,delivery_date,delivery_card_status,created_at')
+      fetchAll('submissions','id,card_ref,delivery_name,staff_id,delivery_unit,delivery_date,delivery_card_status,remark,created_at')
     ]);
     if(cd.data) cd.data.sort((a,b)=>String(a.cardholder_name).localeCompare(String(b.cardholder_name)));
     if(cd.error){$('chList').innerHTML='<div class="empty">'+escHtml(cd.error.message)+'</div>';return;}
@@ -2555,7 +2609,7 @@ function settingsHolder(){
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('cReason').onchange=draw; $('cRegion').onchange=draw;
   $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),l.delivery_name,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',fmtD(r.assigned_date),l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
   renderUploader($('upWrap'),()=>load());
   $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
