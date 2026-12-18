@@ -2699,14 +2699,14 @@ function settingsHolder(){
     const isExt=a=>!!a&&staff.length>0&&!names.has(nk(a));   // staff list failed to load → never flag
     editModal('Edit card',[
         {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
-        {key:'contact',label:'Contact',value:'',hint:r.contact?'Current: '+maskPhone(r.contact)+' — leave blank to keep it, or type a new number.':'No contact yet — optional, type the phone number when you have it.'},
+        {key:'contact',label:'Contact',value:'',placeholder:r.contact?'Current: '+maskPhone(r.contact):'Optional'},
         {key:'region',label:'Region *',value:cardRegion(r)},
         {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
         {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']},
-        {key:'assigned_to',label:'Assignee',value:r.assigned_to||'',placeholder:'Type a name or Staff ID…',list:staff.map(s=>({value:s.full_name,label:s.staff_id+(s.unit?' · '+s.unit:'')})),hint:'Pick from Staff Information (type a name or Staff ID). Not in the list? Just type the name.'},
-        {key:'assignee_external',label:'External assignee is a *',value:r.assignee_external||'',type:'select',options:['Team','Person'],hint:'This assignee is not in Staff Information, so the card is handled outside our team and cannot be submitted for delivery.'},
+        {key:'assigned_to',label:'Assignee',value:r.assigned_to||'',placeholder:'Type a name or Staff ID…',list:staff.map(s=>({value:s.full_name,label:s.staff_id+(s.unit?' · '+s.unit:'')}))},
+        {key:'assignee_external',label:'External assignee is a *',value:r.assignee_external||'',type:'select',options:['Team','Person']},
         {key:'assigned_date',label:'Assigned date',value:r.assigned_date||'',type:'date'},
-        {key:'card_remark',label:'Remark',value:r.card_remark||'',type:'textarea',hint:'Required for an external assignee — e.g. which team / person, contact, reason.'}],
+        {key:'card_remark',label:'Remark',value:r.card_remark||'',type:'textarea'}],
       async v=>{
         if(!v.cardholder_name)return 'Customer name is required.';
         if(!v.region)return 'Region is required.';
@@ -3316,7 +3316,7 @@ function editModal(title,fields,onSave,opts){
         ? '<select id="em_'+i+'">'+[...new Set([f.value||''].concat(f.options||[]))].map(o=>'<option value="'+escHtml(o)+'"'+(o===(f.value||'')?' selected':'')+'>'+escHtml(o||'Select…')+'</option>').join('')+'</select>'
         : f.type==='textarea'
         ? '<textarea id="em_'+i+'" rows="2">'+escHtml(f.value)+'</textarea>'
-        : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.list?' list="em_dl_'+i+'" autocomplete="off" placeholder="'+escHtml(f.placeholder||'')+'"':'')+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>'+
+        : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.list?' list="em_dl_'+i+'" autocomplete="off"':'')+(f.placeholder?' placeholder="'+escHtml(f.placeholder)+'"':'')+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>'+
           (f.list?'<datalist id="em_dl_'+i+'">'+f.list.map(o=>'<option value="'+escHtml(o.value)+'">'+escHtml(o.label||'')+'</option>').join('')+'</datalist>':''))+
       (f.hint?'<div class="hint">'+escHtml(f.hint)+'</div>':'')+'</div>').join('')+
     (side?'</div>':'')+
