@@ -296,7 +296,7 @@
         <a data-view="fees"      data-roles="officer,admin"><span class="ic">💰</span><span class="lb">Interest Earn</span></a>
         <a data-view="late"      data-roles="officer,admin"><span class="ic">⏰</span><span class="lb">Late Payment</span></a>
         <a data-view="profile"   data-roles="officer,admin"><span class="ic">👤</span><span class="lb">Profile</span></a>
-        <a data-view="settings"  data-roles="admin"><span class="ic">⚙️</span><span class="lb">Settings</span></a>
+        <a data-view="settings"  data-roles="officer,admin"><span class="ic">⚙️</span><span class="lb">Settings</span></a>
       </div>
     </div>
     <div class="content">
@@ -530,7 +530,7 @@ async function handleSession(session){
   PROFILE = data || { role:'officer', full_name:ME.email };
   $('public').style.display='none'; $('auth').style.display='none'; $('app').style.display='block';
   $('uname').textContent = PROFILE.full_name||ME.email;
-  $('urole').textContent = PROFILE.role||'';
+  $('urole').textContent = ROLE_LABEL(PROFILE.role);
   $('tbAvatar').src = PROFILE.avatar_url||AV_PH;
   setupNav();
   // first sign-in with an admin-generated password (new user or after a reset)
@@ -2101,14 +2101,15 @@ function viewCards(){
   settingsHolder();
 }
 function viewSettings(){
-  const subs=[['users','User Role & Permission'],['staff','Staff Information'],['branch','Branch Code'],['unit','Delivery by (Unit)'],['status','Credit Card Status'],['alerts','Telegram Alert']];
+  const ALLSUBS=[['users','User Role & Permission'],['staff','Staff Information'],['branch','Branch Code'],['unit','Delivery by (Unit)'],['status','Credit Card Status'],['alerts','Telegram Alert']];
+  const subs=IS_ADMIN()?ALLSUBS:ALLSUBS.filter(x=>x[0]==='staff');   // Operation: Staff Information only
   $('main').innerHTML='<h2>Settings</h2><div id="setTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+
     subs.map(s=>'<button class="setTab" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div><div id="setBody"></div>';
   const tabs=$('setTabs').querySelectorAll('.setTab');
   function open(key){ tabs.forEach(t=>t.classList.toggle('active',t.getAttribute('data-s')===key));
     if(key==='users')settingsUsers(); else if(key==='staff')settingsStaff(); else if(key==='alerts')settingsAlerts(); else settingsRef(key); }
   tabs.forEach(t=>t.onclick=()=>open(t.getAttribute('data-s')));
-  open('users');
+  open(subs[0][0]);
 }
 /* Settings → Staff Information: Staff ID → name, branch, unit (used to auto-fill the Submit form) */
 const STAFF_DEFAULT_UNIT='In-Store Merchant Support Unit';
@@ -2394,23 +2395,24 @@ async function settingsUsers(){
     ['Onboarding — add, upload, edit, remove (incl. select & delete many)',Y,Y],
     ['Dashboard',Y,Y],
     ['My Profile — view & edit own profile',Y,Y],
+    ['Settings — Staff Information (add, edit, upload, remove)',Y,Y],
     ['Settings — Branch Code, Unit, Card Status lists',N,Y],
     ['Settings — add users, change role, reset password',N,Y],
     ['Settings — activate / deactivate any user',N,Y]
   ];
   const permHtml='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Role permissions</div>'+
-    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Officer</th><th>Admin</th></tr></thead><tbody>'+
+    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operation</th><th>Admin</th></tr></thead><tbody>'+
     PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+'</tr>').join('')+'</tbody></table></div></div>';
   body.innerHTML='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Add user</div>'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
-    '<select id="nu_role" style="margin-top:6px"><option>officer</option><option>admin</option></select>'+
+    '<select id="nu_role" style="margin-top:6px"><option value="officer">Operation</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div>'+
     '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
   $('uBody').innerHTML=(data||[]).map(p=>{const active=p.active!==false,self=ME&&ME.id===p.id;return '<tr>'+
     '<td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.email||'—')+'</td><td>'+esc(p.staff_id||'—')+'</td>'+
-    '<td><select data-role="'+p.id+'">'+['officer','admin'].map(r=>'<option '+(r===p.role?'selected':'')+'>'+r+'</option>').join('')+'</select></td>'+
+    '<td><select data-role="'+p.id+'">'+['officer','admin'].map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+ROLE_LABEL(r)+'</option>').join('')+'</select></td>'+
     '<td>'+(active?'<span class="pill ok">Active</span>':'<span class="pill bad">Inactive</span>')+'</td>'+
     '<td style="white-space:nowrap"><button class="btn-xs" style="background:#6b7280;margin-right:6px" data-reset="'+p.id+'" data-email="'+esc(p.email)+'" data-name="'+esc(p.full_name||p.email||'this user')+'">Reset password</button>'+
       '<button class="btn-xs" style="background:'+(active?'var(--danger)':'var(--ok)')+'" data-toggle="'+p.id+'" data-self="'+(self?'1':'0')+'" data-name="'+esc(p.full_name||p.email||'this user')+'" data-active="'+(active?'1':'0')+'">'+(active?'Deactivate':'Activate')+'</button></td></tr>';}).join('')||'<tr><td colspan="6" class="empty">No users.</td></tr>';
@@ -2666,7 +2668,7 @@ function viewProfile(){
     '<div class="card" style="padding:16px">'+
       '<div class="pf-head"><img src="'+ea(p.avatar_url||AV_PH)+'" alt="">'+
         '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">'+ea(p.full_name||'—')+'</div>'+
-        '<div class="hint" style="text-transform:capitalize">'+ea(p.role||'')+'</div></div>'+
+        '<div class="hint">'+ea(ROLE_LABEL(p.role))+'</div></div>'+
         '<button class="btn-sm" id="pEdit" style="background:var(--accent);padding:9px 18px">✏️ Edit</button></div>'+
       kv('Full name',p.full_name)+kv('Staff ID',p.staff_id)+kv('Contact number',p.phone)+kv('Email',em)+
       '<div class="hint" style="margin-top:8px">📧 Your email is required — the password reset code is sent to this address.</div>'+
@@ -3016,6 +3018,8 @@ function confirmBox(msg,yesLabel,onYes){
   o.querySelector('#cbYes').onclick=async()=>{o.remove();await onYes();};
 }
 const IS_ADMIN=()=>!!(PROFILE&&PROFILE.role==='admin');
+/* role shown to people: stored value 'officer' is called "Operation" */
+const ROLE_LABEL=r=>r==='officer'?'Operation':r==='admin'?'Admin':String(r||'');
 /* latest submission per card_ref (by created_at) */
 function latestByRef(subs){ const m={}; (subs||[]).forEach(s=>{const k=String(s.card_ref); if(!m[k]||new Date(s.created_at)>new Date(m[k].created_at))m[k]=s;}); return m; }
 /* shared filter bar: From/To (delivery date), Unit, Card status, Clear, Export */
