@@ -2112,7 +2112,7 @@ function viewSettings(){
   open(subs[0][0]);
 }
 /* Settings → Staff Information: Staff ID → name, branch, unit (used to auto-fill the Submit form) */
-const STAFF_DEFAULT_UNIT='In-Store Merchant Support Unit';
+const STAFF_DEFAULT_UNIT='E-Merchant Support Unit';   // used when a new staff has no unit
 const STAFFSEL=new Set();   // Staff Information: ticked Staff IDs (kept while you move around)
 async function settingsStaff(){
   const body=$('setBody'), ea=escHtml, SEL=STAFFSEL;
@@ -2197,7 +2197,7 @@ async function settingsStaff(){
       ['Name','Yes','Staff name; saved in CAPITAL letters (fills Delivery Name).','SOK DARA'],
       ['Position','No','Job title.','Merchant Support Officer'],
       ['Branch Code','Yes','Numbers only.','100'],
-      ['Unit','No','Delivery unit. Leave out the column to use '+STAFF_DEFAULT_UNIT+'.',STAFF_DEFAULT_UNIT]],
+      ['Unit','No','Delivery unit. If blank (or no Unit column), '+STAFF_DEFAULT_UNIT+' is used.','In-Store Merchant Support Unit']],
     [['Tips',['Your HR staff list can be uploaded as it is — extra columns (Gender, DOE, Contact…) are ignored and not saved.','Tip: Export Excel gives you the current list — edit it and upload it back.','Only the first sheet is read.']]]);
 
   // upload
