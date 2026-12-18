@@ -1572,8 +1572,15 @@ function dashTabShow(){
   if($('dKpi')) $('dKpi').style.display=$('dKpi').innerHTML?'':'none';   // only for loading / error messages
   document.querySelectorAll('#dGrid [data-tab]').forEach(e=>e.style.display=e.getAttribute('data-tab')===t?'':'none');
 }
-function dashRange(){
-  const v=$('dRange').value, t=new Date(); t.setHours(0,0,0,0);
+/* shared Period list (Dashboard, Customer Data) */
+function periodOptions(sel){
+  const o=(v,l)=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+l+'</option>', Y=new Date().getFullYear();
+  return o('7','Last 7 days')+o('30','Last 30 days')+o('month','This month')+o('lastmonth','Last month')+o('12m','Last 12 months')+o('year','This year')+
+    [1,2,3].map(k=>o('y'+(Y-k),String(Y-k))).join('')+o('all','All time')+o('custom','Custom…');
+}
+function dashRange(){ return periodRange($('dRange').value,$('dFrom').value,$('dTo').value); }
+function periodRange(v,fromS,toS){
+  const t=new Date(); t.setHours(0,0,0,0);
   if(v==='7') return {from:dAdd(t,-6),to:t,label:'Last 7 days'};
   if(v==='30') return {from:dAdd(t,-29),to:t,label:'Last 30 days'};
   if(v==='month') return {from:new Date(t.getFullYear(),t.getMonth(),1),to:t,label:'This month'};
@@ -1581,7 +1588,7 @@ function dashRange(){
   if(v==='year') return {from:new Date(t.getFullYear(),0,1),to:t,label:'This year'};
   if(v==='12m') return {from:new Date(t.getFullYear(),t.getMonth()-11,1),to:t,label:'Last 12 months'};
   if(/^y\d{4}$/.test(v)){ const y=+v.slice(1); return {from:new Date(y,0,1),to:new Date(y,11,31),label:String(y)}; }
-  if(v==='custom'){ const f=dParse($('dFrom').value), to=dParse($('dTo').value); return {from:f,to:to,label:'Custom'}; }
+  if(v==='custom'){ const f=dParse(fromS), to=dParse(toS); return {from:f,to:to,label:'Custom'}; }
   return {from:null,to:null,label:'All time'};
 }
 async function dashLoad(){
@@ -2589,15 +2596,16 @@ function settingsHolder(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Status','Acceptance form'];
-  const exportHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status','Acceptance form','Acceptance received on','Acceptance received by'];
+  const colHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Status','Remark','Acceptance form'];
+  const exportHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status','Remark','Acceptance form','Acceptance received on','Acceptance received by'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   $('cBar').innerHTML='<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
     '<div style="display:flex;flex-direction:column;flex:1;min-width:200px">'+lab('Customer')+'<input id="chSearch" placeholder="Search name or contact digits…"></div>'+
-    '<div style="display:flex;flex-direction:column">'+lab('From (create date)')+'<input type="date" id="cFrom" style="width:150px"></div>'+
-    '<div style="display:flex;flex-direction:column">'+lab('To (create date)')+'<input type="date" id="cTo" style="width:150px"></div>'+
+    '<div style="display:flex;flex-direction:column">'+lab('Period (create date)')+'<select id="cRange" style="width:170px">'+periodOptions('all')+'</select></div>'+
+    '<div id="cCustom" style="display:none;gap:10px"><div style="display:flex;flex-direction:column">'+lab('From')+'<input type="date" id="cFrom" style="width:150px"></div>'+
+    '<div style="display:flex;flex-direction:column">'+lab('To')+'<input type="date" id="cTo" style="width:150px"></div></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Region')+'<select id="cRegion" style="width:160px"><option value="">All</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Type')+'<select id="cReason" style="width:140px"><option value="">All</option><option value="__new">New</option><option value="__re">Reissue</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Status')+'<select id="cStatus" style="width:170px"><option value="">All</option><option value="__none">Not yet submitted</option>'+[...new Set(OPTIONS.cardStatus||[])].sort().map(x=>'<option>'+escHtml(x)+'</option>').join('')+'</select></div>'+
@@ -2608,7 +2616,7 @@ function settingsHolder(){
     (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">🕘 History</button>':'')+'</div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
-    const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=$('cAcc').value;
+    const pr=periodRange($('cRange').value,$('cFrom').value,$('cTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=$('cAcc').value;
     return CARDS.filter(r=>{
       if(ac==='no'&&r.acceptance_received)return false; if(ac==='yes'&&!r.acceptance_received)return false;
       if(term){ const dt=phoneDigits(term); const byName=String(r.cardholder_name).toLowerCase().includes(term);
@@ -2631,7 +2639,7 @@ function settingsHolder(){
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
         return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(cardRegion(r))+'</td><td>'+esc(fmtD(r.create_date))+'</td>'+
           '<td>'+esc(r.assigned_to)+'</td><td>'+esc(fmtD(r.assigned_date))+'</td>'+
-          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
+          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td><td style="min-width:140px">'+esc(l.remark)+'</td>'+
           '<td style="text-align:center"><input type="checkbox" class="accbox" data-acc="'+idx+'"'+(r.acceptance_received?' checked':'')+' title="'+(r.acceptance_received?escHtml('Received '+fmtStamp(r.acceptance_received_at)+(r.acceptance_received_by?' by '+r.acceptance_received_by:'')):'Tick when the acceptance form is received from the delivery team')+'" style="width:18px;height:18px;cursor:pointer;accent-color:var(--ok)"></td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
@@ -2714,8 +2722,9 @@ function settingsHolder(){
   $('cSearch').onclick=load;
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('cReason').onchange=draw; $('cRegion').onchange=draw; $('cAcc').onchange=draw;
-  $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus','cAcc'].forEach(id=>$(id).value='');load();};
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',fmtD(r.assigned_date),l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
+  $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus','cAcc'].forEach(id=>$(id).value=''); $('cRange').value='all'; $('cCustom').style.display='none'; load();};
+  $('cRange').onchange=()=>{ const c=$('cRange').value==='custom'; $('cCustom').style.display=c?'flex':'none'; if(!c) draw(); };
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',fmtD(r.assigned_date),l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,l.remark||'',r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
   if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
   renderUploader($('upWrap'),()=>load());
