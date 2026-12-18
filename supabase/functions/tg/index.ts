@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const byPhone = /^[\d\s\-+]+$/.test(q) && digits.length >= 3;
     const { data, error } = await db
       .from("merchant_card_detail")
-      .select("id,cardholder_name,contact,region,create_date,reason_for_reissue")
+      .select("id,cardholder_name,contact,region,create_date,reason_for_reissue,assignee_external")
       .ilike(byPhone ? "contact" : "cardholder_name", `%${byPhone ? digits : q}%`)
       .order("cardholder_name")
       .limit(20);
@@ -132,7 +132,10 @@ Deno.serve(async (req) => {
       const d = String(v ?? "").replace(/\D/g, "");
       return !d ? "" : d.length <= 3 ? d : "••• ••• " + d.slice(-3);
     };
-    const cards = (data || []).map((c) => ({
+    // External cards (assignee not in our team) are never submittable: list them separately as a note.
+    const external = (data || []).filter((c) => c.assignee_external)
+      .map((c) => ({ cardholder_name: c.cardholder_name, assignee_external: c.assignee_external }));
+    const cards = (data || []).filter((c) => !c.assignee_external).map((c) => ({
       id: c.id,
       cardholder_name: c.cardholder_name,
       contact_masked: mask(c.contact),
@@ -158,7 +161,7 @@ Deno.serve(async (req) => {
         if (String(s.delivery_card_status || "").trim().toLowerCase() !== "on hold") blocked.add(ref);
       }
     }
-    return json({ data: cards.filter((c) => !blocked.has(String(c.id))).slice(0, 10) });
+    return json({ data: cards.filter((c) => !blocked.has(String(c.id))).slice(0, 10), external: external.slice(0, 5) });
   }
 
   // ---- submit a delivery record ----
@@ -205,6 +208,7 @@ Deno.serve(async (req) => {
       if (error.code === "23505" || /\bDUP\b/.test(error.message) || /ALREADY_SUBMITTED/.test(error.message))
         return json({ error: "This card has already been submitted. Only On Hold cards can be submitted again." }, 409);
       if (/NO_MATCH/.test(error.message)) return json({ error: "Card holder does not match the existing data." }, 400);
+      if (/another team/.test(error.message)) return json({ error: "This card is handled by another team — no submission needed." }, 400);
       if (/BAD_BRANCH/.test(error.message)) return json({ error: "Branch Code must be a number." }, 400);
       if (/BAD_STAFF/.test(error.message)) return json({ error: "Staff ID must be a number." }, 400);
       if (/BAD_DATE/.test(error.message)) return json({ error: "Delivery Date cannot be earlier than the card's create date." }, 400);
