@@ -2601,14 +2601,16 @@ function settingsHolder(){
     '<div style="display:flex;flex-direction:column">'+lab('Region')+'<select id="cRegion" style="width:160px"><option value="">All</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Type')+'<select id="cReason" style="width:140px"><option value="">All</option><option value="__new">New</option><option value="__re">Reissue</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Status')+'<select id="cStatus" style="width:170px"><option value="">All</option><option value="__none">Not yet submitted</option>'+[...new Set(OPTIONS.cardStatus||[])].sort().map(x=>'<option>'+escHtml(x)+'</option>').join('')+'</select></div>'+
+    '<div style="display:flex;flex-direction:column">'+lab('Acceptance form')+'<select id="cAcc" style="width:160px"><option value="">All</option><option value="no">Not yet received</option><option value="yes">Received</option></select></div>'+
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
     (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">🕘 History</button>':'')+'</div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
-    const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value;
+    const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=$('cAcc').value;
     return CARDS.filter(r=>{
+      if(ac==='no'&&r.acceptance_received)return false; if(ac==='yes'&&!r.acceptance_received)return false;
       if(term){ const dt=phoneDigits(term); const byName=String(r.cardholder_name).toLowerCase().includes(term);
         const byContact=/^[\d\s\-+]+$/.test(term)&&dt.length>=3&&phoneDigits(r.contact).includes(dt);
         if(!byName&&!byContact)return false; }
@@ -2711,8 +2713,8 @@ function settingsHolder(){
   // Conditions are applied when Search is clicked (Search also reloads the latest data).
   $('cSearch').onclick=load;
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
-  $('cReason').onchange=draw; $('cRegion').onchange=draw;
-  $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
+  $('cReason').onchange=draw; $('cRegion').onchange=draw; $('cAcc').onchange=draw;
+  $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus','cAcc'].forEach(id=>$(id).value='');load();};
   $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',fmtD(r.assigned_date),l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
   if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
