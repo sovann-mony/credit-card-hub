@@ -51,6 +51,9 @@
   #refreshBtn.spin svg{animation:rfSpin .7s linear infinite}
   @keyframes rfSpin{to{transform:rotate(360deg)}}
   .dw-wrap{position:fixed;inset:0;z-index:900}
+  .hi-item{padding:9px 0;border-bottom:1px dashed var(--line)} .hi-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hi-act{color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .hi-ch{font-size:13px;margin-top:2px} .hi-ch span{color:var(--hint)}
   .em-side{animation:emSide .25s ease-out} @keyframes emSide{from{transform:translateX(calc(100% + 24px))}to{transform:none}}
   .dw-back{position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:0;transition:opacity .25s}
   .dw{position:absolute;top:50%;right:16px;width:min(420px,calc(100vw - 32px));max-height:85vh;background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translate(calc(100% + 24px),-50%);transition:transform .25s ease-out}
@@ -2137,6 +2140,35 @@ function viewSettings(){
   open(subs[0][0]);
 }
 /* Settings → Staff Information: Staff ID → name, branch, unit (used to auto-fill the Submit form) */
+function fmtStamp(ts){ if(!ts) return ''; const d=new Date(ts); if(isNaN(d)) return String(ts);
+  return fmtD(localISO(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+/* Customer Data change history (admins only; written by the database) */
+const CH_FIELDS={cardholder_name:'Customer name',contact:'Contact',region:'Region',create_date:'Create date',reason_for_reissue:'Type',
+  assigned_to:'Assigned to',assigned_date:'Assigned date',acceptance_received:'Acceptance form'};
+function chVal(k,x){ if(x==null||x==='') return k==='reason_for_reissue'?'New':'—';
+  if(k==='reason_for_reissue') return 'Reissue'; if(k==='acceptance_received') return x===true||x==='true'?'Received':'Not received';
+  if(/date$/.test(k)&&/^\d{4}-\d{2}-\d{2}/.test(String(x))) return fmtD(String(x).slice(0,10)); return String(x); }
+async function showCardHistory(cardId,name){
+  openDrawer(cardId?'History — '+name:'Customer Data history','<div class="empty ldg">Loading…</div>',[{label:'Close',bg:'#6b7280',onClick:closeDrawer}]);
+  let q=sb.from('card_history').select('*').order('changed_at',{ascending:false}).limit(cardId?300:1000);
+  if(cardId) q=q.eq('card_id',cardId);
+  const {data,error}=await q; const body=document.querySelector('#drawerWrap .dw-body'); if(!body) return;
+  if(error){ body.innerHTML='<div class="empty">'+escHtml(/Could not find the table|does not exist/i.test(error.message)?'History is not set up in the database yet.':error.message)+'</div>'; return; }
+  const ALL=data||[];
+  const item=h=>{ const ch=h.changes||{}, keys=Object.keys(ch).filter(k=>k in CH_FIELDS);
+    const col=h.action==='Created'?'var(--ok)':h.action==='Removed'?'var(--danger)':'var(--accent)';
+    return '<div class="hi-item"><div class="hi-top"><span class="hi-act" style="background:'+col+'">'+escHtml(h.action)+'</span>'+
+      (cardId?'':'<b>'+escHtml(h.customer||'—')+'</b>')+'</div>'+
+      '<div class="hint" style="margin:2px 0 4px">'+escHtml(fmtStamp(h.changed_at))+' · '+escHtml(h.changed_by_name||'System')+'</div>'+
+      keys.map(k=>'<div class="hi-ch"><span>'+CH_FIELDS[k]+':</span> '+escHtml(chVal(k,ch[k][0]))+' <b>→</b> '+escHtml(chVal(k,ch[k][1]))+'</div>').join('')+'</div>'; };
+  body.innerHTML=(cardId?'':'<div style="display:flex;gap:6px;margin:4px 0 8px"><input id="hiQ" placeholder="Search customer or staff…" style="flex:1"><select id="hiA" style="width:auto"><option value="">All</option><option>Created</option><option>Edited</option><option>Removed</option></select></div>')+
+    '<div id="hiList"></div>';
+  const draw=()=>{ const t=cardId?'':$('hiQ').value.trim().toLowerCase(), a=cardId?'':$('hiA').value;
+    const list=ALL.filter(h=>(!a||h.action===a)&&(!t||(String(h.customer||'')+' '+String(h.changed_by_name||'')).toLowerCase().includes(t)));
+    $('hiList').innerHTML=list.length?'<div class="hint" style="margin:0 0 4px">'+list.length+' change'+(list.length>1?'s':'')+(ALL.length>=1000&&!cardId?' (latest 1,000)':'')+'</div>'+list.slice(0,300).map(item).join('')+(list.length>300?'<div class="hint">Showing the latest 300 — search to narrow down.</div>':''):'<div class="empty">No changes recorded yet.</div>'; };
+  if(!cardId){ $('hiQ').oninput=draw; $('hiA').onchange=draw; }
+  draw();
+}
 /* Slide-in detail panel (opens from the right). actions: [{label,bg,onClick}] */
 function closeDrawer(){ const d=$('drawerWrap'); if(!d) return; d.classList.remove('open'); setTimeout(()=>d.remove(),250); document.removeEventListener('keydown',drawerEsc); }
 function drawerEsc(e){ if(e.key==='Escape') closeDrawer(); }
@@ -2504,8 +2536,8 @@ function settingsHolder(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const colHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Status'];
-  const exportHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status'];
+  const colHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Status','Acceptance form'];
+  const exportHead=['Customer name','Type','Contact','Region','Create date','Assigned to','Assigned date','Delivered by','Staff ID','Unit','Delivery date','Status','Acceptance form','Acceptance received on','Acceptance received by'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
@@ -2518,7 +2550,8 @@ function settingsHolder(){
     '<div style="display:flex;flex-direction:column">'+lab('Status')+'<select id="cStatus" style="width:170px"><option value="">All</option><option value="__none">Not yet submitted</option>'+[...new Set(OPTIONS.cardStatus||[])].sort().map(x=>'<option>'+escHtml(x)+'</option>').join('')+'</select></div>'+
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
-    '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button></div>';
+    '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
+    (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">🕘 History</button>':'')+'</div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
     const f=$('cFrom').value,t=$('cTo').value,st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value;
@@ -2543,9 +2576,11 @@ function settingsHolder(){
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
         return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td>'+esc(r.cardholder_name)+'</td><td>'+tag(r)+'</td><td style="white-space:nowrap">'+esc(maskPhone(r.contact))+'</td><td>'+esc(cardRegion(r))+'</td><td>'+esc(fmtD(r.create_date))+'</td>'+
           '<td>'+esc(r.assigned_to)+'</td><td>'+esc(fmtD(r.assigned_date))+'</td>'+
-          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
+          '<td>'+esc(l.delivery_name)+'</td><td>'+esc(l.staff_id)+'</td><td>'+esc(l.delivery_unit)+'</td><td>'+esc(l.delivery_card_status)+'</td>'+
+          '<td style="text-align:center"><input type="checkbox" class="accbox" data-acc="'+idx+'"'+(r.acceptance_received?' checked':'')+' title="'+(r.acceptance_received?escHtml('Received '+fmtStamp(r.acceptance_received_at)+(r.acceptance_received_by?' by '+r.acceptance_received_by:'')):'Tick when the acceptance form is received from the delivery team')+'" style="width:18px;height:18px;cursor:pointer;accent-color:var(--ok)"></td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
     if(admin&&rows.length) attachBulk($('chList'),{table:'merchant_card_detail',noun:'card',sel:CSEL,ids:rows.map(r=>r.id),onDone:load,warn:'Their delivery records stay in History.'});
+    $('chList').querySelectorAll('.accbox').forEach(cb=>cb.addEventListener('change',()=>setAcceptance(CARDS[+cb.getAttribute('data-acc')],cb)));
     $('chList').querySelectorAll('tr[data-row]').forEach(tr=>tr.addEventListener('click',e=>{
       if(e.target.closest('input,button,a,label,.bulkcell')) return;          // ticking the box doesn't open details
       showCard(CARDS[+tr.getAttribute('data-row')]); }));
@@ -2561,8 +2596,23 @@ function settingsHolder(){
       sec('Latest delivery')+
       row('Delivered by',v(l.delivery_name))+row('Staff ID',v(l.staff_id))+row('Unit',v(l.delivery_unit))+row('Delivery date',v(fmtD(l.delivery_date)))+
       row('Status',l.delivery_card_status?v(l.delivery_card_status):'<span class="hint" style="margin:0">Not yet submitted</span>')+
-      (l.remark&&String(l.remark).trim()?row('Remark',v(l.remark)):''),
-      [{label:'✎ Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}].concat(admin?[{label:'🗑 Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
+      (l.remark&&String(l.remark).trim()?row('Remark',v(l.remark)):'')+
+      row('Acceptance form',r.acceptance_received?'<span class="pill ok">✓ Received</span><div class="hint" style="margin:4px 0 0">'+escHtml(fmtStamp(r.acceptance_received_at))+(r.acceptance_received_by?' · '+escHtml(r.acceptance_received_by):'')+'</div>':'<span class="pill warn">Not received</span>'),
+      [{label:'✎ Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}]
+        .concat(admin?[{label:'🕘 History',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:'🗑 Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
+  }
+  async function setAcceptance(r,cb){
+    const on=cb.checked;
+    const save=async()=>{ cb.disabled=true;
+      const upd=on?{acceptance_received:true,acceptance_received_at:new Date().toISOString(),acceptance_received_by:(PROFILE&&PROFILE.full_name)||(ME&&ME.email)||null}
+                  :{acceptance_received:false,acceptance_received_at:null,acceptance_received_by:null};
+      const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
+      cb.disabled=false;
+      if(error){ cb.checked=!on; return popup(error.message); }
+      Object.assign(r,upd); cb.title=on?'Received '+fmtStamp(r.acceptance_received_at)+(r.acceptance_received_by?' by '+r.acceptance_received_by:''):'Tick when the acceptance form is received from the delivery team'; };
+    if(on) return save();
+    cb.checked=true;   // un-ticking asks first
+    confirmBox('Mark the acceptance form for '+r.cardholder_name+' as NOT received?','Untick',async()=>{ cb.checked=false; await save(); });
   }
   function removeCard(r){
     confirmBox('Remove the card for '+r.cardholder_name+'? This cannot be undone.','Remove',async()=>{const {error}=await sb.from('merchant_card_detail').delete().eq('id',r.id);if(error)popup(error.message);else load();});
@@ -2582,7 +2632,7 @@ function settingsHolder(){
         const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
           reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null,
           assigned_to:(v.assigned_to||'').trim().replace(/\s+/g,' ')||null, assigned_date:v.assigned_date||null};
-        if(upd.assigned_date&&upd.assigned_date>localISO()) return 'Assigned date cannot be in the future.';
+        if(upd.assigned_date&&upd.assigned_date>localISO(new Date())) return 'Assigned date cannot be in the future.';
         if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
         const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
         if(error)return /duplicate|unique/i.test(error.message)?'This customer (same name and contact) already has a new card — set Type to Reissue, or check the contact.':error.message;
@@ -2610,8 +2660,9 @@ function settingsHolder(){
   ['chSearch','cFrom','cTo','cStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('cReason').onchange=draw; $('cRegion').onchange=draw;
   $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus'].forEach(id=>$(id).value='');load();};
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',fmtD(r.assigned_date),l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status];});
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',fmtD(r.assigned_date),l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
+  if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
   renderUploader($('upWrap'),()=>load());
   $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
     if(!name)return popup('Customer name is required.');
