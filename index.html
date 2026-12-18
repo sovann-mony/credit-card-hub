@@ -51,18 +51,19 @@
   #refreshBtn.spin svg{animation:rfSpin .7s linear infinite}
   @keyframes rfSpin{to{transform:rotate(360deg)}}
   .dw-wrap{position:fixed;inset:0;z-index:900}
+  .em-side{animation:emSide .25s ease-out} @keyframes emSide{from{transform:translateX(calc(100% + 24px))}to{transform:none}}
   .dw-back{position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:0;transition:opacity .25s}
-  .dw{position:absolute;top:0;right:0;bottom:0;width:min(430px,92vw);background:var(--card);box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .25s ease-out}
-  .dw-wrap.open .dw-back{opacity:1} .dw-wrap.open .dw{transform:none}
-  .dw-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .dw{position:absolute;top:50%;right:16px;width:min(420px,calc(100vw - 32px));max-height:85vh;background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translate(calc(100% + 24px),-50%);transition:transform .25s ease-out}
+  .dw-wrap.open .dw-back{opacity:1} .dw-wrap.open .dw{transform:translate(0,-50%)}
+  .dw-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
   .dw-title{flex:1;font-weight:800;font-size:16px;word-break:break-word}
   .dw-x{border:1px solid var(--line);background:transparent;color:var(--text);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px}
-  .dw-body{flex:1;overflow-y:auto;padding:6px 18px 14px}
-  .dw-sec{margin:14px 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-  .dw-row{display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .dw-body{flex:1;min-height:0;overflow-y:auto;padding:0 18px 6px}
+  .dw-sec{margin:12px 0 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+  .dw-row{display:flex;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
   .dw-k{flex:0 0 120px;color:var(--hint);font-size:13px}
   .dw-v{flex:1;font-weight:600;font-size:14px;word-break:break-word}
-  .dw-foot{display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}
+  .dw-foot{display:flex;gap:8px;padding:12px 18px 18px}
   tr.rowclick{cursor:pointer} tr.rowclick:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
   .themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text)}
   .userchip{display:flex;align-items:center;gap:10px}
@@ -2145,7 +2146,7 @@ function openDrawer(title,html,actions){
   w.innerHTML='<div class="dw-back"></div><aside class="dw" role="dialog" aria-label="Details">'+
     '<div class="dw-head"><div class="dw-title">'+escHtml(title||'Details')+'</div><button class="dw-x" aria-label="Close">✕</button></div>'+
     '<div class="dw-body">'+html+'</div>'+
-    ((actions&&actions.length)?'<div class="dw-foot">'+actions.map((a,i)=>'<button class="btn-sm" data-act="'+i+'" style="background:'+a.bg+';flex:1;padding:11px 14px">'+a.label+'</button>').join('')+'</div>':'')+
+    ((actions&&actions.length)?'<div class="dw-foot">'+actions.map((a,i)=>'<button class="btn-sm" data-act="'+i+'" style="background:'+a.bg+';flex:1;padding:10px">'+a.label+'</button>').join('')+'</div>':'')+
   '</aside>';
   document.body.appendChild(w);
   w.querySelector('.dw-back').onclick=closeDrawer; w.querySelector('.dw-x').onclick=closeDrawer;
@@ -2585,7 +2586,7 @@ function settingsHolder(){
         if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
         const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
         if(error)return /duplicate|unique/i.test(error.message)?'This customer (same name and contact) already has a new card — set Type to Reissue, or check the contact.':error.message;
-        load();});
+        load();},{side:true});
   }
   async function load(){
     $('chList').innerHTML='<div class="empty ldg">Loading…</div>';
@@ -3159,10 +3160,10 @@ function popup(msg){ if(tg&&tg.showAlert){try{tg.showAlert(String(msg));return;}
   }
   $('popupMsg').textContent=String(msg); o.style.display='flex';
 }
-function editModal(title,fields,onSave){
-  const o=document.createElement('div');
-  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2500;padding:16px';
-  o.innerHTML='<div style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px;max-height:85vh;overflow:auto">'+
+function editModal(title,fields,onSave,opts){
+  const side=!!(opts&&opts.side), o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:'+(side?'flex-end':'center')+';z-index:2500;padding:16px';
+  o.innerHTML='<div class="'+(side?'em-side':'')+'" style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px;max-height:85vh;overflow:auto">'+
     '<div style="font-weight:700;font-size:16px;margin-bottom:4px">'+title+'</div>'+
     fields.map((f,i)=>'<label style="display:block;font-size:12.5px;color:#374151;font-weight:600;margin:10px 0 4px">'+f.label+'</label>'+
       (f.type==='select'
