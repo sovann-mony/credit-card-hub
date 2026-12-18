@@ -930,6 +930,7 @@ async function viewHistory(){
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-hedit="'+s.id+'">Edit</button>'+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-hdel="'+s.id+'">Remove</button>':'')+'</td></tr>';}).join('');
     $('hist').innerHTML=(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+(admin?bulkHead():'')+head.concat(['Actions']).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+    actionsToDrawer($('hist'),{titleCol:'Customer name'});
     tipCells($('hist'));
     if(admin) attachBulk($('hist'),{table:'submissions',noun:'delivery record',sel:HSEL,ids:rows.map(s=>s.id),onDone:load});
     $('hist').querySelectorAll('[data-hedit]').forEach(b=>b.onclick=()=>{
@@ -1020,6 +1021,7 @@ async function viewFees(){
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-fedit="'+r.id+'">Edit</button>'+(admin?' <button class="btn-xs" style="background:var(--danger)" data-fdel="'+r.id+'">Remove</button>':'')+'</td></tr>').join('')+
       '</tbody></table></div>';
     tipCells($('feeList'));
+    actionsToDrawer($('feeList'),{titleCol:'Month'});
     $('feeList').querySelectorAll('[data-fedit]').forEach(b=>b.onclick=()=>{ const r=ROWS.find(x=>String(x.id)===b.getAttribute('data-fedit')); if(!r) return;
       editModal('Edit fees — '+monLbl(r.month),[
         {key:'interest_fee',label:'Interest Fee (USD)',value:String(r.interest_fee??'')},
@@ -1148,6 +1150,7 @@ async function viewLate(){
         '<td>'+escHtml(r.remark||'')+'</td><td style="white-space:nowrap">'+escHtml(fmtD(r.updated_at)||'')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-lpe="'+r.id+'">Update</button> <button class="btn-xs" style="background:#6a52d9" data-lph="'+r.id+'">History</button>'+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-lpd="'+r.id+'">Remove</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    actionsToDrawer($('lpList'),{titleCol:'Credit name'});
     const find=id=>ROWS.find(x=>String(x.id)===String(id));
     $('lpList').querySelectorAll('[data-lpe]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lpe')); if(!r) return;
       editModal('Update case — '+(r.credit_name||''),[
@@ -1177,19 +1180,18 @@ async function viewLate(){
  });
     $('lpList').querySelectorAll('[data-lph]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lph')); if(!r) return;
       const log=(Array.isArray(r.action_log)?r.action_log:[]).slice().reverse();
-      const box=document.createElement('div'); box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2600;padding:16px';
-      box.innerHTML='<div class="card" style="background:var(--bg);max-width:760px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:16px">'+
-        '<div style="font-weight:700;font-size:16px;margin-bottom:2px">History — '+escHtml(r.credit_name)+'</div>'+
-        '<div class="hint" style="margin:0 0 10px">Every update from when the case was added'+(r.status==='Done repayment'?' until Done repayment':' (case still open)')+' · newest first · '+log.length+' entr'+(log.length===1?'y':'ies')+'</div>'+
-        (log.length?'<div style="overflow:auto;flex:1;min-height:0"><table class="htable"><thead><tr><th>#</th><th>When</th><th>By</th><th>Event</th><th>Status</th><th>Months</th><th>What changed</th><th>Remark</th></tr></thead><tbody>'+
-          log.map((e,i)=>{ const ch=Array.isArray(e.changes)?e.changes:null, lbl=Object.fromEntries(LP_LOG_FIELDS);
-            const chHtml=ch?(ch.length?ch.map(c=>'<div><b>'+escHtml(lbl[c.f]||c.f)+'</b>: '+(e.event==='Case added'?'':'<span style="color:var(--hint)">'+escHtml(lpLogVal(c.f,c.from))+'</span> → ')+escHtml(lpLogVal(c.f,c.to))+'</div>').join(''):'—')
-              :'<span class="hint">(recorded before full tracking)</span>';
-            return '<tr><td style="text-align:center">'+(log.length-i)+'</td><td style="white-space:nowrap">'+escHtml(fmtD(e.at)||'')+' '+escHtml(e.at?new Date(e.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')+'</td><td>'+escHtml(e.by||'')+'</td><td>'+(e.event==='Done repayment'?'<b>Done repayment</b>':escHtml(e.event||''))+'</td><td>'+lpPill(e.status)+'</td><td style="text-align:center">'+escHtml(String(e.late_count??''))+'</td>'+
-              '<td style="white-space:normal;min-width:220px;font-size:12.5px">'+chHtml+'</td><td style="white-space:normal;min-width:160px">'+escHtml(e.remark||e.action||'')+'</td></tr>'; }).join('')+
-          '</tbody></table></div>':'<div class="empty">No history yet.</div>')+
-        '<button class="btn-sm" style="margin-top:12px;background:var(--accent);padding:10px">Close</button></div>';
-      document.body.appendChild(box); box.querySelector('button').onclick=()=>box.remove(); });
+      const lbl=Object.fromEntries(LP_LOG_FIELDS);
+      const items=log.map((e,i)=>{ const ch=Array.isArray(e.changes)?e.changes:null;
+        const chHtml=ch?(ch.length?ch.map(c=>'<div class="hi-ch"><span>'+escHtml(lbl[c.f]||c.f)+':</span> '+(e.event==='Case added'?'':escHtml(lpLogVal(c.f,c.from))+' <b>→</b> ')+escHtml(lpLogVal(c.f,c.to))+'</div>').join(''):'')
+          :'<div class="hint" style="margin:2px 0 0">(recorded before full tracking)</div>';
+        return '<div class="hi-item"><div class="hi-top"><span class="hi-act" style="background:#6a52d9">#'+(log.length-i)+'</span><b>'+escHtml(e.event||e.action||'Update')+'</b>'+
+          (e.status?' '+lpPill(e.status):'')+'</div>'+
+          '<div class="hint" style="margin:2px 0 4px">'+escHtml(fmtStamp(e.at))+(e.by?' · '+escHtml(e.by):'')+(e.late_count!=null&&e.late_count!==''?' · '+escHtml(String(e.late_count))+' month(s) late':'')+'</div>'+
+          chHtml+(e.remark?'<div class="hi-ch"><span>Remark:</span> '+escHtml(e.remark)+'</div>':'')+'</div>'; }).join('');
+      openDrawer('History — '+(r.credit_name||''),
+        '<div class="hint" style="margin:0 0 6px">Every update from when the case was added'+(r.status==='Done repayment'?' until Done repayment':' (case still open)')+' · newest first · '+log.length+' entr'+(log.length===1?'y':'ies')+'</div>'+
+        (log.length?items:'<div class="empty">No history yet.</div>'),
+        [{label:'Close',bg:'#6b7280',onClick:closeDrawer}]); });
     $('lpList').querySelectorAll('[data-lpd]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lpd')); if(!r) return;
       confirmBox('Remove the late payment case for '+r.credit_name+'? Its history is removed too.','Remove',async()=>{
         const {error}=await sb.from('late_payment').delete().eq('id',r.id); if(error) popup(error.message); else load(); }); });
@@ -1392,6 +1394,7 @@ async function viewOnboarding(){
         '<td style="white-space:normal;min-width:120px">'+(counted?'<span style="color:var(--ok);font-weight:700">✓ Counted</span>':'<span style="color:var(--hint);font-size:12px">Not counted — newer card '+escHtml(nb?fmtD(nb.twcms_date):'')+'</span>')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-obe="'+r.id+'">Edit</button>'+
         ' <button class="btn-xs" style="background:var(--danger)" data-obd="'+r.id+'">Remove</button></td></tr>'; }).join('')+'</tbody></table></div>';
+    actionsToDrawer($('obList'),{titleCol:'Customer name'});
     const find=id=>ROWS.find(x=>String(x.id)===String(id));
     $('obAll').onchange=function(){ if(this.checked) rows.forEach(r=>SEL.add(String(r.id))); else rows.forEach(r=>SEL.delete(String(r.id))); render(); };
     $('obList').querySelectorAll('[data-obc]').forEach(c=>c.onchange=function(){ const id=this.getAttribute('data-obc'); this.checked?SEL.add(id):SEL.delete(id);
@@ -2172,6 +2175,34 @@ async function showCardHistory(cardId,name){
   if(!cardId){ $('hiQ').oninput=draw; $('hiA').onchange=draw; }
   draw();
 }
+/* Any table with an "Actions" column: hide that column; clicking a row opens the right-side card
+   (every column listed top to bottom) with the row's buttons at the bottom. */
+let SIDE_EDIT_UNTIL=0;   // an Edit window opened from the card also opens on the right
+function actionsToDrawer(root,opt){
+  opt=opt||{}; const table=root&&root.querySelector('table'); if(!table) return;
+  const ths=[...table.querySelectorAll('thead th')], labels=ths.map(th=>th.textContent.trim());
+  const ai=labels.findIndex(t=>/^actions$/i.test(t)); if(ai<0) return;
+  ths[ai].style.display='none';
+  let ti=labels.findIndex(t=>opt.titleCol&&t===opt.titleCol); if(ti<0) ti=labels.findIndex((t,i)=>t&&i!==ai&&!ths[i].querySelector('input')); if(ti<0) ti=0;
+  table.querySelectorAll('tbody tr').forEach(tr=>{
+    const tds=[...tr.children]; if(tds.length!==ths.length) return;
+    const act=tds[ai]; act.style.display='none';
+    if(!act.querySelector('button')) return;
+    tr.classList.add('rowclick'); tr.title='Click to see details';
+    tr.addEventListener('click',e=>{
+      if(e.target.closest('input,button,a,select,label,textarea')) return;
+      const rows=tds.map((td,i)=>{ if(i===ai||!labels[i]||ths[i].querySelector('input')) return '';
+        let html; const sel=td.querySelector('select');
+        if(sel) html=escHtml(sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text:'');
+        else { const c=td.cloneNode(true); c.querySelectorAll('input,button,select').forEach(x=>x.remove()); html=c.innerHTML.trim(); }
+        return '<div class="dw-row"><div class="dw-k">'+escHtml(labels[i])+'</div><div class="dw-v">'+(html||'—')+'</div></div>'; }).join('');
+      const title=(tds[ti]&&tds[ti].textContent.trim())||(tds.map((td,i)=>i!==ai&&labels[i]?td.textContent.trim():'').find(Boolean))||'Details';
+      const acts=[...act.querySelectorAll('button')].map(b=>({label:b.textContent.trim(),bg:b.style.background||'var(--accent)',
+        onClick:()=>{ closeDrawer(); SIDE_EDIT_UNTIL=Date.now()+4000; b.click(); }}));
+      openDrawer(title,rows,acts);
+    });
+  });
+}
 /* Slide-in detail panel (opens from the right). actions: [{label,bg,onClick}] */
 function closeDrawer(){ const d=$('drawerWrap'); if(!d) return; d.classList.remove('open'); setTimeout(()=>d.remove(),250); document.removeEventListener('keydown',drawerEsc); }
 function drawerEsc(e){ if(e.key==='Escape') closeDrawer(); }
@@ -2231,6 +2262,7 @@ async function settingsStaff(){
         '<td>'+(r.active===false?'<span class="pill bad">Inactive</span>':'<span class="pill ok">Active</span>')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+ea(r.staff_id)+'">Edit</button> <button class="btn-xs" style="background:var(--danger)" data-del="'+ea(r.staff_id)+'">Remove</button></td></tr>').join('')+
       '</tbody></table></div>';
+    actionsToDrawer($('stList'),{titleCol:'Name'});
     attachBulk($('stList'),{table:'staff_info',key:'staff_id',noun:'staff',plural:'staff',sel:SEL,ids:list.map(r=>r.staff_id),onDone:reload});
     $('stList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editStaff(ALL.find(r=>r.staff_id===b.getAttribute('data-edit'))));
     $('stList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const id=b.getAttribute('data-del'), r=ALL.find(x=>x.staff_id===id);
@@ -2378,6 +2410,7 @@ async function settingsRef(key){
         return '<tr>'+bulkCell(r.id,SEL)+(isBr?'<td style="white-space:nowrap"><b>'+ea(cd||'—')+'</b></td><td style="white-space:normal">'+ea(nm)+'</td>':'<td style="white-space:normal">'+ea(l)+'</td>')+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+ea(r.id)+'">Edit</button> <button class="btn-xs" style="background:var(--danger)" data-del="'+ea(r.id)+'">Remove</button></td></tr>'; }).join('')+
       '</tbody></table></div>';
+    actionsToDrawer($('refList'),{titleCol:isBr?'Branch name':c.label});
     attachBulk($('refList'),{table:c.table,noun,plural,sel:SEL,ids:list.map(r=>r.id),onDone:reload,
       warn:isBr?'Delivery records that used these branches keep their code (they will show the number only).':''});
     $('refList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-edit');const row=data.find(x=>String(x.id)===id);
@@ -2493,6 +2526,7 @@ async function settingsUsers(){
     '<td>'+(active?'<span class="pill ok">Active</span>':'<span class="pill bad">Inactive</span>')+'</td>'+
     '<td style="white-space:nowrap"><button class="btn-xs" style="background:#6b7280;margin-right:6px" data-reset="'+p.id+'" data-email="'+esc(p.email)+'" data-name="'+esc(p.full_name||p.email||'this user')+'">Reset password</button>'+
       '<button class="btn-xs" style="background:'+(active?'var(--danger)':'var(--ok)')+'" data-toggle="'+p.id+'" data-self="'+(self?'1':'0')+'" data-name="'+esc(p.full_name||p.email||'this user')+'" data-active="'+(active?'1':'0')+'">'+(active?'Deactivate':'Activate')+'</button></td></tr>';}).join('')||'<tr><td colspan="6" class="empty">No users.</td></tr>';
+  actionsToDrawer($('uBody').closest('div'),{titleCol:'Name'});
   $('nu_add').onclick=async function(){const name=$('nu_name').value.trim(),email=$('nu_email').value.trim();
     if(!name||!$('nu_staff').value.trim()||!email)return popup('Enter the full name, Staff ID and email.');
     { const sid=$('nu_staff').value.trim(), em=email.toLowerCase();
@@ -3215,7 +3249,7 @@ function popup(msg){ if(tg&&tg.showAlert){try{tg.showAlert(String(msg));return;}
   $('popupMsg').textContent=String(msg); o.style.display='flex';
 }
 function editModal(title,fields,onSave,opts){
-  const side=!!(opts&&opts.side), o=document.createElement('div');
+  const side=!!(opts&&opts.side)||Date.now()<SIDE_EDIT_UNTIL, o=document.createElement('div'); SIDE_EDIT_UNTIL=0;
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:'+(side?'flex-end':'center')+';z-index:2500;padding:16px';
   o.innerHTML='<div class="'+(side?'em-side':'')+'" style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px;max-height:85vh;overflow:auto">'+
     (side?'<div class="em-head"><div style="font-weight:700;font-size:16px">'+title+'</div><button type="button" class="dw-x" id="em_x" aria-label="Close">✕</button></div><div class="em-body">':'<div style="font-weight:700;font-size:16px;margin-bottom:4px">'+title+'</div>')+
