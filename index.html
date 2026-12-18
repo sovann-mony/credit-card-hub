@@ -54,9 +54,12 @@
   .hi-item{padding:9px 0;border-bottom:1px dashed var(--line)} .hi-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .hi-act{color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
   .hi-ch{font-size:13px;margin-top:2px} .hi-ch span{color:var(--hint)}
-  .em-side{animation:emSide .25s ease-out} @keyframes emSide{from{transform:translateX(calc(100% + 24px))}to{transform:none}}
+  .em-side{animation:emSide .25s ease-out;height:85vh;max-height:85vh!important;display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;background:var(--card)!important}
+  .em-head{display:flex;align-items:center;gap:10px;padding:16px 18px 6px} .em-head>div{flex:1}
+  .em-body{flex:1;min-height:0;overflow-y:auto;padding:0 18px 6px}
+  .em-foot{padding:12px 18px 18px;margin-top:0!important} @keyframes emSide{from{transform:translateX(calc(100% + 24px))}to{transform:none}}
   .dw-back{position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:0;transition:opacity .25s}
-  .dw{position:absolute;top:50%;right:16px;width:min(420px,calc(100vw - 32px));max-height:85vh;background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translate(calc(100% + 24px),-50%);transition:transform .25s ease-out}
+  .dw{position:absolute;top:50%;right:16px;width:min(420px,calc(100vw - 32px));height:85vh;background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translate(calc(100% + 24px),-50%);transition:transform .25s ease-out}
   .dw-wrap.open .dw-back{opacity:1} .dw-wrap.open .dw{transform:translate(0,-50%)}
   .dw-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
   .dw-title{flex:1;font-weight:800;font-size:16px;word-break:break-word}
@@ -3215,7 +3218,7 @@ function editModal(title,fields,onSave,opts){
   const side=!!(opts&&opts.side), o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:'+(side?'flex-end':'center')+';z-index:2500;padding:16px';
   o.innerHTML='<div class="'+(side?'em-side':'')+'" style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px;max-height:85vh;overflow:auto">'+
-    '<div style="font-weight:700;font-size:16px;margin-bottom:4px">'+title+'</div>'+
+    (side?'<div class="em-head"><div style="font-weight:700;font-size:16px">'+title+'</div><button type="button" class="dw-x" id="em_x" aria-label="Close">✕</button></div><div class="em-body">':'<div style="font-weight:700;font-size:16px;margin-bottom:4px">'+title+'</div>')+
     fields.map((f,i)=>'<label style="display:block;font-size:12.5px;color:#374151;font-weight:600;margin:10px 0 4px">'+f.label+'</label>'+
       (f.type==='select'
         ? '<select id="em_'+i+'">'+[...new Set([f.value||''].concat(f.options||[]))].map(o=>'<option value="'+escHtml(o)+'"'+(o===(f.value||'')?' selected':'')+'>'+escHtml(o||'Select…')+'</option>').join('')+'</select>'
@@ -3223,12 +3226,13 @@ function editModal(title,fields,onSave,opts){
         ? '<textarea id="em_'+i+'" rows="2">'+escHtml(f.value)+'</textarea>'
         : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>')+
       (f.hint?'<div class="hint">'+escHtml(f.hint)+'</div>':'')).join('')+
-    '<div style="display:flex;gap:8px;margin-top:16px"><button id="em_cancel" class="btn-sm" style="flex:1;background:#6b7280;padding:10px">Cancel</button><button id="em_save" class="btn-sm" style="flex:1;background:var(--accent);padding:10px">Save</button></div></div>';
+    (side?'</div>':'')+
+    '<div class="'+(side?'em-foot':'')+'" style="display:flex;gap:8px;margin-top:16px"><button id="em_cancel" class="btn-sm" style="flex:1;background:#6b7280;padding:10px">Cancel</button><button id="em_save" class="btn-sm" style="flex:1;background:var(--accent);padding:10px">Save</button></div></div>';
   document.body.appendChild(o);
   fields.forEach((f,i)=>{ if(f.caps) capsOnly(o.querySelector('#em_'+i)); });
   const close=()=>o.remove();
   o.addEventListener('click',e=>{if(e.target===o)close();});
-  o.querySelector('#em_cancel').onclick=close;
+  o.querySelector('#em_cancel').onclick=close; if(o.querySelector('#em_x')) o.querySelector('#em_x').onclick=close;
   o.querySelector('#em_save').onclick=async()=>{const vals={};fields.forEach((f,i)=>vals[f.key]=o.querySelector('#em_'+i).value.trim());const err=await onSave(vals);if(err)popup(err);else close();};
 }
 
