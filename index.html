@@ -1241,7 +1241,7 @@ async function viewLate(){
       const need=['credit_name','late_count'].filter(k=>!keys.includes(k));
       if(!keys.includes('min_due')&&!keys.includes('full_amount')) need.push('amount');
       if(need.length){ this.value=''; return popup('This file is missing required column(s): '+need.map(k=>({credit_name:'Credit name',late_count:'Late payment charge',amount:'Minimum due or Full amount'})[k]).join(', ')+'. Nothing was uploaded.'); }
-      PARSED=raw.map((r,i)=>{ const o={_row:i+2}; Object.keys(r).forEach(h=>{ const k=hkey(h); if(k&&o[k]==null){ let v=r[h]; if(v instanceof Date) v=monLbl(localISO(v)); o[k]=v; } }); return o; })
+      PARSED=raw.map((r,i)=>{ const o={_row:i+2}; Object.keys(r).forEach(h=>{ const k=hkey(h); if(k&&o[k]==null){ let v=r[h]; if(v instanceof Date) v=monLbl(localISO(xlDay(v))); o[k]=v; } }); return o; })
         .filter(o=>['credit_name','min_due','full_amount','late_count','late_months','onboarding_by','person_in_charge','status','remark'].some(k=>String(o[k]??'').trim()!==''));
       $('lpUpInfo').textContent=PARSED.length+' row(s) ready.'; $('lpUpBtn').disabled=!PARSED.length;
     }catch(err){ popup('Could not read the file: '+err.message); } }; rd.readAsArrayBuffer(f); };
@@ -2966,9 +2966,12 @@ function fmtD(v){
   return isNaN(d)?t:pad2(d.getDate())+'-'+MON[d.getMonth()]+'-'+String(d.getFullYear()).slice(2);
 }
 /* value from a file (Excel date, "17-Nov-26", "17-Nov-2026", "2026-11-17") -> "2026-11-17"; anything else is returned unchanged */
+/* Excel date cells (cellDates) can come back a few seconds BEFORE midnight in Asia time zones
+   (SheetJS uses the zone's old pre-1920 offset), e.g. 17-Dec-26 -> 16-Dec 23:59:56. Snap those to the next day. */
+function xlDay(v){ return (v instanceof Date&&!isNaN(v)&&v.getHours()===23&&v.getMinutes()>=30)?new Date(v.getTime()+3600e3):v; }
 function toISO(v){
   if(v==null||v==='') return '';
-  if(v instanceof Date&&!isNaN(v)) return v.getFullYear()+'-'+pad2(v.getMonth()+1)+'-'+pad2(v.getDate());
+  if(v instanceof Date&&!isNaN(v)){ v=xlDay(v); return v.getFullYear()+'-'+pad2(v.getMonth()+1)+'-'+pad2(v.getDate()); }
   const t=String(v).trim();
   let m=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
   if(m) return m[1]+'-'+pad2(m[2])+'-'+pad2(m[3]);
