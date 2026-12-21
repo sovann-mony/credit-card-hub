@@ -2700,12 +2700,13 @@ function settingsHolder(){
     const byId=Object.fromEntries(staff.map(s=>[String(s.staff_id).trim(),s.full_name]));
     const nk=v=>String(v==null?'':v).trim().replace(/\s+/g,' ').toLowerCase(), names=new Set(staff.map(s=>nk(s.full_name)));
     const isExt=a=>!!a&&staff.length>0&&!names.has(nk(a));   // staff list failed to load → never flag
+    const VIS=!!(PROFILE&&PROFILE.role==='visitor');   // Visitor: may change only Assignee, Assigned date, Remark
     editModal('Edit card',[
-        {key:'cardholder_name',label:'Customer name *',value:r.cardholder_name},
-        {key:'contact',label:'Contact',value:'',placeholder:r.contact?'Current: '+maskPhone(r.contact):'Optional'},
-        {key:'region',label:'Region *',value:cardRegion(r)},
-        {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
-        {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']},
+        {key:'cardholder_name',label:'Customer name'+(VIS?'':' *'),value:r.cardholder_name,readonly:VIS},
+        {key:'contact',label:'Contact',value:VIS&&r.contact?maskPhone(r.contact):'',placeholder:VIS?'':(r.contact?'Current: '+maskPhone(r.contact):'Optional'),readonly:VIS},
+        {key:'region',label:'Region'+(VIS?'':' *'),value:cardRegion(r),readonly:VIS},
+        {key:'create_date',label:'Creating in TWCMS (date)'+(VIS?'':' *'),value:VIS?fmtD(r.create_date):r.create_date,type:VIS?'text':'date',readonly:VIS},
+        {key:'type',label:'Type'+(VIS?'':' *'),value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue'],readonly:VIS},
         {key:'assigned_to',label:'Assignee',value:r.assigned_to||'',placeholder:'Type a name or Staff ID…',list:staff.map(s=>({value:s.full_name,label:s.staff_id+(s.unit?' · '+s.unit:'')}))},
         {key:'assigned_date',label:'Assigned date',value:r.assigned_date||'',type:'date'},
         {key:'card_remark',label:'Remark',value:r.card_remark||'',type:'textarea'}],
@@ -2715,6 +2716,9 @@ function settingsHolder(){
         if(!v.create_date)return 'Creating in TWCMS (date) is required.';
         const asg=(a=>byId[a]||a)((v.assigned_to||'').trim().replace(/\s+/g,' ')), ext=isExt(asg), rmk=(v.card_remark||'').trim();
         if(ext&&!rmk) return 'Remark is required for an external assignee — add details (which team / person, contact, reason).';
+        if(VIS){ const upd={assigned_to:asg||null, assigned_date:v.assigned_date||null, assignee_external:ext?(r.assignee_external||'External'):null, card_remark:rmk||null};
+          if(upd.assigned_date&&upd.assigned_date>localISO(new Date())) return 'Assigned date cannot be in the future.';
+          const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id); if(error) return error.message; load(); return; }
         const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
           reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null,
           assigned_to:asg||null, assigned_date:v.assigned_date||null, assignee_external:ext?(r.assignee_external||'External'):null, card_remark:rmk||null};
@@ -3316,9 +3320,9 @@ function editModal(title,fields,onSave,opts){
     (side?'<div class="em-head"><div style="font-weight:700;font-size:16px">'+title+'</div><button type="button" class="dw-x" id="em_x" aria-label="Close">✕</button></div><div class="em-body">':'<div style="font-weight:700;font-size:16px;margin-bottom:4px">'+title+'</div>')+
     fields.map((f,i)=>'<div id="emf_'+i+'"><label style="display:block;font-size:12.5px;color:#374151;font-weight:600;margin:10px 0 4px">'+f.label+'</label>'+
       (f.type==='select'
-        ? '<select id="em_'+i+'">'+[...new Set([f.value||''].concat(f.options||[]))].map(o=>'<option value="'+escHtml(o)+'"'+(o===(f.value||'')?' selected':'')+'>'+escHtml(o||'Select…')+'</option>').join('')+'</select>'
+        ? '<select id="em_'+i+'"'+(f.readonly?' disabled style="background:#f3f4f6;color:inherit;opacity:1"':'')+'>'+[...new Set([f.value||''].concat(f.options||[]))].map(o=>'<option value="'+escHtml(o)+'"'+(o===(f.value||'')?' selected':'')+'>'+escHtml(o||'Select…')+'</option>').join('')+'</select>'
         : f.type==='textarea'
-        ? '<textarea id="em_'+i+'" rows="2">'+escHtml(f.value)+'</textarea>'
+        ? '<textarea id="em_'+i+'" rows="2"'+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>'+escHtml(f.value)+'</textarea>'
         : '<input id="em_'+i+'" type="'+(f.type||'text')+'" value="'+escHtml(f.value)+'"'+(f.list?' list="em_dl_'+i+'" autocomplete="off"':'')+(f.placeholder?' placeholder="'+escHtml(f.placeholder)+'"':'')+(f.readonly?' readonly style="background:#f3f4f6"':'')+'>'+
           (f.list?'<datalist id="em_dl_'+i+'">'+f.list.map(o=>'<option value="'+escHtml(o.value)+'">'+escHtml(o.label||'')+'</option>').join('')+'</datalist>':''))+
       (f.hint?'<div class="hint">'+escHtml(f.hint)+'</div>':'')+'</div>').join('')+
