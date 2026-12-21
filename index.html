@@ -1119,7 +1119,7 @@ async function viewLate(){
       '<button class="btn-sm" id="lpClear" style="background:#6b7280;padding:9px 14px">Clear</button>'+
       '<button class="btn-sm" id="lpSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
       '<button class="btn-sm" id="lpExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
-      (admin?'<button class="btn-sm" id="lpAllHist" style="background:#6a52d9;padding:9px 14px">🕘 Audit Trail</button>':'')+'</div>'+
+      (admin?'<button class="btn-sm" id="lpAllHist" style="background:#6a52d9;padding:9px 14px">📋 Audit Trail</button>':'')+'</div>'+
     '<div id="lpList"><div class="empty ldg">Loading…</div></div>';
 
   // tabs
@@ -1152,7 +1152,7 @@ async function viewLate(){
         '<td style="text-align:right;white-space:nowrap">'+(amt==null||amt===''?'<span style="color:var(--danger)">—</span>':'<b>'+money(amt)+'</b>')+'<div class="hint" style="margin:0;font-size:11px">'+(full?'Full amount':'Min. due 20%')+'</div></td>'+
         '<td>'+escHtml(r.late_months||'')+'</td><td>'+escHtml(r.onboarding_by||'')+'</td><td>'+escHtml(r.person_in_charge||'')+'</td><td>'+lpPill(r.status)+'</td><td style="white-space:nowrap">'+escHtml(r.status==='Done repayment'?(fmtD(r.repayment_date)||''):'')+'</td>'+
         '<td>'+escHtml(r.remark||'')+'</td><td style="white-space:nowrap">'+escHtml(fmtD(r.updated_at)||'')+'</td>'+
-        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-lpe="'+r.id+'">Update</button> <button class="btn-xs" style="background:#6a52d9" data-lph="'+r.id+'">Audit Trail</button>'+
+        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-lpe="'+r.id+'">Update</button> <button class="btn-xs" style="background:#6a52d9" data-lph="'+r.id+'">📋 Audit Trail</button>'+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-lpd="'+r.id+'">Remove</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
     actionsToDrawer($('lpList'),{titleCol:'Credit name'});
     const find=id=>ROWS.find(x=>String(x.id)===String(id));
@@ -2631,7 +2631,7 @@ function settingsHolder(){
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
-    (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">🕘 Audit Trail</button>':'')+'</div>';
+    (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">📋 Audit Trail</button>':'')+'</div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
     const pr=periodRange($('cRange').value,$('cFrom').value,$('cTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=$('cAcc').value,ag=$('cAsg').value;
@@ -2682,7 +2682,7 @@ function settingsHolder(){
       (l.remark&&String(l.remark).trim()?row('Delivery remark',v(l.remark)):'')+
       row('Acceptance form',r.acceptance_received?'<span class="pill ok">✓ Received</span><div class="hint" style="margin:4px 0 0">'+escHtml(fmtStamp(r.acceptance_received_at))+(r.acceptance_received_by?' · '+escHtml(r.acceptance_received_by):'')+'</div>':'<span class="pill warn">Not received</span>'),
       [{label:'✎ Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}]
-        .concat(admin?[{label:'🕘 Audit Trail',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:'🗑 Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
+        .concat(admin?[{label:'📋 Audit Trail',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:'🗑 Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
   }
   async function setAcceptance(r,cb){
     const on=cb.checked;
