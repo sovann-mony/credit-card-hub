@@ -1158,12 +1158,12 @@ async function viewLate(){
     const find=id=>ROWS.find(x=>String(x.id)===String(id));
     $('lpList').querySelectorAll('[data-lpe]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lpe')); if(!r) return;
       editModal('Update case — '+(r.credit_name||''),[
-        {key:'status',label:'Status',value:r.status,type:'select',options:LP_STATUS,hint:'Under 3 months = In Processing; 3+ months = Loan Recovery. Change to Done repayment or Write Off when the case is closed. Status changes are kept in History.'},
-      ].concat(admin?[{key:'repayment_date',label:'Repayment date (admin only)',value:r.repayment_date||'',type:'date',hint:'Set automatically when the status becomes Done repayment. Only kept while the status is Done repayment.'}]:[]).concat([
+        {key:'status',label:'Status',value:r.status,type:'select',options:LP_STATUS},
+      ].concat(admin?[{key:'repayment_date',label:'Repayment date (admin only)',value:r.repayment_date||'',type:'date'}]:[]).concat([
         {key:'late_count',label:'Late payment charge (months)',value:String(r.late_count??'')},
         {key:'late_months',label:'Months late',value:(lpParseMonths(r.late_months)[0]||''),type:'month'},
-        {key:'min_due',label:'Minimum due 20% (USD)',value:r.min_due==null?'':String(r.min_due),hint:'Required when under 3 late months.'},
-        {key:'full_amount',label:'Full amount (USD)',value:r.full_amount==null?'':String(r.full_amount),hint:'Required at 3+ late months — the 20% minimum no longer applies.'},
+        {key:'min_due',label:'Minimum due 20% (USD)',value:r.min_due==null?'':String(r.min_due)},
+        {key:'full_amount',label:'Full amount (USD)',value:r.full_amount==null?'':String(r.full_amount)},
         {key:'person_in_charge',label:'Person in charge',value:r.person_in_charge},
         {key:'credit_name',label:'Credit name',value:r.credit_name},
         {key:'onboarding_by',label:'Onboarding by',value:r.onboarding_by},
@@ -1177,6 +1177,11 @@ async function viewLate(){
           if(lpFull(n)&&fa==null) return 'At 3+ late months, enter the Full amount (the 20% minimum no longer applies).';
           if(!lpFull(n)&&m==null) return 'Under 3 late months, enter the Minimum due 20%.';
           let st=v.status; if(st===r.status && lpIsAuto(st) && n!==Number(r.late_count)) st=lpAuto(n);
+          // In Processing → Loan Recovery: needs 3+ late months and the Minimum due 20%
+          if(r.status==='In Processing'&&st==='Loan Recovery'){
+            if(n<3) return 'To move to Loan Recovery, Late payment charge must be 3 months or more.';
+            if(m==null) return 'To move to Loan Recovery, enter the Minimum due 20%.';
+          }
           const {error}=await sb.from('late_payment').update({credit_name:normTxt(v.credit_name),min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal(v.late_months),
             onboarding_by:normTxt(v.onboarding_by)||null,person_in_charge:normTxt(v.person_in_charge)||null,status:st,remark:(v.remark||'').trim()||null,
             ...(admin?{repayment_date:st==='Done repayment'?(v.repayment_date||null):null}:{})}).eq('id',r.id);
