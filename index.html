@@ -2155,7 +2155,7 @@ function viewCards(){
 }
 function viewSettings(){
   const ALLSUBS=[['users','User Role & Permission'],['staff','Staff Information'],['branch','Branch Code'],['unit','Delivery by (Unit)'],['status','Credit Card Status'],['alerts','Telegram Alert']];
-  const subs=IS_ADMIN()?ALLSUBS:ALLSUBS.filter(x=>x[0]==='staff');   // Operation: Staff Information only
+  const subs=IS_ADMIN()?ALLSUBS:ALLSUBS.filter(x=>x[0]==='staff');   // Operator: Staff Information only
   $('main').innerHTML='<h2>Settings</h2><div id="setTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+
     subs.map(s=>'<button class="setTab" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div><div id="setBody"></div>';
   const tabs=$('setTabs').querySelectorAll('.setTab');
@@ -2520,7 +2520,7 @@ async function settingsUsers(){
   const esc=escHtml;
   const Y='<td class="y">✔</td>', N='<td class="n">✖</td>';
   const P_='<td class="y" style="font-size:12px;font-weight:600">Assignee, Assigned date, Remark only</td>';
-  // columns: Operation, Visitor, Admin
+  // columns: Operator, Visitor, Admin
   const PERMS=[
     ['Submit delivery record (single / upload file)',Y,N,Y],
     ['History — view, filter, search, export',Y,N,Y],
@@ -2547,11 +2547,11 @@ async function settingsUsers(){
     ['Settings — activate / deactivate any user',N,N,Y]
   ];
   const permHtml='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Role permissions</div>'+
-    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operation</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
+    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operator</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
     PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+p[3]+'</tr>').join('')+'</tbody></table></div></div>';
   body.innerHTML='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Add user</div>'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
-    '<select id="nu_role" style="margin-top:6px"><option value="officer">Operation</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
+    '<select id="nu_role" style="margin-top:6px"><option value="officer">Operator</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div>'+
     '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
@@ -2575,7 +2575,7 @@ async function settingsUsers(){
     const res=await adminUsersCall({action:'create',full_name:name,staff_id:$('nu_staff').value.trim(),email:email,role:wantRole});
     this.disabled=false;
     if(res.error) return popup(res.error);
-    // the server function may only know Operation/Admin — make sure a Visitor gets the Visitor role
+    // the server function may only know Operator/Admin — make sure a Visitor gets the Visitor role
     if(wantRole==='visitor'&&res.id){ const {error:re}=await sb.from('profiles').update({role:'visitor'}).eq('id',res.id); if(re) popup('User created, but setting the Visitor role failed: '+re.message+' — change the role in the list below.'); }
     settingsUsers();
     credBox('User created',res.full_name||name,res.staff_id,res.email||email,res.password,'Copy these sign-in details and send them to the new user. They will be asked to create their own password when they sign in.');
@@ -3248,8 +3248,8 @@ function confirmBox(msg,yesLabel,onYes){
 /* External assignee label — 'External' (older records may say Team / Person) */
 const extLbl=v=>!v||v==='External'?'External':'External · '+v;
 const IS_ADMIN=()=>!!(PROFILE&&PROFILE.role==='admin');
-/* role shown to people: stored value 'officer' is called "Operation" */
-const ROLE_LABEL=r=>r==='officer'?'Operation':r==='admin'?'Admin':r==='visitor'?'Visitor':String(r||'');
+/* role shown to people: stored value 'officer' is called "Operator" */
+const ROLE_LABEL=r=>r==='officer'?'Operator':r==='admin'?'Admin':r==='visitor'?'Visitor':String(r||'');
 /* latest submission per card_ref (by created_at) */
 function latestByRef(subs){ const m={}; (subs||[]).forEach(s=>{const k=String(s.card_ref); if(!m[k]||new Date(s.created_at)>new Date(m[k].created_at))m[k]=s;}); return m; }
 /* shared filter bar: From/To (delivery date), Unit, Card status, Clear, Export */
