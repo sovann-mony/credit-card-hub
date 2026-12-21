@@ -317,11 +317,11 @@
       <div class="nav" id="nav">
         <a data-view="dashboard" data-roles="officer,admin"><span class="ic">📊</span><span class="lb">Dashboard</span></a>
         <a data-view="history"   data-roles="officer,admin"><span class="ic">🕑</span><span class="lb">History</span></a>
-        <a data-view="cards"     data-roles="officer,admin"><span class="ic">💳</span><span class="lb">Customer Data</span></a>
+        <a data-view="cards"     data-roles="officer,admin,visitor"><span class="ic">💳</span><span class="lb">Customer Data</span></a>
         <a data-view="onboarding" data-roles="officer,admin"><span class="ic">🧾</span><span class="lb">Onboarding</span></a>
         <a data-view="fees"      data-roles="officer,admin"><span class="ic">💰</span><span class="lb">Interest Earn</span></a>
         <a data-view="late"      data-roles="officer,admin"><span class="ic">⏰</span><span class="lb">Late Payment</span></a>
-        <a data-view="profile"   data-roles="officer,admin"><span class="ic">👤</span><span class="lb">Profile</span></a>
+        <a data-view="profile"   data-roles="officer,admin,visitor"><span class="ic">👤</span><span class="lb">Profile</span></a>
         <a data-view="settings"  data-roles="officer,admin"><span class="ic">⚙️</span><span class="lb">Settings</span></a>
       </div>
     </div>
@@ -695,7 +695,7 @@ function submitSingle(host, onDone){
         if(res.error){$('hResults').innerHTML='<div class="hint" style="padding:6px 2px">'+escHtml(res.error)+'</div>';return;}
         data=res.data; ext=res.external||[];
       }
-      const extNote=ext.length?'<div class="hint" style="padding:6px 2px;color:#5b21b6">'+ext.map(e=>'🚫 '+escHtml(e.cardholder_name)+' — handled by another team (External · '+escHtml(e.assignee_external)+'). No submission needed.').join('<br>')+'</div>':'';
+      const extNote=ext.length?'<div class="hint" style="padding:6px 2px;color:#5b21b6">'+ext.map(e=>'🚫 '+escHtml(e.cardholder_name)+' — handled by another team (External). No submission needed.').join('<br>')+'</div>':'';
       if(!data||!data.length){$('hResults').innerHTML=extNote||'<div class="hint" style="padding:6px 2px">No match in uploaded data.</div>';return;}
       $('hResults').innerHTML='<div class="card" style="padding:4px">'+data.map((r,i)=>
         '<div class="hopt" data-i="'+i+'" style="padding:9px;border-radius:7px;cursor:pointer">'+escHtml(r.cardholder_name)+' '+tag(r)+
@@ -2541,14 +2541,14 @@ async function settingsUsers(){
     PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+'</tr>').join('')+'</tbody></table></div></div>';
   body.innerHTML='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Add user</div>'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
-    '<select id="nu_role" style="margin-top:6px"><option value="officer">Operation</option><option value="admin">Admin</option></select>'+
+    '<select id="nu_role" style="margin-top:6px"><option value="officer">Operation</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div>'+
     '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
   $('uBody').innerHTML=(data||[]).map(p=>{const active=p.active!==false,self=ME&&ME.id===p.id;return '<tr>'+
     '<td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.email||'—')+'</td><td>'+esc(p.staff_id||'—')+'</td>'+
-    '<td><select data-role="'+p.id+'">'+['officer','admin'].map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+ROLE_LABEL(r)+'</option>').join('')+'</select></td>'+
+    '<td><select data-role="'+p.id+'">'+['officer','visitor','admin'].map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+ROLE_LABEL(r)+'</option>').join('')+'</select></td>'+
     '<td>'+(active?'<span class="pill ok">Active</span>':'<span class="pill bad">Inactive</span>')+'</td>'+
     '<td style="white-space:nowrap"><button class="btn-xs" style="background:#6b7280;margin-right:6px" data-reset="'+p.id+'" data-email="'+esc(p.email)+'" data-name="'+esc(p.full_name||p.email||'this user')+'">Reset password</button>'+
       '<button class="btn-xs" style="background:'+(active?'var(--danger)':'var(--ok)')+'" data-toggle="'+p.id+'" data-self="'+(self?'1':'0')+'" data-name="'+esc(p.full_name||p.email||'this user')+'" data-active="'+(active?'1':'0')+'">'+(active?'Deactivate':'Activate')+'</button></td></tr>';}).join('')||'<tr><td colspan="6" class="empty">No users.</td></tr>';
@@ -2561,9 +2561,12 @@ async function settingsUsers(){
       const dS=sid&&(data||[]).find(p=>String(p.staff_id||'').trim()===sid);
       if(dS) return popup('Staff ID '+sid+' is already used by '+(dS.full_name||dS.email||'another user')+'. Duplicates are not allowed.'); }
     this.disabled=true;
-    const res=await adminUsersCall({action:'create',full_name:name,staff_id:$('nu_staff').value.trim(),email:email,role:$('nu_role').value});
+    const wantRole=$('nu_role').value;
+    const res=await adminUsersCall({action:'create',full_name:name,staff_id:$('nu_staff').value.trim(),email:email,role:wantRole});
     this.disabled=false;
     if(res.error) return popup(res.error);
+    // the server function may only know Operation/Admin — make sure a Visitor gets the Visitor role
+    if(wantRole==='visitor'&&res.id){ const {error:re}=await sb.from('profiles').update({role:'visitor'}).eq('id',res.id); if(re) popup('User created, but setting the Visitor role failed: '+re.message+' — change the role in the list below.'); }
     settingsUsers();
     credBox('User created',res.full_name||name,res.staff_id,res.email||email,res.password,'Copy these sign-in details and send them to the new user. They will be asked to create their own password when they sign in.');
   };
@@ -2599,7 +2602,7 @@ function settingsHolder(){
       '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
-  const extTag=r=>r.assignee_external?' <span class="pill" style="background:#ede9fe;color:#5b21b6;white-space:nowrap">External · '+escHtml(r.assignee_external)+'</span>':'';
+  const extTag=r=>r.assignee_external?' <span class="pill" style="background:#ede9fe;color:#5b21b6;white-space:nowrap">'+escHtml(extLbl(r.assignee_external))+'</span>':'';
   const colHead=['Customer name','Type','Contact','Region','Create date','Assignee','Assigned date','Remark','Delivered by','Staff ID','Unit','Status','Delivery date','Delivery remark','Acceptance form'];
   const exportHead=['Customer name','Type','Contact','Region','Create date','Assignee','Assignee type','Assigned date','Remark','Delivered by','Staff ID','Unit','Delivery date','Status','Delivery remark','Acceptance form','Acceptance received on','Acceptance received by'];
   let CARDS=[], LATEST={}; const CSEL=new Set();
@@ -2704,7 +2707,6 @@ function settingsHolder(){
         {key:'create_date',label:'Creating in TWCMS (date) *',value:r.create_date,type:'date'},
         {key:'type',label:'Type *',value:cardIsReissue(r)?'Reissue':'New',type:'select',options:['New','Reissue']},
         {key:'assigned_to',label:'Assignee',value:r.assigned_to||'',placeholder:'Type a name or Staff ID…',list:staff.map(s=>({value:s.full_name,label:s.staff_id+(s.unit?' · '+s.unit:'')}))},
-        {key:'assignee_external',label:'External assignee is a *',value:r.assignee_external||'',type:'select',options:['Team','Person']},
         {key:'assigned_date',label:'Assigned date',value:r.assigned_date||'',type:'date'},
         {key:'card_remark',label:'Remark',value:r.card_remark||'',type:'textarea'}],
       async v=>{
@@ -2712,20 +2714,19 @@ function settingsHolder(){
         if(!v.region)return 'Region is required.';
         if(!v.create_date)return 'Creating in TWCMS (date) is required.';
         const asg=(a=>byId[a]||a)((v.assigned_to||'').trim().replace(/\s+/g,' ')), ext=isExt(asg), rmk=(v.card_remark||'').trim();
-        if(ext&&!v.assignee_external) return 'This assignee is not in Staff Information — choose whether the external assignee is a Team or a Person.';
         if(ext&&!rmk) return 'Remark is required for an external assignee — add details (which team / person, contact, reason).';
         const upd={cardholder_name:v.cardholder_name,region:v.region,create_date:v.create_date,
           reason_for_reissue:v.type==='Reissue'?(cardIsReissue(r)?r.reason_for_reissue:'Reissue'):null,
-          assigned_to:asg||null, assigned_date:v.assigned_date||null, assignee_external:ext?v.assignee_external:null, card_remark:rmk||null};
+          assigned_to:asg||null, assigned_date:v.assigned_date||null, assignee_external:ext?(r.assignee_external||'External'):null, card_remark:rmk||null};
         if(upd.assigned_date&&upd.assigned_date>localISO(new Date())) return 'Assigned date cannot be in the future.';
         if(v.contact){ const d=phoneDigits(v.contact); if(!PHONE_OK(d))return 'Contact must be a phone number (8–12 digits), e.g. 012 345 678.'; upd.contact=d; }
         const {error}=await sb.from('merchant_card_detail').update(upd).eq('id',r.id);
         if(error)return /duplicate|unique/i.test(error.message)?'This customer (same name and contact) already has a new card — set Type to Reissue, or check the contact.':error.message;
         load();},{side:true,onOpen:o=>{
-          const a=o.querySelector('#em_5'), box=o.querySelector('#emf_6'), lbl=o.querySelector('#emf_8 label'), note=document.createElement('div');
+          const a=o.querySelector('#em_5'), lbl=o.querySelector('#emf_7 label'), note=document.createElement('div');
           note.className='hint'; note.style.margin='4px 0 0'; a.parentNode.insertBefore(note,a.nextSibling);
           const upd=()=>{ const val=(a.value||'').trim(), ext=isExt(byId[val]||val), our=val&&!ext;
-            box.style.display=ext?'':'none'; lbl.textContent=ext?'Remark *':'Remark';
+            lbl.textContent=ext?'Remark *':'Remark';
             note.innerHTML=!val?'':our?'<span style="color:var(--ok)">✓ Our team (Staff Information)</span>':'<span style="color:#5b21b6">External — not in Staff Information</span>'; };
           a.addEventListener('input',upd); a.addEventListener('change',upd); upd(); }});
   }
@@ -2752,7 +2753,7 @@ function settingsHolder(){
   $('cReason').onchange=draw; $('cRegion').onchange=draw; $('cAcc').onchange=draw; $('cAsg').onchange=draw;
   $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus','cAcc','cAsg'].forEach(id=>$(id).value=''); $('cRange').value='all'; $('cCustom').style.display='none'; load();};
   $('cRange').onchange=()=>{ const c=$('cRange').value==='custom'; $('cCustom').style.display=c?'flex':'none'; if(!c) draw(); };
-  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',r.assignee_external?'External · '+r.assignee_external:(r.assigned_to?'Our team':''),fmtD(r.assigned_date),r.card_remark||'',l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,l.remark||'',r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
+  $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',r.assignee_external?extLbl(r.assignee_external):(r.assigned_to?'Our team':''),fmtD(r.assigned_date),r.card_remark||'',l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,l.remark||'',r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
   if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
   renderUploader($('upWrap'),()=>load());
@@ -3228,9 +3229,11 @@ function confirmBox(msg,yesLabel,onYes){
   o.addEventListener('click',e=>{if(e.target===o)o.remove();});
   o.querySelector('#cbYes').onclick=async()=>{o.remove();await onYes();};
 }
+/* External assignee label — 'External' (older records may say Team / Person) */
+const extLbl=v=>!v||v==='External'?'External':'External · '+v;
 const IS_ADMIN=()=>!!(PROFILE&&PROFILE.role==='admin');
 /* role shown to people: stored value 'officer' is called "Operation" */
-const ROLE_LABEL=r=>r==='officer'?'Operation':r==='admin'?'Admin':String(r||'');
+const ROLE_LABEL=r=>r==='officer'?'Operation':r==='admin'?'Admin':r==='visitor'?'Visitor':String(r||'');
 /* latest submission per card_ref (by created_at) */
 function latestByRef(subs){ const m={}; (subs||[]).forEach(s=>{const k=String(s.card_ref); if(!m[k]||new Date(s.created_at)>new Date(m[k].created_at))m[k]=s;}); return m; }
 /* shared filter bar: From/To (delivery date), Unit, Card status, Clear, Export */
