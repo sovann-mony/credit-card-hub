@@ -2519,31 +2519,36 @@ async function settingsUsers(){
   if(error){body.innerHTML='<div class="empty">'+error.message+'</div>';return;}
   const esc=escHtml;
   const Y='<td class="y">✔</td>', N='<td class="n">✖</td>';
+  const P_='<td class="y" style="font-size:12px;font-weight:600">Assignee, Assigned date, Remark only</td>';
+  // columns: Operation, Visitor, Admin
   const PERMS=[
-    ['Submit delivery record (single / upload file)',Y,Y],
-    ['History — view, filter, search, export',Y,Y],
-    ['History — edit a delivery record',Y,Y],
-    ['History — change the Submission Date',N,Y],
-    ['History — remove a delivery record',N,Y],
-    ['Customer Data — view, add, upload, export',Y,Y],
-    ['Customer Data — edit a card',Y,Y],
-    ['Customer Data — remove a card',N,Y],
-    ['Interest Earn — view, add, update monthly fees',Y,Y],
-    ['Interest Earn — remove a month',N,Y],
-    ['Late Payment — add, upload, update status',Y,Y],
-    ['Late Payment — edit Repayment date',N,Y],
-    ['Late Payment — remove a case',N,Y],
-    ['Onboarding — add, upload, edit, remove (incl. select & delete many)',Y,Y],
-    ['Dashboard',Y,Y],
-    ['My Profile — view & edit own profile',Y,Y],
-    ['Settings — Staff Information (add, edit, upload, remove)',Y,Y],
-    ['Settings — Branch Code, Unit, Card Status lists',N,Y],
-    ['Settings — add users, change role, reset password',N,Y],
-    ['Settings — activate / deactivate any user',N,Y]
+    ['Submit delivery record (single / upload file)',Y,N,Y],
+    ['History — view, filter, search, export',Y,N,Y],
+    ['History — edit a delivery record',Y,N,Y],
+    ['History — change the Submission Date',N,N,Y],
+    ['History — remove a delivery record',N,N,Y],
+    ['Customer Data — view, add, upload, export',Y,Y,Y],
+    ['Customer Data — edit a card',Y,P_,Y],
+    ['Customer Data — tick Acceptance form',Y,Y,Y],
+    ['Customer Data — untick Acceptance form',N,N,Y],
+    ['Customer Data — change history',N,N,Y],
+    ['Customer Data — remove a card',N,N,Y],
+    ['Interest Earn — view, add, update monthly fees',Y,N,Y],
+    ['Interest Earn — remove a month',N,N,Y],
+    ['Late Payment — add, upload, update status',Y,N,Y],
+    ['Late Payment — edit Repayment date',N,N,Y],
+    ['Late Payment — remove a case',N,N,Y],
+    ['Onboarding — add, upload, edit, remove (incl. select & delete many)',Y,N,Y],
+    ['Dashboard',Y,N,Y],
+    ['My Profile — view & edit own profile',Y,Y,Y],
+    ['Settings — Staff Information (add, edit, upload, remove)',Y,N,Y],
+    ['Settings — Branch Code, Unit, Card Status lists',N,N,Y],
+    ['Settings — add users, change role, reset password',N,N,Y],
+    ['Settings — activate / deactivate any user',N,N,Y]
   ];
   const permHtml='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Role permissions</div>'+
-    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operation</th><th>Admin</th></tr></thead><tbody>'+
-    PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+'</tr>').join('')+'</tbody></table></div></div>';
+    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operation</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
+    PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+p[3]+'</tr>').join('')+'</tbody></table></div></div>';
   body.innerHTML='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Add user</div>'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
     '<select id="nu_role" style="margin-top:6px"><option value="officer">Operation</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
