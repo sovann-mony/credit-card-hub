@@ -2619,7 +2619,7 @@ function settingsHolder(){
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   $('cBar').innerHTML='<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
-    '<div style="display:flex;flex-direction:column;flex:1;min-width:200px">'+lab('Customer')+'<input id="chSearch" placeholder="Search name or contact digits…"></div>'+
+    '<div style="display:flex;flex-direction:column;flex:1;min-width:200px">'+lab('Customer')+'<input id="chSearch" placeholder="Search name, contact digits or assignee…"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Period (create date)')+'<select id="cRange" style="width:170px">'+periodOptions('all')+'</select></div>'+
     '<div id="cCustom" style="display:none;gap:10px"><div style="display:flex;flex-direction:column">'+lab('From')+'<input type="date" id="cFrom" style="width:150px"></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('To')+'<input type="date" id="cTo" style="width:150px"></div></div>'+
@@ -2627,7 +2627,7 @@ function settingsHolder(){
     '<div style="display:flex;flex-direction:column">'+lab('Type')+'<select id="cReason" style="width:140px"><option value="">All</option><option value="__new">New</option><option value="__re">Reissue</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Status')+'<select id="cStatus" style="width:170px"><option value="">All</option><option value="__none">Not yet submitted</option>'+[...new Set(OPTIONS.cardStatus||[])].sort().map(x=>'<option>'+escHtml(x)+'</option>').join('')+'</select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Acceptance form')+'<select id="cAcc" style="width:160px"><option value="">All</option><option value="no">Not yet received</option><option value="yes">Received</option></select></div>'+
-    '<div style="display:flex;flex-direction:column">'+lab('Assignee')+'<select id="cAsg" style="width:150px"><option value="">All</option><option value="team">Our team</option><option value="ext">External</option><option value="none">Not assigned</option></select></div>'+
+    '<div style="display:flex;flex-direction:column">'+lab('Assignee')+'<select id="cAsg" style="width:200px"><option value="">All</option><option value="team">Our team</option><option value="ext">External</option><option value="none">Not assigned</option></select></div>'+
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
@@ -2637,8 +2637,9 @@ function settingsHolder(){
     const pr=periodRange($('cRange').value,$('cFrom').value,$('cTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=$('cAcc').value,ag=$('cAsg').value;
     return CARDS.filter(r=>{
       if(ag==='ext'&&!r.assignee_external)return false; if(ag==='team'&&(r.assignee_external||!r.assigned_to))return false; if(ag==='none'&&r.assigned_to)return false;
+      if(ag.startsWith('n:')&&String(r.assigned_to||'').trim().replace(/\s+/g,' ').toLowerCase()!==ag.slice(2).toLowerCase())return false;
       if(ac==='no'&&r.acceptance_received)return false; if(ac==='yes'&&!r.acceptance_received)return false;
-      if(term){ const dt=phoneDigits(term); const byName=String(r.cardholder_name).toLowerCase().includes(term);
+      if(term){ const dt=phoneDigits(term); const byName=String(r.cardholder_name).toLowerCase().includes(term)||String(r.assigned_to||'').toLowerCase().includes(term);
         const byContact=/^[\d\s\-+]+$/.test(term)&&dt.length>=3&&phoneDigits(r.contact).includes(dt);
         if(!byName&&!byContact)return false; }
       if(rg && (cardRegion(r)||'__none')!==rg)return false;
@@ -2759,6 +2760,15 @@ function settingsHolder(){
       gsel.innerHTML='<option value="">All</option>'+regs.map(x=>'<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>').join('')+(CARDS.some(c=>!cardRegion(c))?'<option value="__none">(no region)</option>':'');
       gsel.value=[...gsel.options].some(o=>o.value===keep)?keep:'';
       if($('ch_region_list')) $('ch_region_list').innerHTML=regs.map(x=>'<option value="'+escHtml(x)+'">').join(''); }
+    { // Assignee filter: groups + every assignee name (with how many cards each has)
+      const asel=$('cAsg'), keep=asel.value, cnt={};
+      CARDS.forEach(c=>{ const n=String(c.assigned_to||'').trim().replace(/\s+/g,' '); if(!n) return; const k=n.toLowerCase();
+        (cnt[k]=cnt[k]||{name:n,n:0,ext:false}).n++; if(c.assignee_external) cnt[k].ext=true; });
+      const people=Object.values(cnt).sort((a,b)=>a.name.localeCompare(b.name));
+      const opt=(v,l)=>'<option value="'+escHtml(v)+'">'+escHtml(l)+'</option>';
+      asel.innerHTML=opt('','All')+opt('team','Our team')+opt('ext','External')+opt('none','Not assigned')+
+        (people.length?'<optgroup label="Assignee">'+people.map(p=>opt('n:'+p.name,p.name+(p.ext?' (External)':'')+' — '+p.n)).join('')+'</optgroup>':'');
+      asel.value=[...asel.options].some(o=>o.value===keep)?keep:''; }
     const sel=$('cStatus'), have=new Set([...sel.options].map(o=>o.value));
     (su.data||[]).map(s=>s.delivery_card_status).filter(x=>x&&!have.has(x)).forEach(x=>{have.add(x);const o=document.createElement('option');o.textContent=x;sel.appendChild(o);});
     draw();
