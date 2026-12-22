@@ -2532,7 +2532,8 @@ async function settingsUsers(){
     ['History — edit a delivery record',Y,N,Y],
     ['History — change the Submission Date',N,N,Y],
     ['History — remove a delivery record',N,N,Y],
-    ['Customer Data — view, add, upload, export',Y,Y,Y],
+    ['Customer Data — view, filter, export',Y,Y,Y],
+    ['Customer Data — add new, upload file',Y,N,Y],
     ['Customer Data — edit a card',Y,P_,Y],
     ['Customer Data — tick Acceptance form',Y,Y,Y],
     ['Customer Data — untick Acceptance form',N,N,Y],
@@ -2604,8 +2605,8 @@ async function settingsUsers(){
   });
 }
 function settingsHolder(){
-  const body=$('setBody'), admin=IS_ADMIN();
-  body.innerHTML='<div class="card" style="padding:12px"><div class="k" style="font-weight:700;margin-bottom:6px">Upload daily customer data</div><div id="upWrap"></div></div>'+
+  const body=$('setBody'), admin=IS_ADMIN(), VIS=!!(PROFILE&&PROFILE.role==='visitor');   // Visitor: no upload, no Add new
+  body.innerHTML=(VIS?'':'<div class="card" style="padding:12px"><div class="k" style="font-weight:700;margin-bottom:6px">Upload daily customer data</div><div id="upWrap"></div></div>'+
     '<div class="card" style="padding:14px"><div style="font-weight:700;margin-bottom:8px">Add new</div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Customer name *</label><input id="ch_name" placeholder="Customer name"></div>'+
@@ -2614,7 +2615,7 @@ function settingsHolder(){
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Creating in TWCMS *</label><input id="ch_date" type="date"></div>'+
         '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Type *</label><select id="ch_type"><option value="New">New</option><option value="Reissue">Reissue</option></select></div>'+
       '</div>'+
-      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="btn-sm" style="background:var(--accent);padding:9px 18px" id="ch_save">Add new</button></div></div>')+
     '<div id="cBar"></div><div id="chList"></div>';
   const tag=r=>(r.reason_for_reissue&&String(r.reason_for_reissue).trim())?'<span class="pill warn">Reissue</span>':'<span class="pill ok">New</span>';
   const extTag=r=>r.assignee_external?' <span class="pill" style="background:#ede9fe;color:#5b21b6;white-space:nowrap">'+escHtml(extLbl(r.assignee_external))+'</span>':'';
@@ -2787,8 +2788,8 @@ function settingsHolder(){
   $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',r.assignee_external?extLbl(r.assignee_external):(r.assigned_to?'Our team':''),fmtD(r.assigned_date),r.card_remark||'',l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,l.remark||'',r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
   if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
-  renderUploader($('upWrap'),()=>load());
-  $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
+  if(!VIS) renderUploader($('upWrap'),()=>load());
+  if(!VIS) $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
     if(!name)return popup('Customer name is required.');
     if(!region)return popup('Region is required.');
     if(contact&&!PHONE_OK(contact))return popup('Contact must be a phone number (8–12 digits), e.g. 012 345 678.');
