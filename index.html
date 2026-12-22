@@ -2644,7 +2644,7 @@ function settingsHolder(){
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
-    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Customers in the current filters — Customer name, Contact, Assignee, Assigned Date, Remark">⬇ Assignment template</button>'+
+    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Blank template — Customer Name, Contact, Assignee, Assigned Date, Remark">⬇ Assignment template</button>'+
     '<button class="btn-sm" id="cAsgUp" style="background:#7c3aed;padding:9px 14px">⬆ Upload assignments</button><input type="file" id="cAsgFile" accept=".xlsx,.xls,.csv" style="display:none">'+
     (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">📋 Audit Trail</button>':'')+'</div>';
   function matchRows(){
@@ -2799,13 +2799,15 @@ function settingsHolder(){
   if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
 
   /* ---- Bulk assignment by file: template (hidden Ref ID + Customer name, Assignee, Assigned Date, Remark) ---- */
-  $('cAsgTpl').onclick=()=>{
-    const rows=matchRows(); if(!rows.length) return popup('No customers in the current filters.');
-    // Contact is masked (last 3 digits) like on screen — enough to tell customers with the same name apart
-    const aoa=[['Customer name','Contact','Assignee','Assigned Date','Remark']].concat(rows.map(r=>[r.cardholder_name||'',r.contact?maskPhone(r.contact):'',r.assigned_to||'',r.assigned_date?fmtD(r.assigned_date):'',r.card_remark||'']));
-    const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:32},{wch:16},{wch:28},{wch:14},{wch:44}];
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Assignments'); XLSX.writeFile(wb,'assignment_template.xlsx');
-  };
+  $('cAsgTpl').onclick=()=>downloadTemplate('assignment_template.xlsx',[
+      ['Customer Name','Yes','Customer name as in Customer Data.','SOK DARA'],
+      ['Contact','Only for same names','Customer phone number — the full number or just the last 3 digits. Needed only when two customers have the same name.','012345678'],
+      ['Assignee','Yes','Staff name or Staff ID from Staff Information. Someone outside our team: type their name (then Remark is required).','12345'],
+      ['Assigned Date','No','DD-MMM-YY (e.g. 17-Dec-26) or an Excel date. Blank = upload date. Not in the future.','17-Dec-26'],
+      ['Remark','If external','Required when the Assignee is not in Staff Information — e.g. which team / person, contact, reason.','']],
+    [['Rules',['One row = one customer.','Only Assignee, Assigned Date and Remark are changed — nothing else on the customer.',
+      'Customers already assigned to someone else are listed before saving; tick "Also reassign" to change them.',
+      'Keep the header row exactly as it is (row 1 of the Data sheet).','Only the first sheet (Data) is read when you upload.']]]);
   $('cAsgUp').onclick=()=>{ $('cAsgFile').value=''; $('cAsgFile').click(); };
   $('cAsgFile').onchange=function(){
     const file=this.files&&this.files[0]; if(!file) return;
