@@ -2536,6 +2536,7 @@ async function settingsUsers(){
     ['Customer Data — view, filter, export',Y,Y,Y],
     ['Customer Data — add new, upload file',Y,N,Y],
     ['Customer Data — edit a card',Y,P_,Y],
+    ['Customer Data — assign by file (Assignment template / upload)',Y,Y,Y],
     ['Customer Data — tick Acceptance form',Y,Y,Y],
     ['Customer Data — untick Acceptance form',N,N,Y],
     ['Customer Data — audit trail',N,N,Y],
@@ -2638,6 +2639,8 @@ function settingsHolder(){
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
+    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Customers in the current filters — fill Assignee, Assigned Date, Remark">⬇ Assignment template</button>'+
+    '<button class="btn-sm" id="cAsgUp" style="background:#7c3aed;padding:9px 14px">⬆ Upload assignments</button><input type="file" id="cAsgFile" accept=".xlsx,.xls,.csv" style="display:none">'+
     (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">📋 Audit Trail</button>':'')+'</div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
@@ -2789,6 +2792,98 @@ function settingsHolder(){
   $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',r.assignee_external?extLbl(r.assignee_external):(r.assigned_to?'Our team':''),fmtD(r.assigned_date),r.card_remark||'',l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,l.remark||'',r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
   if($('cHist')) $('cHist').onclick=()=>showCardHistory(null);
+
+  /* ---- Bulk assignment by file: template (hidden Ref ID + Customer name, Assignee, Assigned Date, Remark) ---- */
+  $('cAsgTpl').onclick=()=>{
+    const rows=matchRows(); if(!rows.length) return popup('No customers in the current filters.');
+    const aoa=[['Ref ID','Customer name','Assignee','Assigned Date','Remark']].concat(rows.map(r=>[r.id,r.cardholder_name||'',r.assigned_to||'',r.assigned_date?fmtD(r.assigned_date):'',r.card_remark||'']));
+    const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:8,hidden:true},{wch:32},{wch:28},{wch:14},{wch:44}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Assignments'); XLSX.writeFile(wb,'assignment_template.xlsx');
+  };
+  $('cAsgUp').onclick=()=>{ $('cAsgFile').value=''; $('cAsgFile').click(); };
+  $('cAsgFile').onchange=function(){
+    const file=this.files&&this.files[0]; if(!file) return;
+    const fr=new FileReader();
+    fr.onload=async e=>{ let raw;
+      try{ const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true}); raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true}); }
+      catch(err){ return popup('Could not read the file: '+err.message); }
+      if(!raw.length) return popup('The file has no rows.');
+      const nh=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+      const pick=(row,names)=>{ for(const k of Object.keys(row)) if(names.includes(nh(k))) return row[k]; return undefined; };
+      const keys=Object.keys(raw[0]).map(nh);
+      if(!keys.some(k=>['customername','cardholdername','name'].includes(k))||!keys.some(k=>['assignee','assignedto'].includes(k)))
+        return popup('The file needs at least the columns Customer name and Assignee. Download the Assignment template to start.');
+      const hasRemark=keys.some(k=>['remark','remarks'].includes(k));
+      const staff=await staffPick();
+      const nk=v=>String(v==null?'':v).trim().replace(/\s+/g,' ').toLowerCase();
+      const byId=Object.fromEntries(staff.map(x=>[String(x.staff_id).trim(),x.full_name])), names=new Set(staff.map(x=>nk(x.full_name)));
+      const isExt=a=>!!a&&staff.length>0&&!names.has(nk(a));
+      const byName={}; CARDS.forEach(c=>{ const k=nk(c.cardholder_name); (byName[k]=byName[k]||[]).push(c); });
+      const today=localISO(new Date()), seen=new Set(), ok=[], re=[], bad=[]; let same=0;
+      raw.forEach((row,i)=>{ const rn=i+2;
+        const name=String(pick(row,['customername','cardholdername','name'])||'').trim().replace(/\s+/g,' ');
+        const refv=pick(row,['refid','ref','id']); const ref=refv===''||refv==null?null:Number(refv);
+        let asg=String(pick(row,['assignee','assignedto'])||'').trim().replace(/\s+/g,' ');
+        const dv=pick(row,['assigneddate','assigndate','date']); const rmk=hasRemark?String(pick(row,['remark','remarks'])||'').trim():null;
+        if(!name&&!asg) return;                                   // empty line
+        let card=null;
+        if(ref!=null&&!isNaN(ref)){ card=CARDS.find(c=>Number(c.id)===ref);
+          if(!card) return bad.push([rn,name,'Ref ID not found — the customer may have been removed.']);
+          if(name&&nk(card.cardholder_name)!==nk(name)) return bad.push([rn,name,'Customer name does not match this row\'s Ref ID ('+card.cardholder_name+').']);
+        } else { const m=byName[nk(name)]||[];
+          if(!m.length) return bad.push([rn,name,'Customer not found in Customer Data.']);
+          if(m.length>1) return bad.push([rn,name,'Name matches '+m.length+' customers — please use the downloaded Assignment template.']);
+          card=m[0]; }
+        if(seen.has(card.id)) return bad.push([rn,name,'This customer appears more than once in the file.']); seen.add(card.id);
+        if(!asg){ same++; return; }                                // no assignee given → leave as is
+        asg=byId[asg]||asg; const ext=isExt(asg);
+        let dt=today; if(dv!==''&&dv!=null){ dt=toISO(dv); if(!dt) return bad.push([rn,name,'Assigned Date is not a valid date ('+dv+').']); }
+        if(dt>today) return bad.push([rn,name,'Assigned Date cannot be in the future.']);
+        const remark=hasRemark?(rmk||null):(card.card_remark||null);
+        if(ext&&!remark) return bad.push([rn,name,'Remark is required — "'+asg+'" is not in Staff Information (External).']);
+        if(nk(card.assigned_to)===nk(asg)&&(card.assigned_date||'')===dt&&(card.card_remark||null)===remark){ same++; return; }
+        const upd={assigned_to:asg,assigned_date:dt,assignee_external:ext?(card.assignee_external||'External'):null,card_remark:remark};
+        const item={rn,card,upd,ext};
+        (card.assigned_to&&nk(card.assigned_to)!==nk(asg)?re:ok).push(item);
+      });
+      asgPreview(raw.length,ok,re,bad,same);
+    };
+    fr.readAsArrayBuffer(file); this.value='';   // same file can be picked again
+  };
+  function asgPreview(total,ok,re,bad,same){
+    const box=document.createElement('div');
+    box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2700;padding:16px';
+    const st=(n,l,c)=>'<div style="flex:1;background:#f3f4f6;border-radius:9px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:700;color:'+c+'">'+n+'</div><div style="font-size:12px;color:#6b7280">'+l+'</div></div>';
+    const tbl=(head,rows)=>'<div style="overflow:auto;border:1px solid #e5e7eb;border-radius:9px;max-height:30vh;margin-top:6px"><table class="htable" style="background:#fff"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+    const tag=x=>x.ext?' <span class="pill" style="background:#ede9fe;color:#5b21b6">External</span>':'';
+    box.innerHTML='<div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:900px;width:100%;padding:18px;max-height:90vh;display:flex;flex-direction:column;overflow:auto">'+
+      '<div style="font-weight:700;font-size:16px;margin-bottom:10px">Upload assignments — check before saving</div>'+
+      '<div style="display:flex;gap:8px;margin-bottom:10px">'+st(total,'Rows in file','#1a1a1a')+st(ok.length,'Will assign','#16a34a')+st(re.length,'Reassign','#d97706')+st(same,'Unchanged','#6b7280')+st(bad.length,'Problems','#dc2626')+'</div>'+
+      (re.length?'<label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:4px"><input type="checkbox" id="ap_re"> Also reassign these '+re.length+' customer(s) already assigned to someone else</label>'+
+        tbl(['Row','Customer name','Now','New assignee'],re.map(x=>'<tr><td>'+x.rn+'</td><td><b>'+escHtml(x.card.cardholder_name)+'</b></td><td>'+escHtml(x.card.assigned_to)+'</td><td>'+escHtml(x.upd.assigned_to)+tag(x)+'</td></tr>')):'')+
+      (bad.length?'<div style="font-weight:600;margin-top:12px;color:#dc2626">Problems — these rows will be skipped</div>'+
+        tbl(['Row','Customer name','Problem'],bad.map(b=>'<tr><td>'+b[0]+'</td><td><b>'+escHtml(b[1]||'—')+'</b></td><td style="white-space:normal;color:#dc2626">'+escHtml(b[2])+'</td></tr>')):'')+
+      '<div style="display:flex;gap:8px;margin-top:14px">'+
+        (bad.length?'<button class="btn-sm" id="ap_dl" style="background:#6b7280;padding:10px">⬇ Download problems</button>':'')+
+        '<button class="btn-sm" id="ap_cancel" style="background:#9ca3af;padding:10px;margin-left:auto">Cancel</button>'+
+        '<button class="btn-sm" id="ap_ok" style="background:var(--ok);padding:10px">Confirm &amp; assign</button></div></div>';
+    document.body.appendChild(box);
+    const q=s=>box.querySelector(s);
+    q('#ap_cancel').onclick=()=>box.remove();
+    if(q('#ap_dl')) q('#ap_dl').onclick=()=>exportXlsx('assignment_problems.xlsx',['Row','Customer name','Problem'],bad);
+    q('#ap_ok').onclick=async function(){
+      const list=ok.concat(q('#ap_re')&&q('#ap_re').checked?re:[]);
+      if(!list.length){ box.remove(); return popup('Nothing to assign.'); }
+      this.disabled=true; this.textContent='Saving…'; let done=0; const fails=[];
+      for(let i=0;i<list.length;i+=5){
+        await Promise.all(list.slice(i,i+5).map(async x=>{ const {error}=await sb.from('merchant_card_detail').update(x.upd).eq('id',x.card.id);
+          if(error) fails.push([x.rn,x.card.cardholder_name,error.message]); else done++; }));
+        this.textContent='Saving… '+Math.min(i+5,list.length)+'/'+list.length;
+      }
+      box.remove(); load();
+      popup((done?'✅ '+done+' customer'+(done===1?'':'s')+' assigned.':'Nothing was assigned.')+(fails.length?' '+fails.length+' failed: '+fails.slice(0,3).map(f=>'row '+f[0]+' ('+f[2]+')').join('; '):''));
+    };
+  }
   if(!VIS) renderUploader($('upWrap'),()=>load());
   if(!VIS) $('ch_save').onclick=async()=>{const name=$('ch_name').value.trim().replace(/\s+/g,' '), region=$('ch_region').value.trim().replace(/\s+/g,' '), contact=phoneDigits($('ch_contact').value);
     if(!name)return popup('Customer name is required.');
