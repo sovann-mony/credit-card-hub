@@ -901,11 +901,13 @@ async function viewHistory(){
   let SUBNAMES={};   // profile id → name of the user who submitted on the web
   const subBy=s=>s.submitted_by&&SUBNAMES[s.submitted_by]?SUBNAMES[s.submitted_by]:(s.tg_user_id||s.tg_username)?'Telegram mini app'+(s.tg_username?' (@'+s.tg_username+')':''):'—';
   const td=v=>'<td>'+(v==null||v===''?'—':escHtml(v))+'</td>';
-  function addMissing(selId,vals){ const sel=$(selId); const have=new Set([...sel.options].map(o=>normTxt(o.value).toLowerCase()));
+  function addMissing(selId,vals){ const sel=$(selId); if(!sel) return;   // page was left while loading
+    const have=new Set([...sel.options].map(o=>normTxt(o.value).toLowerCase()));
     vals.forEach(v=>{ const t=normTxt(v), k=t.toLowerCase(); if(!t||have.has(k)) return; have.add(k); const o=document.createElement('option');o.textContent=t;sel.appendChild(o); }); }
   async function load(){
     $('hist').innerHTML='<div class="empty ldg">Loading…</div>';
     const [{data,error},nm]=await Promise.all([fetchAll('submissions','*'),(sb.rpc?Promise.resolve(sb.rpc('submitter_names')).catch(()=>({data:null})):Promise.resolve({data:null}))]);
+    if(!$('hist')) return;   // page was left while loading
     SUBNAMES={}; (nm&&nm.data||[]).forEach(p=>{ SUBNAMES[p.id]=p.full_name; });
     if(data) data.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
     if(error){$('hist').innerHTML='<div class="empty">'+escHtml(error.message)+'</div>';return;}
@@ -2642,7 +2644,7 @@ function settingsHolder(){
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
     '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
-    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Customers in the current filters — fill Assignee, Assigned Date, Remark">⬇ Assignment template</button>'+
+    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Customers in the current filters — Customer name, Contact, Assignee, Assigned Date, Remark">⬇ Assignment template</button>'+
     '<button class="btn-sm" id="cAsgUp" style="background:#7c3aed;padding:9px 14px">⬆ Upload assignments</button><input type="file" id="cAsgFile" accept=".xlsx,.xls,.csv" style="display:none">'+
     (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">📋 Audit Trail</button>':'')+'</div>';
   function matchRows(){
@@ -2799,8 +2801,9 @@ function settingsHolder(){
   /* ---- Bulk assignment by file: template (hidden Ref ID + Customer name, Assignee, Assigned Date, Remark) ---- */
   $('cAsgTpl').onclick=()=>{
     const rows=matchRows(); if(!rows.length) return popup('No customers in the current filters.');
-    const aoa=[['Ref ID','Customer name','Assignee','Assigned Date','Remark']].concat(rows.map(r=>[r.id,r.cardholder_name||'',r.assigned_to||'',r.assigned_date?fmtD(r.assigned_date):'',r.card_remark||'']));
-    const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:8,hidden:true},{wch:32},{wch:28},{wch:14},{wch:44}];
+    // Contact is masked (last 3 digits) like on screen — enough to tell customers with the same name apart
+    const aoa=[['Customer name','Contact','Assignee','Assigned Date','Remark']].concat(rows.map(r=>[r.cardholder_name||'',r.contact?maskPhone(r.contact):'',r.assigned_to||'',r.assigned_date?fmtD(r.assigned_date):'',r.card_remark||'']));
+    const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:32},{wch:16},{wch:28},{wch:14},{wch:44}];
     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Assignments'); XLSX.writeFile(wb,'assignment_template.xlsx');
   };
   $('cAsgUp').onclick=()=>{ $('cAsgFile').value=''; $('cAsgFile').click(); };
@@ -2825,19 +2828,19 @@ function settingsHolder(){
       const today=localISO(new Date()), seen=new Set(), ok=[], re=[], bad=[]; let same=0;
       raw.forEach((row,i)=>{ const rn=i+2;
         const name=String(pick(row,['customername','cardholdername','name'])||'').trim().replace(/\s+/g,' ');
-        const refv=pick(row,['refid','ref','id']); const ref=refv===''||refv==null?null:Number(refv);
+        const cdg=phoneDigits(pick(row,['contact','phone','phonenumber','contactnumber']));
         let asg=String(pick(row,['assignee','assignedto'])||'').trim().replace(/\s+/g,' ');
         const dv=pick(row,['assigneddate','assigndate','date']); const rmk=hasRemark?String(pick(row,['remark','remarks'])||'').trim():null;
         if(!name&&!asg) return;                                   // empty line
-        // Customer name is what counts: the hidden Ref ID is only used when it belongs to that same name
-        // (it tells apart customers with the same name). A typed-over row or a missing Ref ID falls back to the name.
-        let card=null;
-        if(ref!=null&&!isNaN(ref)){ const c=CARDS.find(x=>Number(x.id)===ref); if(c&&(!name||nk(c.cardholder_name)===nk(name))) card=c; }
-        if(!card){ if(!name) return bad.push([rn,'','Customer name is empty.']);
-          const m=byName[nk(name)]||[];
-          if(!m.length) return bad.push([rn,name,'Customer not found in Customer Data.']);
-          if(m.length>1) return bad.push([rn,name,'Name matches '+m.length+' customers — assign this one with Edit, or download the Assignment template for it.']);
-          card=m[0]; }
+        // Found by Customer name; Contact (full number or its last digits, e.g. ••• ••• 678) picks between customers with the same name.
+        if(!name) return bad.push([rn,'','Customer name is empty.']);
+        let m=byName[nk(name)]||[];
+        if(!m.length) return bad.push([rn,name,'Customer not found in Customer Data.']);
+        if(cdg){ const byC=m.filter(c=>{ const d=phoneDigits(c.contact); return d&&(d===cdg||d.endsWith(cdg)||cdg.endsWith(d)); });
+          if(!byC.length) return bad.push([rn,name,'Contact does not match this customer.']);
+          m=byC; }
+        if(m.length>1) return bad.push([rn,name,'Name matches '+m.length+' customers — add the Contact to tell them apart (or assign with Edit).']);
+        const card=m[0];
         if(seen.has(card.id)) return bad.push([rn,name,'This customer appears more than once in the file.']); seen.add(card.id);
         if(!asg){ same++; return; }                                // no assignee given → leave as is
         asg=byId[asg]||asg; const ext=isExt(asg);
