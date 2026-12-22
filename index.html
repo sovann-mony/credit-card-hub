@@ -911,7 +911,7 @@ async function viewHistory(){
     render();
   }
   function current(){
-    const f=$('hFrom').value,t=$('hTo').value,u=normTxt($('hUnit').value).toLowerCase(),st=normTxt($('hStatus').value).toLowerCase(),q=normTxt($('hHolder').value).toLowerCase();
+    const pr=periodRange($('hRange').value,$('hFrom').value,$('hTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', u=normTxt($('hUnit').value).toLowerCase(),st=normTxt($('hStatus').value).toLowerCase(),q=normTxt($('hHolder').value).toLowerCase();
     return ALL.filter(s=>{
       if(q && !normTxt(s.card_holder_name).toLowerCase().includes(q))return false;
       const d=recDate(s);
@@ -982,7 +982,8 @@ async function viewHistory(){
   // Conditions are applied when Search is clicked (Search also reloads the latest data).
   $('hSearch').onclick=load;
   ['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
-  $('hClear').onclick=()=>{['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).value='');load();};
+  $('hClear').onclick=()=>{['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).value=''); $('hRange').value='all'; $('hCustom').style.display='none'; load();};
+  $('hRange').onchange=()=>{ const c=$('hRange').value==='custom'; $('hCustom').style.display=c?'flex':'none'; if(!c) render(); };
   $('hExport').onclick=()=>{const rows=current().map(s=>[fmtD(s.created_at),s.card_holder_name,s.delivery_name,s.staff_id,branchLabel(s.branch_code),s.delivery_unit,s.delivery_card_status,fmtD(s.delivery_date),s.remark,s.status]);
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('history.xlsx',head,rows);};
   load();
@@ -3274,8 +3275,9 @@ function filterBar(p,units,statuses){
   const s=(statuses||[]).map(x=>'<option>'+escHtml(x)+'</option>').join('');
   return '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
     '<div style="display:flex;flex-direction:column;flex:1;min-width:200px"><label class="hint" style="margin:0 0 2px">Customer</label><input id="'+p+'Holder" placeholder="Search customer name…"></div>'+
-    '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">From (delivery date)</label><input type="date" id="'+p+'From" style="width:150px"></div>'+
-    '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">To (delivery date)</label><input type="date" id="'+p+'To" style="width:150px"></div>'+
+    '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Period (delivery date)</label><select id="'+p+'Range" style="width:170px">'+periodOptions('all')+'</select></div>'+
+    '<div id="'+p+'Custom" style="display:none;gap:10px"><div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">From</label><input type="date" id="'+p+'From" style="width:150px"></div>'+
+    '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">To</label><input type="date" id="'+p+'To" style="width:150px"></div></div>'+
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Unit</label><select id="'+p+'Unit" style="width:150px"><option value="">All</option>'+u+'</select></div>'+
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Status</label><select id="'+p+'Status" style="width:150px"><option value="">All</option>'+s+'</select></div>'+
     '<button class="btn-sm" id="'+p+'Clear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
