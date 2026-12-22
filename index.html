@@ -2826,13 +2826,14 @@ function settingsHolder(){
         let asg=String(pick(row,['assignee','assignedto'])||'').trim().replace(/\s+/g,' ');
         const dv=pick(row,['assigneddate','assigndate','date']); const rmk=hasRemark?String(pick(row,['remark','remarks'])||'').trim():null;
         if(!name&&!asg) return;                                   // empty line
+        // Customer name is what counts: the hidden Ref ID is only used when it belongs to that same name
+        // (it tells apart customers with the same name). A typed-over row or a missing Ref ID falls back to the name.
         let card=null;
-        if(ref!=null&&!isNaN(ref)){ card=CARDS.find(c=>Number(c.id)===ref);
-          if(!card) return bad.push([rn,name,'Ref ID not found — the customer may have been removed.']);
-          if(name&&nk(card.cardholder_name)!==nk(name)) return bad.push([rn,name,'Customer name does not match this row\'s Ref ID ('+card.cardholder_name+').']);
-        } else { const m=byName[nk(name)]||[];
+        if(ref!=null&&!isNaN(ref)){ const c=CARDS.find(x=>Number(x.id)===ref); if(c&&(!name||nk(c.cardholder_name)===nk(name))) card=c; }
+        if(!card){ if(!name) return bad.push([rn,'','Customer name is empty.']);
+          const m=byName[nk(name)]||[];
           if(!m.length) return bad.push([rn,name,'Customer not found in Customer Data.']);
-          if(m.length>1) return bad.push([rn,name,'Name matches '+m.length+' customers — please use the downloaded Assignment template.']);
+          if(m.length>1) return bad.push([rn,name,'Name matches '+m.length+' customers — assign this one with Edit, or download the Assignment template for it.']);
           card=m[0]; }
         if(seen.has(card.id)) return bad.push([rn,name,'This customer appears more than once in the file.']); seen.add(card.id);
         if(!asg){ same++; return; }                                // no assignee given → leave as is
