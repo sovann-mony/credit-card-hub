@@ -1159,7 +1159,8 @@ async function viewLate(){
     $('lpList').querySelectorAll('[data-lpe]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lpe')); if(!r) return;
       editModal('Update case — '+(r.credit_name||''),[
         {key:'status',label:'Status',value:r.status,type:'select',options:LP_STATUS},
-      ].concat(admin?[{key:'repayment_date',label:'Repayment date (admin only)',value:r.repayment_date||'',type:'date'}]:[]).concat([
+        {key:'repayment_date',label:'Repayment date',value:r.repayment_date||'',type:'date'},
+      ].concat([
         {key:'late_count',label:'Late payment charge (months)',value:String(r.late_count??'')},
         {key:'late_months',label:'Months late',value:(lpParseMonths(r.late_months)[0]||''),type:'month'},
         {key:'min_due',label:'Minimum due 20% (USD)',value:r.min_due==null?'':String(r.min_due)},
@@ -1169,7 +1170,7 @@ async function viewLate(){
         {key:'onboarding_by',label:'Onboarding by',value:r.onboarding_by},
         {key:'remark',label:'Remark',value:r.remark,type:'textarea'}]),async v=>{
           const n=Number(String(v.late_count).trim()), m=parseMoney(v.min_due), fa=parseMoney(v.full_amount);
-          if(admin&&v.repayment_date&&v.repayment_date>localISO(new Date())) return 'Repayment date cannot be in the future.';
+          if(v.status==='Done repayment'&&v.repayment_date&&v.repayment_date>localISO(new Date())) return 'Repayment date cannot be in the future.';
           if(!normTxt(v.credit_name)) return 'Credit name is required.';
           if(v.status!=='Done repayment'&&ROWS.some(x=>String(x.id)!==String(r.id)&&x.status!=='Done repayment'&&normTxt(x.credit_name).toLowerCase()===normTxt(v.credit_name).toLowerCase())) return 'Another open case already uses the credit name “'+normTxt(v.credit_name)+'”. A credit name can only have one open case at a time (cases that are Done repayment don’t count).';
           if(!/^\d+$/.test(String(v.late_count).trim())) return 'Late payment charge must be a whole number of months.';
@@ -1184,8 +1185,12 @@ async function viewLate(){
           }
           const {error}=await sb.from('late_payment').update({credit_name:normTxt(v.credit_name),min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal(v.late_months),
             onboarding_by:normTxt(v.onboarding_by)||null,person_in_charge:normTxt(v.person_in_charge)||null,status:st,remark:(v.remark||'').trim()||null,
-            ...(admin?{repayment_date:st==='Done repayment'?(v.repayment_date||null):null}:{})}).eq('id',r.id);
-          if(error) return error.message; popup('Case updated'+(st!==v.status?' — status set to '+st+' (3-month rule).':'.')); load(); });
+            repayment_date:st==='Done repayment'?(v.repayment_date||localISO(new Date())):null}).eq('id',r.id);
+          if(error) return error.message; popup('Case updated'+(st!==v.status?' — status set to '+st+' (3-month rule).':'.')); load(); },
+        {onOpen:o=>{ // Repayment date shows only when the status is Done repayment
+          const stEl=o.querySelector('#em_0'), box=o.querySelector('#emf_1'), dt=o.querySelector('#em_1');
+          const upd=()=>{ const done=stEl.value==='Done repayment'; box.style.display=done?'':'none'; if(done&&!dt.value) dt.value=localISO(new Date()); };
+          stEl.addEventListener('change',upd); upd(); }});
  });
     $('lpList').querySelectorAll('[data-lph]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lph')); if(!r) return;
       const log=(Array.isArray(r.action_log)?r.action_log:[]).slice().reverse();
@@ -2536,7 +2541,7 @@ async function settingsUsers(){
     ['Interest Earn — view, add, update monthly fees',Y,N,Y],
     ['Interest Earn — remove a month',N,N,Y],
     ['Late Payment — add, upload, update status',Y,N,Y],
-    ['Late Payment — edit Repayment date',N,N,Y],
+    ['Late Payment — Done repayment & Repayment date',Y,N,Y],
     ['Late Payment — remove a case',N,N,Y],
     ['Onboarding — add, upload, edit, remove (incl. select & delete many)',Y,N,Y],
     ['Dashboard',Y,N,Y],
