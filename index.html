@@ -316,7 +316,7 @@
       <div class="brand"><div class="logo-sm"></div><span class="bt">Credit Card Hub</span><button class="sb-toggle" id="sbToggle" title="Collapse sidebar" aria-label="Collapse sidebar">‹</button></div>
       <div class="nav" id="nav">
         <a data-view="dashboard" data-roles="officer,admin"><span class="ic">📊</span><span class="lb">Dashboard</span></a>
-        <a data-view="history"   data-roles="officer,admin"><span class="ic">🕑</span><span class="lb">History</span></a>
+        <a data-view="history"   data-roles="officer,admin,visitor"><span class="ic">🕑</span><span class="lb">History</span></a>
         <a data-view="cards"     data-roles="officer,admin,visitor"><span class="ic">💳</span><span class="lb">Customer Data</span></a>
         <a data-view="onboarding" data-roles="officer,admin"><span class="ic">🧾</span><span class="lb">Onboarding</span></a>
         <a data-view="fees"      data-roles="officer,admin"><span class="ic">💰</span><span class="lb">Interest Earn</span></a>
@@ -897,13 +897,16 @@ async function viewHistory(){
   // Filter bar is built once; the lists combine the Settings options with values already used.
   const uniq=a=>{const m=new Map();(a||[]).forEach(v=>{const t=normTxt(v);if(t&&!m.has(t.toLowerCase()))m.set(t.toLowerCase(),t);});return [...m.values()].sort((x,y)=>x.localeCompare(y));};
   $('histBar').innerHTML=filterBar('h',uniq(OPTIONS.unit),uniq(OPTIONS.cardStatus));
-  const head=['Date','Customer name','Delivery name','Staff ID','Branch','Unit','Status','Delivery date','Remark','Result'];
+  const head=['Date','Customer name','Delivery name','Staff ID','Branch','Unit','Status','Delivery date','Remark','Submitted By'];
+  let SUBNAMES={};   // profile id → name of the user who submitted on the web
+  const subBy=s=>s.submitted_by&&SUBNAMES[s.submitted_by]?SUBNAMES[s.submitted_by]:(s.tg_user_id||s.tg_username)?'Telegram mini app'+(s.tg_username?' (@'+s.tg_username+')':''):'—';
   const td=v=>'<td>'+(v==null||v===''?'—':escHtml(v))+'</td>';
   function addMissing(selId,vals){ const sel=$(selId); const have=new Set([...sel.options].map(o=>normTxt(o.value).toLowerCase()));
     vals.forEach(v=>{ const t=normTxt(v), k=t.toLowerCase(); if(!t||have.has(k)) return; have.add(k); const o=document.createElement('option');o.textContent=t;sel.appendChild(o); }); }
   async function load(){
     $('hist').innerHTML='<div class="empty ldg">Loading…</div>';
-    const {data,error}=await fetchAll('submissions','*');
+    const [{data,error},nm]=await Promise.all([fetchAll('submissions','*'),(sb.rpc?Promise.resolve(sb.rpc('submitter_names')).catch(()=>({data:null})):Promise.resolve({data:null}))]);
+    SUBNAMES={}; (nm&&nm.data||[]).forEach(p=>{ SUBNAMES[p.id]=p.full_name; });
     if(data) data.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
     if(error){$('hist').innerHTML='<div class="empty">'+escHtml(error.message)+'</div>';return;}
     ALL=data||[]; { const live=new Set(ALL.map(x=>String(x.id))); [...HSEL].forEach(id=>{ if(!live.has(id)) HSEL.delete(id); }); }
@@ -925,12 +928,12 @@ async function viewHistory(){
   function render(){
     const rows=current();
     if(!rows.length){$('hist').innerHTML='<div class="empty">No submissions match.</div>';return;}
-    const admin=IS_ADMIN();
-    const body=rows.map(s=>{const stc=s.status==='REJECTED'?'bad':'ok';
+    const admin=IS_ADMIN(), VIS=!!(PROFILE&&PROFILE.role==='visitor');   // Visitor: view and submit only
+    const body=rows.map(s=>{
       return '<tr>'+(admin?bulkCell(s.id,HSEL):'')+td(fmtD(s.created_at))+td(s.card_holder_name)+td(s.delivery_name)+td(s.staff_id)+
         td(branchLabel(s.branch_code))+td(s.delivery_unit)+td(s.delivery_card_status)+td(fmtD(s.delivery_date))+td(s.remark)+
-        '<td><span class="pill '+stc+'">'+escHtml(s.status)+'</span></td>'+
-        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-hedit="'+s.id+'">Edit</button>'+
+        td(subBy(s))+
+        '<td style="white-space:nowrap">'+(VIS?'':'<button class="btn-xs" style="background:var(--ok)" data-hedit="'+s.id+'">Edit</button>')+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-hdel="'+s.id+'">Remove</button>':'')+'</td></tr>';}).join('');
     $('hist').innerHTML=(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+(admin?bulkHead():'')+head.concat(['Actions']).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
     actionsToDrawer($('hist'),{titleCol:'Customer name'});
@@ -984,7 +987,7 @@ async function viewHistory(){
   ['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('hClear').onclick=()=>{['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).value=''); $('hRange').value='all'; $('hCustom').style.display='none'; load();};
   $('hRange').onchange=()=>{ const c=$('hRange').value==='custom'; $('hCustom').style.display=c?'flex':'none'; if(!c) render(); };
-  $('hExport').onclick=()=>{const rows=current().map(s=>[fmtD(s.created_at),s.card_holder_name,s.delivery_name,s.staff_id,branchLabel(s.branch_code),s.delivery_unit,s.delivery_card_status,fmtD(s.delivery_date),s.remark,s.status]);
+  $('hExport').onclick=()=>{const rows=current().map(s=>[fmtD(s.created_at),s.card_holder_name,s.delivery_name,s.staff_id,branchLabel(s.branch_code),s.delivery_unit,s.delivery_card_status,fmtD(s.delivery_date),s.remark,subBy(s)]);
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('history.xlsx',head,rows);};
   load();
 }
@@ -2528,8 +2531,8 @@ async function settingsUsers(){
   const P_='<td class="y" style="font-size:12px;font-weight:600">Assignee, Assigned date, Remark only</td>';
   // columns: Operator, Visitor, Admin
   const PERMS=[
-    ['Submit delivery record (single / upload file)',Y,N,Y],
-    ['History — view, filter, search, export',Y,N,Y],
+    ['Submit delivery record (single / upload file)',Y,Y,Y],
+    ['History — view, filter, search, export',Y,Y,Y],
     ['History — edit a delivery record',Y,N,Y],
     ['History — change the Submission Date',N,N,Y],
     ['History — remove a delivery record',N,N,Y],
