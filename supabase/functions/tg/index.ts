@@ -71,7 +71,10 @@ async function isChatMember(botToken: string, chatId: string, userId: number) {
   });
   const j = await r.json().catch(() => null);
   const st = j?.result?.status;
-  return !!j?.ok && ["creator", "administrator", "member", "restricted"].includes(st);
+  const ok = !!j?.ok && (["creator", "administrator", "member"].includes(st) || (st === "restricted" && j?.result?.is_member !== false));
+  // log why someone was refused (no secrets: only the Telegram answer)
+  if (!ok) console.log("member check refused", JSON.stringify({ user_id: userId, chat_id: chatId, ok: j?.ok, status: st, error: j?.description }));
+  return ok;
 }
 
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
