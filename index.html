@@ -322,11 +322,23 @@
   #setTabs .setTab.active{color:var(--accent)!important;box-shadow:inset 0 -2px 0 var(--accent)!important}
   .fmore{display:none;order:99;flex-basis:100%;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:6px;border-top:1px solid var(--line)}
   @media(max-width:767px){.dash-kpis.big{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-kpis.big .kpi .n{font-size:22px}}
+  .nav a.nav-more{display:none}.nav-sheet{display:none}
+  @media(max-width:767px){
+    .nav a.mob-x{display:none!important}.nav a.nav-more{display:flex}
+    .nav-sheet.open{display:block;position:fixed;right:8px;bottom:72px;z-index:70;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:210px}
+    .nav-sheet button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;background:none;border-radius:8px;color:var(--text);font:600 14px inherit;font-family:inherit;text-align:left;cursor:pointer}
+    .nav-sheet button.on{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+    .nav-sheet .ic{display:inline-flex}.nav-sheet svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  }
+  #main > h2{display:none}
+  .view-in{animation:viewIn .22s ease}
+  @keyframes viewIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.view-in{animation:none}}
 </style>
 </head>
 <body>
 <div id="splash" onclick="this.classList.add('hide')"><div class="sl"></div><div class="sn">Credit Card Hub</div></div>
-<script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.classList.add('hide');},1800);</script>
+<script>function splashOff(ms){setTimeout(function(){var s=document.getElementById('splash');if(s)s.classList.add('hide');},ms||0);} splashOff(4000);</script>
 <div id="rbar"></div>
 <div class="banner" id="cfgBanner" style="display:none">⚠️ Set SUPABASE_URL and SUPABASE_ANON_KEY at the top of index.html</div>
 
@@ -401,7 +413,7 @@
 </div>
 
 <script>
-const ICP={"plus":"<path d=\"M12 5v14\"/><path d=\"M5 12h14\"/>","filter":"<path d=\"M3 6h18\"/><path d=\"M7 12h10\"/><path d=\"M10 18h4\"/>","chev":"<path d=\"m6 9 6 6 6-6\"/>","grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/><path d=\"M6 15h4\"/>", "clipboard": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "calclock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "user": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "note": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/>", "audit": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "trash": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "banknote": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "trend": "<path d=\"M22 7 13.5 15.5 8.5 10.5 2 17\"/><path d=\"M16 7h6v6\"/>", "pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "pause": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 15V9\"/><path d=\"M14 15V9\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/>", "phone": "<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>", "mobile": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "mail": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>", "keylock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>"};
+const ICP={"more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","plus":"<path d=\"M12 5v14\"/><path d=\"M5 12h14\"/>","filter":"<path d=\"M3 6h18\"/><path d=\"M7 12h10\"/><path d=\"M10 18h4\"/>","chev":"<path d=\"m6 9 6 6 6-6\"/>","grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/><path d=\"M6 15h4\"/>", "clipboard": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "calclock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "user": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "note": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/>", "audit": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "trash": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "banknote": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "trend": "<path d=\"M22 7 13.5 15.5 8.5 10.5 2 17\"/><path d=\"M16 7h6v6\"/>", "pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "pause": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 15V9\"/><path d=\"M14 15V9\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/>", "phone": "<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>", "mobile": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "mail": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>", "keylock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>"};
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICP[n]||'')+'</svg>'; }
 /* ===========================================================================
  * CONFIG — paste your Supabase values, and replace the dropdown options.
@@ -564,7 +576,7 @@ $('signout').onclick = async ()=>{ if(sb) await sb.auth.signOut(); };
 /* ---------- session ---------- */
 function showPublic(){
   ME=null;PROFILE=null;
-  $('app').style.display='none'; $('auth').style.display='none'; $('public').style.display='block';
+  $('app').style.display='none'; $('auth').style.display='none'; $('public').style.display='block'; splashOff(200);
   renderAuth();
   const openForm=()=>{ const r=viewSubmit('publicMain'); pageHero('submit','publicMain'); if(r&&r.then) r.then(()=>pageHero('submit','publicMain')).catch(()=>{}); };
   if(!IN_TG){ openForm(); return; }
@@ -614,7 +626,7 @@ async function handleSession(session){
   const { data } = await sb.from('profiles').select('*').eq('id',ME.id).single();
   if(data && data.active===false){ CUR_UID=null; await sb.auth.signOut(); popup('Your account has been deactivated. Please contact an administrator.'); showPublic(); return; }
   PROFILE = data || { role:'officer', full_name:ME.email };
-  $('public').style.display='none'; $('auth').style.display='none'; $('app').style.display='block';
+  $('public').style.display='none'; $('auth').style.display='none'; $('app').style.display='block'; splashOff(350);
   $('uname').textContent = PROFILE.full_name||ME.email;
   $('urole').textContent = ROLE_LABEL(PROFILE.role);
   $('tbAvatar').src = PROFILE.avatar_url||AV_PH;
@@ -623,6 +635,18 @@ async function handleSession(session){
   if(PROFILE.must_change_password && !RESET_IN_PROGRESS) forcePasswordModal();
 }
 let CUR_VIEW=null;
+/* Phone bottom menu: 4 main pages + "More" for the rest */
+function mobileNav(){ const nav=$('nav'); if(!nav) return; nav.querySelectorAll('.nav-more').forEach(x=>x.remove()); document.querySelectorAll('.nav-sheet').forEach(x=>x.remove());
+  const vis=[...nav.querySelectorAll('a[data-view]')].filter(a=>!a.classList.contains('hide')); vis.forEach(a=>a.classList.remove('mob-x'));
+  if(vis.length<=5) return;
+  const pri=['dashboard','history','cards','late'], keep=vis.filter(a=>pri.includes(a.getAttribute('data-view'))).slice(0,4), extra=vis.filter(a=>!keep.includes(a));
+  extra.forEach(a=>a.classList.add('mob-x'));
+  const more=document.createElement('a'); more.className='nav-more'; more.innerHTML='<span class="ic">'+ic('more')+'</span><span class="lb">More</span>';
+  const sheet=document.createElement('div'); sheet.className='nav-sheet'; sheet.setAttribute('role','menu');
+  extra.forEach(a=>{ const b=document.createElement('button'); b.type='button'; b.setAttribute('data-v',a.getAttribute('data-view')); b.innerHTML=a.innerHTML; b.onclick=()=>{ sheet.classList.remove('open'); go(a.getAttribute('data-view')); }; sheet.appendChild(b); });
+  more.onclick=e=>{ e.stopPropagation(); sheet.classList.toggle('open'); };
+  document.addEventListener('click',e=>{ if(!sheet.contains(e.target)&&!more.contains(e.target)) sheet.classList.remove('open'); });
+  nav.appendChild(more); document.body.appendChild(sheet); }
 function setupNav(){
   const role = PROFILE.role;
   let first=null;
@@ -632,6 +656,7 @@ function setupNav(){
     a.classList.toggle('hide',!allowed);
     if(allowed){ if(!first) first=a; a.onclick=()=>go(a.getAttribute('data-view')); }
   });
+  mobileNav();
   const backLink=back&&[...document.querySelectorAll('#nav a')].find(a=>a.getAttribute('data-view')===back&&!a.classList.contains('hide'));
   if(backLink) go(back); else if(first) go(first.getAttribute('data-view'));
 }
@@ -639,15 +664,18 @@ const PAGE_HERO={dashboard:[ic('grid'),'#1d5fb0','Card delivery performance at a
   cards:[ic('card'),'#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:[ic('coins'),'#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:[ic('calclock'),'#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:[ic('user'),'#d9822b','Your account details'],settings:[ic('gear'),'#64748b','Users, branches, units and card statuses']};
 let PAGE_TITLE='';
 function pageHero(view,hostId){ const cfg=PAGE_HERO[view], m=$(hostId||'main'); if(!cfg||!m) return; const h=m.querySelector(':scope > h2');
-  if(hostId!=='publicMain'){ if(h){ PAGE_TITLE=h.textContent; h.remove(); } const tp=$('tbPage'); if(!tp) return;
+  if(hostId!=='publicMain'){ if(h){ if(!PAGE_TITLE) PAGE_TITLE=h.textContent; h.remove(); } const tp=$('tbPage'); if(!tp) return;
     tp.innerHTML='<span class="tp-ic" style="--pc:'+cfg[1]+'">'+cfg[0]+'</span><h1 title="'+escHtml(cfg[2])+'">'+escHtml(PAGE_TITLE||view)+'</h1>'; return; }
   if(!h||h.closest('.page-hero')) return;
   const box=document.createElement('div'); box.className='page-hero'; box.style.setProperty('--h2',cfg[1]);
   box.innerHTML='<h2><span class="pic">'+cfg[0]+'</span>'+escHtml(h.textContent)+'</h2><div class="sub">'+(hostId==='publicMain'?'Fill in the delivery details below, then tap Submit':cfg[2])+'</div>'; h.replaceWith(box); }
 function go(view){
   CUR_VIEW=view;
-  { const lb=document.querySelector('#nav a[data-view="'+view+'"] .lb'); PAGE_TITLE=lb?lb.textContent:''; const ta=$('tbActions'); if(ta) ta.innerHTML=''; if($('drawerWrap')) closeDrawer(); }
+  { const lb=document.querySelector('#nav a[data-view="'+view+'"] .lb'); PAGE_TITLE=lb?lb.textContent:''; const ta=$('tbActions'); if(ta) ta.innerHTML='';
+    const cfg=PAGE_HERO[view], tp=$('tbPage'); if(cfg&&tp) tp.innerHTML='<span class="tp-ic" style="--pc:'+cfg[1]+'">'+cfg[0]+'</span><h1 title="'+escHtml(cfg[2])+'">'+escHtml(PAGE_TITLE||view)+'</h1>';
+    const mn=$('main'); if(mn){ mn.classList.remove('view-in'); void mn.offsetWidth; mn.classList.add('view-in'); } if($('drawerWrap')) closeDrawer(); }
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-view')===view));
+  { const nm=document.querySelector('#nav .nav-more'); if(nm) nm.classList.toggle('active',!!document.querySelector('#nav a.mob-x.active')); document.querySelectorAll('.nav-sheet [data-v]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-v')===view)); }
   routeBar(true);
   const r=({submit:viewSubmit,history:viewHistory,onboarding:viewOnboarding,cards:viewCards,fees:viewFees,late:viewLate,dashboard:viewDashboard,profile:viewProfile,settings:viewSettings}[view])();
   pageHero(view);
@@ -1223,9 +1251,11 @@ async function viewLate(){
     const names=[...m.values()].sort((a,b)=>a.localeCompare(b)), sel=$('lpFP'), keep=sel.value;
     sel.innerHTML='<option value="">All</option>'+names.map(n=>'<option'+(n===keep?' selected':'')+'>'+escHtml(n)+'</option>').join('')+'<option value="__none"'+(keep==='__none'?' selected':'')+'>(not assigned)</option>';
     $('lpPicList').innerHTML=names.map(n=>'<option value="'+escHtml(n)+'">').join(''); }
-  function chips(){ const c={}; ROWS.forEach(r=>c[r.status]=(c[r.status]||0)+1);
-    $('lpChips').innerHTML=LP_STATUS.map(x=>'<button class="setTab" data-chip="'+escHtml(x)+'" style="display:flex;align-items:center;gap:6px;border-left:4px solid '+LP_COLOR[x]+'"><b style="font-size:15px">'+(c[x]||0)+'</b> '+escHtml(x)+'</button>').join('');
-    $('lpChips').querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{ $('lpFS').value=b.getAttribute('data-chip'); render(); }); }
+  function chips(){ const c={}; ROWS.forEach(r=>c[r.status]=(c[r.status]||0)+1); const v=$('lpFS').value;
+    $('lpChips').className='qtabs'; $('lpChips').removeAttribute('style');
+    $('lpChips').innerHTML='<button type="button" class="qtab'+(v?'':' on')+'" data-chip="">All <span class="qn">'+ROWS.length.toLocaleString()+'</span></button>'+
+      LP_STATUS.map(x=>'<button type="button" class="qtab'+(v===x?' on':'')+'" data-chip="'+escHtml(x)+'"><span style="width:8px;height:8px;border-radius:50%;background:'+LP_COLOR[x]+'"></span>'+escHtml(x)+' <span class="qn">'+(c[x]||0)+'</span></button>').join('');
+    $('lpChips').querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{ $('lpFS').value=b.getAttribute('data-chip'); chips(); render(); }); }
   function render(){
     chips(); const rows=cur();
     if(!rows.length){ $('lpList').innerHTML='<div class="empty">'+(ROWS.length?'No cases match the filter.':'No late payment cases yet.')+'</div>'; return; }
@@ -1436,6 +1466,7 @@ async function viewOnboarding(){
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="obFile" accept=".xlsx,.xls,.csv" style="max-width:320px">'+
       '<button class="btn-sm" id="obUpBtn" style="background:var(--accent);padding:9px 16px" disabled>Upload</button>'+
       '<button class="btn-sm" id="obTpl" style="background:#6b7280;padding:9px 14px">'+ic('download')+' Template</button><span class="hint" id="obUpInfo" style="margin:0"></span></div></div></div>'+
+    '<div id="obTabs" class="qtabs"></div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
       col('Search','<input id="obQ" placeholder="Customer, merchant or address…">',';flex:1;min-width:200px')+
       col('Department','<select id="obFD" style="width:120px"><option value="">All</option>'+ONB_DEPTS.map(d=>'<option>'+d+'</option>').join('')+'</select>')+
@@ -1460,7 +1491,7 @@ async function viewOnboarding(){
 
   let ROWS=[], CNT=onbCount([]); const SEL=new Set();
   const LIMIT=500;
-  const cur=()=>{ const q=normTxt($('obQ').value).toLowerCase(), d=$('obFD').value, t=$('obFT').value, s=$('obFS').value, m=$('obFM').value, c=$('obFC').value, p=$('obFP').value;
+  const cur=o=>{ o=o||{}; const q=normTxt($('obQ').value).toLowerCase(), d=$('obFD').value, t=$('obFT').value, s=o.s!==undefined?o.s:$('obFS').value, m=$('obFM').value, c=o.c!==undefined?o.c:$('obFC').value, p=$('obFP').value;
     return ROWS.filter(r=>(!q||[r.customer_name,r.merchant_name,r.address].some(x=>normTxt(x).toLowerCase().includes(q)))&&(!d||onbDept(r.department)===d)&&
       (!t||(t==='new')===onbIsNew(r))&&(!s||onbState(r.two_status)===s)&&(!m||String(r.twcms_date||'').slice(0,7)===m)&&
       (!c||(c==='y')===CNT.set.has(String(r.id)))&&(!p||(p==='__none'?!normTxt(r.staff_name):normTxt(r.staff_name).toLowerCase()===p.toLowerCase()))); };
@@ -1486,22 +1517,26 @@ async function viewOnboarding(){
           const {error}=await sb.from('onboarding').delete().in('id',chunk); if(error) errs.push(error.message); else done+=chunk.length; }
         SEL.clear(); popup(errs.length?'Deleted '+done+' of '+k+'. Error: '+errs[0]:'Deleted '+done.toLocaleString()+' card'+(done>1?'s':'')+'.'); load(); }); };
   }
+  const OB_TABS=[['All','',''],['Counted','','y'],['Activated','Activated',''],['Not activated','Not activated',''],['Closed','Closed','']];
+  function obTabs(){ const el=$('obTabs'); if(!el) return; const sv=$('obFS').value, cv=$('obFC').value;
+    el.innerHTML=OB_TABS.map((q,i)=>'<button type="button" class="qtab'+(sv===q[1]&&cv===q[2]?' on':'')+'" data-q="'+i+'">'+q[0]+' <span class="qn">'+cur({s:q[1],c:q[2]}).length.toLocaleString()+'</span></button>').join('');
+    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=OB_TABS[+b.getAttribute('data-q')]; $('obFS').value=q[1]; $('obFC').value=q[2]; $('obFS').dispatchEvent(new Event('change',{bubbles:true})); render(); }); }
   function render(){
-    const rows=cur(); selBar();
+    obTabs(); const rows=cur(); selBar();
     if(!rows.length){ $('obList').innerHTML='<div class="empty">'+(ROWS.length?'No cards match the filter.':'No onboarding cards yet — add one or upload the TWCMS file.')+'</div>'; return; }
     const cnt=rows.filter(r=>CNT.set.has(String(r.id))).length;
     $('obList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length.toLocaleString()+' row'+(rows.length>1?'s':'')+' · <b>'+cnt.toLocaleString()+'</b> counted</div>'+
-      '<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr><th style="width:34px"><input type="checkbox" id="obAll" title="Select all rows matching the filter" style="width:17px;height:17px"'+(rows.every(r=>SEL.has(String(r.id)))?' checked':'')+'></th><th style="min-width:150px">Customer name</th><th style="min-width:140px">Merchant name</th><th style="min-width:180px">Address</th><th>Creating in TWCMS</th><th>TWO Status</th><th>Reason for reissue</th><th>Staff name</th><th>Department</th><th>Counted</th><th>Actions</th></tr></thead><tbody>'+
+      '<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr><th style="width:34px"><input type="checkbox" id="obAll" title="Select all rows matching the filter" style="width:17px;height:17px"'+(rows.every(r=>SEL.has(String(r.id)))?' checked':'')+'></th><th style="min-width:200px">Customer</th><th>Creating in TWCMS</th><th>TWO Status</th><th>Reason for reissue</th><th>Staff name</th><th>Department</th><th>Counted</th><th>Actions</th></tr></thead><tbody>'+
       rows.map(r=>{ const st=onbState(r.two_status), dep=onbDept(r.department), nb=CNT.newer(r), counted=CNT.set.has(String(r.id));
         const on=SEL.has(String(r.id));
-        return '<tr style="'+(counted?'':'opacity:.62;')+(on?'background:color-mix(in srgb,#dc2626 9%,transparent)':'')+'"><td><input type="checkbox" data-obc="'+r.id+'" style="width:17px;height:17px"'+(on?' checked':'')+'></td><td><b>'+escHtml(r.customer_name)+'</b></td><td>'+escHtml(r.merchant_name||'')+'</td><td>'+escHtml(r.address||'')+'</td>'+
+        return '<tr style="'+(counted?'':'opacity:.62;')+(on?'background:color-mix(in srgb,#dc2626 9%,transparent)':'')+'"><td><input type="checkbox" data-obc="'+r.id+'" style="width:17px;height:17px"'+(on?' checked':'')+'></td><td><b>'+escHtml(r.customer_name)+'</b>'+((r.merchant_name||r.address)?'<div class="cell2">'+escHtml([r.merchant_name,r.address].filter(Boolean).join(' · '))+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+escHtml(fmtD(r.twcms_date)||'')+'</td><td><div style="white-space:nowrap">'+escHtml(r.two_status||'')+'</div>'+onbPill(st)+'</td>'+
         '<td>'+(onbIsNew(r)?'<span class="pill" style="background:color-mix(in srgb,#2a78d6 14%,transparent);color:#2a78d6">New card</span>':escHtml(r.reason_for_reissue))+'</td>'+
         '<td>'+escHtml(r.staff_name||'')+'</td><td><b>'+escHtml(dep||r.department||'')+'</b></td>'+
         '<td style="white-space:normal;min-width:120px">'+(counted?'<span style="color:var(--ok);font-weight:700">✓ Counted</span>':'<span style="color:var(--hint);font-size:12px">Not counted — newer card '+escHtml(nb?fmtD(nb.twcms_date):'')+'</span>')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-obe="'+r.id+'">Edit</button>'+
         ' <button class="btn-xs" style="background:var(--danger)" data-obd="'+r.id+'">Remove</button></td></tr>'; }).join('')+'</tbody></table></div>';
-    actionsToDrawer($('obList'),{titleCol:'Customer name'});
+    actionsToDrawer($('obList'),{titleCol:'Customer'});
     const find=id=>ROWS.find(x=>String(x.id)===String(id));
     $('obAll').onchange=function(){ if(this.checked) rows.forEach(r=>SEL.add(String(r.id))); else rows.forEach(r=>SEL.delete(String(r.id))); render(); };
     $('obList').querySelectorAll('[data-obc]').forEach(c=>c.onchange=function(){ const id=this.getAttribute('data-obc'); this.checked?SEL.add(id):SEL.delete(id);
@@ -1788,13 +1823,12 @@ function dashRender(){
     '<button class="btn-xs dx" style="white-space:nowrap;flex:none" data-dx="'+id+'">'+ic('download')+' Excel</button></div><div class="dash-body" id="'+id+'"></div></div>';
   const sec=(ic,t,h,tab)=>'<div class="dash-sec" data-tab="'+tab+'"><span class="si">'+ic+'</span><b>'+t+'</b></div>';
   $('dGrid').innerHTML=
-    sec(ic('clipboard'),'Onboarding','MSD & MADD · counted cards only · by Creating in TWCMS · Period + Department filters at the top','onb')+
-    box('o1','Onboarding overview','New card = blank Reason for reissue · a person (same name + address) counts one new card — the latest · C-Declared = not activated · 9-Closed = closed',true)+
-    box('o2','New onboarding: MSD vs MADD','New cards per month by department',true)+
-    box('o3','Card activation rate','Activated (incl. later closed) vs C-Declared')+
-    box('o4','Top 5 onboarding staff','Counted cards by staff · new + re-issue')+
-    box('o5','Not-activated cards by age','C-Declared cards · days since Creating in TWCMS · follow up the oldest first',true)+
-    box('o6','Onboarding staff performance','Cards and activation quality by staff · counted cards in the Period',true)+
+    box('o1','Onboarding overview','','wide plain')+
+    box('o2','New onboarding: MSD vs MADD','','s4')+
+    box('o3','Card activation rate','','s2')+
+    box('o5','Not-activated cards by age','','s4')+
+    box('o4','Top 5 onboarding staff','','s2')+
+    box('o6','Onboarding staff performance','',true)+
     box('d0','Delivery overview','','wide plain')+
     box('c0','Issued vs delivered','','s4')+
     box('c1','Delivery status','','s2')+
@@ -1805,11 +1839,10 @@ function dashRender(){
     box('c5','Top 10 branches','')+
     box('c3','Deliveries over time','','gone')+
     box('c6','New vs reissue cards','','gone')+
-    sec(ic('banknote'),'Collections & fee income','Late Payment and Interest Earn pages · by month in the Period','col')+
-    box('k1','Collections overview','Open cases and Loan Recovery = right now · other totals = the Period',true)+
-    box('l1','Late Payment vs Repayment','Cases from the Late Payment page · Late = by Months late · Repayment (Done repayment) = same month as the late payment; 3+ month cases = Repayment date',true)+
-    box('k3','Person in charge performance','Late payment cases with Months late in the Period',true)+
-    box('f1','Interest Fee & Late Payment Fee','Monthly fee income (USD) · entered on the Interest Earn page · months in the Period',true);
+    box('k1','Collections overview','','wide plain')+
+    box('l1','Late Payment vs Repayment','')+
+    box('f1','Interest Fee & Late Payment Fee','')+
+    box('k3','Person in charge performance','',true);
   dashTabShow();
   const EXP={d0:D0EXP};
   $('d0').innerHTML='<div class="dash-kpis big" style="margin:2px 0 0">'+KPI_DEL+'</div>';
@@ -1874,13 +1907,13 @@ function dashRender(){
     const ever=by.Activated+by.Closed, rate=n?ever/n:0;
     const OCOL={Activated:P.good,'Not activated':P.warn,Closed:P.none}, DCOL={MSD:P.s1,MADD:P.s3};
     $('o1').innerHTML=st.onb===null?'<div class="empty" style="padding:30px 0">The Onboarding table is not set up yet.</div>':
-      '<div class="dash-kpis" style="margin:2px 0 0">'+tile(n,'Total onboarding cards',(DEP||'MSD + MADD')+' · '+scopeP,'var(--accent)',ic('card')+'')+
-      tile(NW.length,'New onboarding',pct(NW.length,n)+' of cards · latest per person',P.s1,ic('sparkles'),n?NW.length/n:0)+
-      tile(n-NW.length,'Re-issue cards',pct(n-NW.length,n)+' of cards',P.s4,ic('repeat'),n?(n-NW.length)/n:0)+
-      tile(by.Activated,'Activated','active now',P.good,ic('check'),n?by.Activated/n:0)+
-      tile(by['Not activated'],'Not activated','C-Declared',P.warn,ic('hourglass'),n?by['Not activated']/n:0)+
-      tile(by.Closed,'Closed','9-Closed',P.none,ic('ban'),n?by.Closed/n:0)+
-      tile(Math.round(rate*100)+'%','Activation rate','activated + closed ÷ total',P.s3,ic('trend'),rate)+'</div>';
+      '<div class="dash-kpis big" style="margin:2px 0 0">'+tile(n,'Total cards',NW.length.toLocaleString()+' new · '+(n-NW.length).toLocaleString()+' re-issue','var(--accent)',ic('card'))+
+      tile(by.Activated,'Activated',pct(by.Activated,n)+' of cards · active now',P.good,ic('check'),n?by.Activated/n:0)+
+      tile(by['Not activated'],'Not activated','C-Declared · '+pct(by['Not activated'],n),P.warn,ic('hourglass'),n?by['Not activated']/n:0)+
+      tile(Math.round(rate*100)+'%','Activation rate',by.Closed.toLocaleString()+' closed',P.s3,ic('trend'),rate)+'</div>';
+    if(DASH.tab==='onb'&&$('dAlert')){ const old=R.filter(r=>onbState(r.two_status)==='Not activated'&&r.twcms_date&&(Date.now()-new Date(String(r.twcms_date).slice(0,10)))/864e5>30).length;
+      $('dAlert').innerHTML=old?'<div class="dalert">'+ic('alert')+'<span><b>'+old.toLocaleString()+' card'+(old===1?'':'s')+'</b> not activated for more than 30 days</span><a data-go="onboarding">View in Onboarding →</a></div>':'';
+      const lk=$('dAlert').querySelector('[data-go]'); if(lk) lk.onclick=()=>go('onboarding'); }
     EXP.o1={h:['Measure ('+scopeY+')','Cards','Share'],r:[['Total onboarding cards',n,'100%'],['New onboarding',NW.length,pct(NW.length,n)],['Re-issue cards',n-NW.length,pct(n-NW.length,n)],
       ['Activated',by.Activated,pct(by.Activated,n)],['Not activated (C-Declared)',by['Not activated'],pct(by['Not activated'],n)],['Closed (9-Closed)',by.Closed,pct(by.Closed,n)],['Activation rate (activated + closed)',ever,pct(ever,n)]]};
 
@@ -1988,7 +2021,7 @@ function dashRender(){
           BK.map((b,i)=>'<div style="flex:1 1 90px;border-radius:10px;padding:8px 10px;border:1px solid color-mix(in srgb,'+b[3]+' 35%,transparent);background:color-mix(in srgb,'+b[3]+' 9%,var(--bg))">'+
             '<div style="font-size:11.5px;font-weight:700;color:'+b[3]+'">'+b[0]+'</div><div style="font-size:22px;font-weight:800">'+cnt[i]+'</div></div>').join('')+'</div>'+
           '<div style="position:relative;height:200px"><canvas></canvas></div></div>'+
-        '<div style="min-width:0"><div class="hint" style="margin:0 0 6px;font-weight:600">Oldest not-activated cards — follow up first</div>'+
+        '<div style="min-width:0"><div class="hint" style="margin:0 0 6px;font-weight:600">Oldest not-activated cards</div>'+
           '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Customer</th><th>Staff</th><th>Dept</th><th style="text-align:right">Days</th></tr></thead><tbody>'+
           NA.slice(0,8).map(r=>{ const b=BK.find(x=>r._age>=x[1]&&r._age<=x[2]);
             return '<tr><td style="font-weight:600">'+escHtml(r.customer_name)+'<div class="hint" style="margin:0;font-size:11px">'+escHtml(r.merchant_name||'')+'</div></td><td>'+escHtml(r.staff_name||'—')+'</td><td>'+onbDept(r.department)+'</td>'+
@@ -2020,7 +2053,7 @@ function dashRender(){
             '<td style="text-align:right">'+x.n+'</td><td style="text-align:right">'+x.re+'</td><td style="text-align:right;font-weight:700">'+x.t+'</td><td style="text-align:right">'+x.on+'</td>'+
             '<td style="text-align:right;'+(x.na?'color:'+P.serious+';font-weight:700':'')+'">'+x.na+'</td><td style="text-align:right">'+x.cl+'</td>'+
             '<td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="width:'+p+'%;height:100%;background:'+c+';border-radius:4px"></div></div><span style="width:38px;text-align:right;font-weight:700;color:'+c+'">'+p+'%</span></div></td></tr>'; }).join('')+
-        '</tbody></table></div><div class="hint" style="margin:6px 0 0">Activation rate = activated + closed ÷ total · green 80%+ · amber 60–79% · red under 60%'+(rows.length>10?' · showing top 10 of '+rows.length+' — Excel has everyone':'')+'</div>';
+        '</tbody></table></div><div class="hint" style="margin:6px 0 0">'+(rows.length>10?'Showing top 10 of '+rows.length+' — Excel has everyone':'')+'</div>';
     } }
 
   // k) collections: totals, 2-month early warning, person in charge
@@ -2038,15 +2071,13 @@ function dashRender(){
       ['Late payment cases ('+scopeP+')',LATE.length,sum(LATE),'by Months late'],['Repaid ('+scopeP+')',REP.length,sum(REP),'Done repayment'],['Written off ('+scopeP+')',WO.length,sum(WO),'by month status became Write Off'],
       ['Repayment rate ('+scopeP+')',pct(REP.length,LATE.length),'',''],['Fee income ('+scopeP+')','',feeTot,'Interest Fee + Late Payment Fee']]};
     if(st.late===null) empty('k1','The Late Payment table is not set up yet.');
-    else $('k1').innerHTML='<div class="dash-kpis" style="margin:2px 0 0">'+
-      tile(OPEN.length,'Open cases','now · '+money0(sum(OPEN))+' outstanding',P.crit,ic('folder')+'')+
-      tile(REC.length,'In Loan Recovery','now · '+money0(sum(REC)),P.serious,ic('lock')+'')+
-      tile(WARN.length,'At 2 late months','now · blocked next month if unpaid',P.warn,ic('alert')+'')+
-      tile(LATE.length,'Late payment cases',scopeP+' · '+money0(sum(LATE)),P.s1,ic('calclock')+'')+
-      tile(REP.length,'Repaid',scopeP+' · '+money0(sum(REP)),P.good,ic('check'),LATE.length?Math.min(1,REP.length/LATE.length):0)+
-      tile(pct(REP.length,LATE.length),'Repayment rate','repaid ÷ late cases',P.s3,ic('trend'),LATE.length?Math.min(1,REP.length/LATE.length):0)+
-      tile(WO.length,'Written off',scopeP+' · '+money0(sum(WO)),P.none,ic('archive')+'')+
-      (st.fees===null?'':tile(money0(feeTot),'Fee income',scopeP+' · interest + late fee',P.s2,ic('coins')+''))+'</div>';
+    else $('k1').innerHTML='<div class="dash-kpis big" style="margin:2px 0 0">'+
+      tile(OPEN.length,'Open cases',money0(sum(OPEN))+' outstanding · '+REC.length+' in Loan Recovery',P.crit,ic('folder'))+
+      tile(LATE.length,'Late payment cases',money0(sum(LATE)),P.s1,ic('calclock'))+
+      tile(pct(REP.length,LATE.length),'Repayment rate',REP.length+' repaid · '+money0(sum(REP)),P.good,ic('check'),LATE.length?Math.min(1,REP.length/LATE.length):0)+
+      (st.fees===null?tile(WO.length,'Written off',money0(sum(WO)),P.none,ic('archive')):tile(money0(feeTot),'Fee income','interest + late fee',P.s2,ic('coins')))+'</div>';
+    if(DASH.tab==='col'&&$('dAlert')&&st.late!==null){ $('dAlert').innerHTML=WARN.length?'<div class="dalert">'+ic('alert')+'<span><b>'+WARN.length+' case'+(WARN.length===1?'':'s')+'</b> at 2 late months — blocked next month if unpaid</span><a data-go="late">View in Late Payment →</a></div>':'';
+      const lk=$('dAlert').querySelector('[data-go]'); if(lk) lk.onclick=()=>go('late'); }
 
     // k3) person in charge performance (cases late in the period)
     const PC={}; LATE.forEach(r=>{ const nm=normTxt(r.person_in_charge)||'(not assigned)', k=nm.toLowerCase(); const x=PC[k]=PC[k]||{nm,t:0,open:0,rec:0,done:0,wo:0,out:0,paid:0};
@@ -2064,7 +2095,7 @@ function dashRender(){
             '<td style="text-align:right">'+x.open+'</td><td style="text-align:right;'+(x.rec?'color:'+P.serious+';font-weight:700':'')+'">'+x.rec+'</td><td style="text-align:right">'+x.done+'</td><td style="text-align:right">'+x.wo+'</td>'+
             '<td style="text-align:right;font-weight:700">'+money0(x.out)+'</td><td style="text-align:right">'+money0(x.paid)+'</td>'+
             '<td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="width:'+p+'%;height:100%;background:'+c+';border-radius:4px"></div></div><span style="width:38px;text-align:right;font-weight:700;color:'+c+'">'+p+'%</span></div></td></tr>'; }).join('')+
-        '</tbody></table></div><div class="hint" style="margin:6px 0 0">Cases with Months late in '+scopeP+' · Resolve rate = Done repayment ÷ cases · Outstanding = 20% minimum (under 3 months) or full amount (3+ months) of open cases</div>';
+        '</tbody></table></div>';
     } }
 
   // l1) late payment vs repayment (monthly) + 3-month cases resolved vs outstanding
@@ -3167,8 +3198,8 @@ function renderUploader(host,onDone){
 function viewProfile(){
   const p=PROFILE||{}, ea=escHtml;
   const em=p.email||(ME&&ME.email)||'';
-  $('main').innerHTML='<h2>My profile</h2>'+
-    '<div class="card" style="padding:16px">'+
+  $('main').innerHTML='<h2>My profile</h2><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">'+
+    '<div class="card" style="padding:16px;flex:2 1 380px;margin:0">'+
       '<div class="pf-head"><img src="'+ea(p.avatar_url||AV_PH)+'" alt="">'+
         '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">'+ea(p.full_name||'—')+'</div>'+
         '<div class="hint">'+ea(ROLE_LABEL(p.role))+'</div></div>'+
@@ -3176,7 +3207,10 @@ function viewProfile(){
       kv('Full name',p.full_name)+kv('Staff ID',p.staff_id)+kv('Contact number',p.phone)+kv('Email',em)+
       '<div class="hint" style="margin-top:8px">'+ic('mail')+' Your email is required — the password reset code is sent to this address.</div>'+
       (em?'':'<div class="msg show bad" style="margin-top:10px">No email on file. Click Edit and add your email so you can reset your password.</div>')+
-    '</div>';
+    '</div><div class="card" style="padding:16px;flex:1 1 240px;margin:0"><div style="font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px">'+ic('lock')+' Password</div>'+
+    '<button type="button" class="tb-btn" id="pPw">Change password</button></div></div>';
+  $('pPw').onclick=()=>{ forcePasswordModal(); const o=$('fpBox'); if(!o) return; const t=o.querySelector('div[style*="font-size:17px"]'); if(t){ t.textContent='Change your password'; if(t.nextElementSibling) t.nextElementSibling.remove(); }
+    const out=o.querySelector('#fp_out'); if(out){ out.textContent='Cancel'; out.onclick=()=>o.remove(); } };
   $('pEdit').onclick=profileModal; tbMove($('pEdit'),false,'pencil','Edit'); $('pEdit').classList.add('pri');
 }
 
