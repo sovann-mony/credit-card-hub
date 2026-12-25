@@ -271,6 +271,10 @@
 .tgsw input:checked+span{background:var(--ok)}
 .tgsw input:checked+span:before{transform:translateX(22px)}
 .tgsw input:disabled+span{cursor:not-allowed;opacity:.6}
+  .ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;flex:none}
+  .kpi .ic{color:var(--k)} .dtab .ti{color:var(--t)} .dtab.on .ti{color:#fff} .dash-sec .si,.page-hero h2 .pic{color:#fff}
+  .dash-hero h2{display:flex;align-items:center;gap:10px} .dash-hero h2 .pic{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.16);display:inline-flex;align-items:center;justify-content:center;font-size:19px;color:#fff}
+  .themebtn .ico{width:18px;height:18px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -334,7 +338,7 @@
         <div class="tb-brand"><div class="logo-sm"></div><span>Credit Card Hub</span></div>
         <div class="tb-right">
           <button class="themebtn" id="refreshBtn" title="Refresh — load the latest data and app version" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
-          <button class="themebtn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme">🌙</button>
+          <button class="themebtn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme"></button>
           <div class="userchip">
             <img class="avatar" id="tbAvatar" alt="">
             <div class="ubx"><div class="uname" id="uname"></div><div class="urole" id="urole"></div></div>
@@ -348,6 +352,8 @@
 </div>
 
 <script>
+const ICP={"grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/><path d=\"M6 15h4\"/>", "clipboard": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "calclock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "user": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "note": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/>", "audit": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "trash": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "banknote": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "trend": "<path d=\"M22 7 13.5 15.5 8.5 10.5 2 17\"/><path d=\"M16 7h6v6\"/>", "pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "pause": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 15V9\"/><path d=\"M14 15V9\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/>", "phone": "<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>", "mobile": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "mail": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>", "keylock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>"};
+function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICP[n]||'')+'</svg>'; }
 /* ===========================================================================
  * CONFIG — paste your Supabase values, and replace the dropdown options.
  * ======================================================================== */
@@ -518,7 +524,7 @@ function showPublic(){
   tgCall('check').then(res=>{
     if(res&&res.code==='not_member'){
       $('publicMain').innerHTML='<div class="card" style="margin-top:28px;padding:26px 20px;text-align:center">'+
-        '<div style="font-size:44px;line-height:1">🔒</div>'+
+        '<div style="font-size:44px;line-height:1">'+ic('lock')+'</div>'+
         '<div style="font-weight:800;font-size:18px;margin:12px 0 6px">Access restricted</div>'+
         '<div class="hint" style="margin:0 0 4px;font-size:14px;line-height:1.55">Credit Card Hub is only for members of the merchant credit card delivery team group.</div>'+
         '<div class="hint" style="margin:0 0 16px;font-size:13px;line-height:1.55">សូមអភ័យទោស! កម្មវិធីនេះសម្រាប់តែសមាជិកក្រុមដឹកជញ្ជូនកាតប៉ុណ្ណោះ។</div>'+
@@ -580,8 +586,8 @@ function setupNav(){
   const backLink=back&&[...document.querySelectorAll('#nav a')].find(a=>a.getAttribute('data-view')===back&&!a.classList.contains('hide'));
   if(backLink) go(back); else if(first) go(first.getAttribute('data-view'));
 }
-const PAGE_HERO={submit:['📝','#0f9d63','Record a card delivery — one at a time or by file'],history:['🕑','#6a52d9','Submit a delivery record, and browse every record with filters and Excel export'],onboarding:['🧾','#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
-  cards:['💳','#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:['💰','#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:['⏰','#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:['👤','#d9822b','Your account details'],settings:['⚙️','#64748b','Users, branches, units and card statuses']};
+const PAGE_HERO={submit:[ic('note'),'#0f9d63','Record a card delivery — one at a time or by file'],history:[ic('history'),'#6a52d9','Submit a delivery record, and browse every record with filters and Excel export'],onboarding:[ic('clipboard'),'#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
+  cards:[ic('card'),'#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:[ic('coins'),'#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:[ic('calclock'),'#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:[ic('user'),'#d9822b','Your account details'],settings:[ic('gear'),'#64748b','Users, branches, units and card statuses']};
 function pageHero(view,hostId){ const cfg=PAGE_HERO[view], m=$(hostId||'main'); if(!cfg||!m) return; const h=m.querySelector(':scope > h2'); if(!h||h.closest('.page-hero')) return;
   const box=document.createElement('div'); box.className='page-hero'; box.style.setProperty('--h2',cfg[1]);
   box.innerHTML='<h2><span class="pic">'+cfg[0]+'</span>'+escHtml(h.textContent)+'</h2><div class="sub">'+(hostId==='publicMain'?'Fill in the delivery details below, then tap Submit':cfg[2])+'</div>'; h.replaceWith(box); }
@@ -638,7 +644,7 @@ function viewSubmit(hostId){
   const host=$(hostId||'main');
   if(!ME && !IN_TG){
     host.innerHTML='<div class="card" style="text-align:center;padding:30px 18px">'+
-      '<div style="font-size:42px;line-height:1">📲</div>'+
+      '<div style="font-size:42px;line-height:1">'+ic('mobile')+'</div>'+
       '<h2 style="margin:10px 0 6px">Open in Telegram</h2>'+
       '<p class="hint">For security, the submission form runs inside the Credit Card Hub Telegram bot. Please open it from Telegram to submit a delivery record.</p>'+
       '<p class="hint" style="margin-top:8px">Staff can sign in using “Sign in” at the top.</p></div>';
@@ -699,12 +705,12 @@ function submitSingle(host, onDone){
         if(res.error){$('hResults').innerHTML='<div class="hint" style="padding:6px 2px">'+escHtml(res.error)+'</div>';return;}
         data=res.data; ext=res.external||[];
       }
-      const extNote=ext.length?'<div class="hint" style="padding:6px 2px;color:#5b21b6">'+ext.map(e=>'🚫 '+escHtml(e.cardholder_name)+' — handled by another team (External). No submission needed.').join('<br>')+'</div>':'';
+      const extNote=ext.length?'<div class="hint" style="padding:6px 2px;color:#5b21b6">'+ext.map(e=>''+ic('ban')+' '+escHtml(e.cardholder_name)+' — handled by another team (External). No submission needed.').join('<br>')+'</div>':'';
       if(!data||!data.length){$('hResults').innerHTML=extNote||'<div class="hint" style="padding:6px 2px">No match in uploaded data.</div>';return;}
       $('hResults').innerHTML='<div class="card" style="padding:4px">'+data.map((r,i)=>
         '<div class="hopt" data-i="'+i+'" style="padding:9px;border-radius:7px;cursor:pointer">'+escHtml(r.cardholder_name)+' '+tag(r)+
         ' <span class="hint">· '+escHtml(fmtD(r.create_date))+'</span>'+
-        ((r.contact_masked||r.contact||r.region)?'<div class="hint" style="margin:2px 0 0">'+[(r.contact_masked||r.contact)?'📞 '+escHtml(r.contact_masked||maskPhone(r.contact)):'',r.region?'📍 '+escHtml(r.region):''].filter(Boolean).join(' · ')+'</div>':'')+'</div>').join('')+'</div>'+extNote;
+        ((r.contact_masked||r.contact||r.region)?'<div class="hint" style="margin:2px 0 0">'+[(r.contact_masked||r.contact)?''+ic('phone')+' '+escHtml(r.contact_masked||maskPhone(r.contact)):'',r.region?''+ic('pin')+' '+escHtml(r.region):''].filter(Boolean).join(' · ')+'</div>':'')+'</div>').join('')+'</div>'+extNote;
       $('hResults').querySelectorAll('.hopt').forEach(el=>el.onclick=()=>pick(data[+el.getAttribute('data-i')]));
     },300);
   });
@@ -787,7 +793,7 @@ function submitUploader(host, onDone){
   host.innerHTML=
     '<div class="card" style="padding:14px;margin-bottom:12px">'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="s_file" accept=".csv,.xlsx,.xls">'+
-      '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
+      '<button type="button" class="btn-sm" id="sTpl" style="background:#6b7280;padding:9px 14px">'+ic('download')+' Template</button></div>'+
       '<div id="sPrev"></div>'+
       '<button class="primary" id="sUpBtn" disabled>Validate &amp; submit</button>'+
       '<div class="msg" id="sUpMsg"></div><div id="sUpResult"></div>'+
@@ -1119,7 +1125,7 @@ async function viewLate(){
     '<div class="card" id="ltUp" style="padding:14px;margin-bottom:12px;display:none">'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="lpFile" accept=".xlsx,.xls,.csv" style="max-width:320px">'+
       '<button class="btn-sm" id="lpUpBtn" style="background:var(--accent);padding:9px 16px" disabled>Upload</button>'+
-      '<button class="btn-sm" id="lpTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button><span class="hint" id="lpUpInfo" style="margin:0"></span></div></div>'+
+      '<button class="btn-sm" id="lpTpl" style="background:#6b7280;padding:9px 14px">'+ic('download')+' Template</button><span class="hint" id="lpUpInfo" style="margin:0"></span></div></div>'+
     '<div id="lpChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"></div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
       col('Credit name','<input id="lpQ" placeholder="Search credit name…">',';flex:1;min-width:200px')+
@@ -1127,9 +1133,9 @@ async function viewLate(){
       col('Person in charge','<select id="lpFP" style="width:190px"><option value="">All</option></select>')+
       col('Status','<select id="lpFS" style="width:220px"><option value="">All</option><option value="__open">All open cases</option>'+LP_STATUS.map(x=>'<option>'+x+'</option>').join('')+'</select>')+
       '<button class="btn-sm" id="lpClear" style="background:#6b7280;padding:9px 14px">Clear</button>'+
-      '<button class="btn-sm" id="lpSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
+      '<button class="btn-sm" id="lpSearch" style="background:var(--ok);padding:9px 14px">'+ic('search')+' Search</button>'+
       '<button class="btn-sm" id="lpExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
-      (admin?'<button class="btn-sm" id="lpAllHist" style="background:#6a52d9;padding:9px 14px">📋 Audit Trail</button>':'')+'</div>'+
+      (admin?'<button class="btn-sm" id="lpAllHist" style="background:#6a52d9;padding:9px 14px">'+ic('audit')+' Audit Trail</button>':'')+'</div>'+
     '<div id="lpList"><div class="empty ldg">Loading…</div></div>';
 
   // tabs
@@ -1162,7 +1168,7 @@ async function viewLate(){
         '<td style="text-align:right;white-space:nowrap">'+(amt==null||amt===''?'<span style="color:var(--danger)">—</span>':'<b>'+money(amt)+'</b>')+'<div class="hint" style="margin:0;font-size:11px">'+(full?'Full amount':'Min. due 20%')+'</div></td>'+
         '<td>'+escHtml(r.late_months||'')+'</td><td>'+escHtml(r.onboarding_by||'')+'</td><td>'+escHtml(r.person_in_charge||'')+'</td><td>'+lpPill(r.status)+'</td><td style="white-space:nowrap">'+escHtml(r.status==='Done repayment'?(fmtD(r.repayment_date)||''):'')+'</td>'+
         '<td>'+escHtml(r.remark||'')+'</td><td style="white-space:nowrap">'+escHtml(fmtD(r.updated_at)||'')+'</td>'+
-        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-lpe="'+r.id+'">Update</button> <button class="btn-xs" style="background:#6a52d9" data-lph="'+r.id+'">📋 Audit Trail</button>'+
+        '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-lpe="'+r.id+'">Update</button> <button class="btn-xs" style="background:#6a52d9" data-lph="'+r.id+'">'+ic('audit')+' Audit Trail</button>'+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-lpd="'+r.id+'">Remove</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
     actionsToDrawer($('lpList'),{titleCol:'Credit name'});
     const find=id=>ROWS.find(x=>String(x.id)===String(id));
@@ -1358,7 +1364,7 @@ async function viewOnboarding(){
     '<div class="card" id="otUp" style="padding:14px;margin-bottom:12px;display:none">'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="obFile" accept=".xlsx,.xls,.csv" style="max-width:320px">'+
       '<button class="btn-sm" id="obUpBtn" style="background:var(--accent);padding:9px 16px" disabled>Upload</button>'+
-      '<button class="btn-sm" id="obTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button><span class="hint" id="obUpInfo" style="margin:0"></span></div></div>'+
+      '<button class="btn-sm" id="obTpl" style="background:#6b7280;padding:9px 14px">'+ic('download')+' Template</button><span class="hint" id="obUpInfo" style="margin:0"></span></div></div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
       col('Search','<input id="obQ" placeholder="Customer, merchant or address…">',';flex:1;min-width:200px')+
       col('Department','<select id="obFD" style="width:120px"><option value="">All</option>'+ONB_DEPTS.map(d=>'<option>'+d+'</option>').join('')+'</select>')+
@@ -1368,7 +1374,7 @@ async function viewOnboarding(){
       col('Counted','<select id="obFC" style="width:150px"><option value="">All rows</option><option value="y">Counted only</option><option value="n">Not counted</option></select>')+
       col('Staff','<select id="obFP" style="width:160px"><option value="">All</option></select>')+
       '<button class="btn-sm" id="obClear" style="background:#6b7280;padding:9px 14px">Clear</button>'+
-      '<button class="btn-sm" id="obSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
+      '<button class="btn-sm" id="obSearch" style="background:var(--ok);padding:9px 14px">'+ic('search')+' Search</button>'+
       '<button class="btn-sm" id="obExport" style="background:var(--accent);padding:9px 14px">Export Excel</button></div>'+
     '<div id="obSel" style="display:none;position:sticky;top:0;z-index:5;margin-bottom:8px;padding:9px 12px;border-radius:10px;background:linear-gradient(120deg,#7f1d1d,#b91c1c);color:#fff;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 12px rgba(185,28,28,.25)"></div>'+
     '<div id="obList"><div class="empty ldg">Loading…</div></div>';
@@ -1396,7 +1402,7 @@ async function viewOnboarding(){
     $('obSel').innerHTML='<b style="font-size:15px">'+n.toLocaleString()+'</b> row'+(n>1?'s':'')+' selected'+
       (!allSel&&rows.length>n?' <button class="btn-xs" id="obSelAll" style="background:rgba(255,255,255,.18)">Select all '+rows.length.toLocaleString()+' matching the filter</button>':'')+
       '<button class="btn-xs" id="obSelNone" style="background:rgba(255,255,255,.18)">Clear selection</button>'+
-      '<button class="btn-sm" id="obDelSel" style="margin-left:auto;background:#fff;color:#b91c1c;font-weight:700;padding:7px 14px">🗑 Delete selected</button>';
+      '<button class="btn-sm" id="obDelSel" style="margin-left:auto;background:#fff;color:#b91c1c;font-weight:700;padding:7px 14px">'+ic('trash')+' Delete selected</button>';
     const a=$('obSelAll'); if(a) a.onclick=()=>{ cur().forEach(r=>SEL.add(String(r.id))); render(); };
     $('obSelNone').onclick=()=>{ SEL.clear(); render(); };
     $('obDelSel').onclick=()=>{ const ids=[...SEL], k=ids.length;
@@ -1563,14 +1569,14 @@ const lc=v=>String(v==null?'':v).trim().toLowerCase();
 const pct=(a,b)=>b?Math.round(a*100/b)+'%':'—';
 
 async function viewDashboard(){
-  $('main').innerHTML='<div class="dash-hero"><h2>📊 Dashboard</h2><div class="sub">Card delivery performance at a glance</div>'+
+  $('main').innerHTML='<div class="dash-hero"><h2><span class="pic">'+ic('grid')+'</span>Dashboard</h2><div class="sub">Card delivery performance at a glance</div>'+
     '<div class="card dash-filters">'+
       '<div><label class="hint" style="margin:0 0 2px">Period</label><select id="dRange" style="width:170px">'+
         '<option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option><option value="lastmonth">Last month</option><option value="12m">Last 12 months</option><option value="year" selected>This year</option>'+
         [1,2,3].map(k=>'<option value="y'+(new Date().getFullYear()-k)+'">'+(new Date().getFullYear()-k)+'</option>').join('')+'<option value="all">All time</option><option value="custom">Custom…</option></select></div>'+
       '<div id="dCustom" style="display:none;gap:10px"><div><label class="hint" style="margin:0 0 2px">From</label><input type="date" id="dFrom" style="width:150px"></div><div><label class="hint" style="margin:0 0 2px">To</label><input type="date" id="dTo" style="width:150px"></div></div>'+
       '<div id="dDeptWrap"><label class="hint" style="margin:0 0 2px">Department</label><select id="dDept" style="width:160px"><option value="">All (MSD + MADD)</option><option>MSD</option><option>MADD</option></select></div>'+
-      '<button class="btn-sm" id="dGo" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
+      '<button class="btn-sm" id="dGo" style="background:var(--ok);padding:9px 14px">'+ic('search')+' Search</button>'+
       '<div class="hint" id="dScope" style="margin:0 0 0 auto;align-self:center;color:rgba(255,255,255,.9)"></div>'+
     '</div></div>'+
     '<div class="dtabs" id="dTabs"></div>'+
@@ -1578,7 +1584,7 @@ async function viewDashboard(){
     '<div class="dgrid" id="dGrid"></div>';
   if(!DASH.tab){ try{ DASH.tab=localStorage.getItem('dashTab')||''; }catch(e){} }
   if(!['onb','del','col'].includes(DASH.tab)) DASH.tab='onb';
-  const TABS=[['onb','🧾','Onboarding','MSD & MADD cards','#0b8a6f'],['del','🚚','Card Delivery','issued, delivered, on hold','#2a78d6'],['col','💵','Collections & Fees','late payment, interest fee','#d03b3b']];
+  const TABS=[['onb',ic('clipboard'),'Onboarding','MSD & MADD cards','#0b8a6f'],['del',ic('truck'),'Card Delivery','issued, delivered, on hold','#2a78d6'],['col',ic('banknote'),'Collections & Fees','late payment, interest fee','#d03b3b']];
   $('dTabs').innerHTML=TABS.map(t=>'<button class="dtab" data-dt="'+t[0]+'" style="--t:'+t[4]+'"><span class="ti">'+t[1]+'</span><span style="text-align:left">'+t[2]+'<small>'+t[3]+'</small></span></button>').join('');
   $('dTabs').querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{ DASH.tab=b.getAttribute('data-dt'); try{ localStorage.setItem('dashTab',DASH.tab); }catch(e){} dashTabShow(); dashRender(); });
   dashTabShow();
@@ -1670,35 +1676,35 @@ function dashRender(){
   const nNew=cards.filter(isNew).length;
   const D0EXP={h:['Measure ('+label+')','Value','Share / note'],r:[['Total cards issued',cards.length,''],['New cards',nNew,pct(nNew,cards.length)],['Reissues',cards.length-nNew,pct(cards.length-nNew,cards.length)],
     ['Delivered',delivered,pct(delivered,cards.length)],['Pending (not delivered yet)',pending,pct(pending,cards.length)],['On Hold (by submit date)',hold,''],['Submissions (delivery records)',subs.length,'']]};
-  const KPI_DEL=tile(cards.length,'Total cards','issued in period','var(--accent)','💳')+tile(cards.filter(isNew).length,'New cards',pct(cards.filter(isNew).length,cards.length)+' of cards',P.s1,'🆕')+
-    tile(cards.filter(r=>!isNew(r)).length,'Reissues',pct(cards.filter(r=>!isNew(r)).length,cards.length)+' of cards',P.s4,'🔁')+
-    tile(delivered,'Delivered',pct(delivered,cards.length)+' of cards',P.good,'✅',share(delivered))+tile(pending,'Pending','not delivered yet',P.serious,'⏳',share(pending))+
-    tile(hold,'On Hold','by submit date',P.warn,'⏸')+tile(subs.length,'Submissions','delivery records in period',P.s3,'📦');
+  const KPI_DEL=tile(cards.length,'Total cards','issued in period','var(--accent)',ic('card')+'')+tile(cards.filter(isNew).length,'New cards',pct(cards.filter(isNew).length,cards.length)+' of cards',P.s1,ic('sparkles')+'')+
+    tile(cards.filter(r=>!isNew(r)).length,'Reissues',pct(cards.filter(r=>!isNew(r)).length,cards.length)+' of cards',P.s4,ic('repeat')+'')+
+    tile(delivered,'Delivered',pct(delivered,cards.length)+' of cards',P.good,ic('check'),share(delivered))+tile(pending,'Pending','not delivered yet',P.serious,ic('hourglass'),share(pending))+
+    tile(hold,'On Hold','by submit date',P.warn,ic('pause')+'')+tile(subs.length,'Submissions','delivery records in period',P.s3,ic('package')+'');
 
   // ---------- layout ----------
   const DC={d0:'var(--accent)',o5:P.warn,o6:P.s4,k1:P.crit,k3:P.s1,o1:P.s3,o2:P.s1,o3:P.good,o4:P.s4,c0:P.s2,f1:P.s1,l1:P.crit,c1:P.good,c2:P.serious,c3:P.s1,c4:P.warn,c5:P.s4,c6:P.s3,c7:'var(--accent)',c8:P.serious};
   const tabOf=id=>id[0]==='o'?'onb':(id==='l1'||id==='f1'||id[0]==='k')?'col':'del';
   const box=(id,title,sub,wide)=>'<div class="card dash-card'+(wide?' wide':'')+'" data-tab="'+tabOf(id)+'" style="--dc:'+DC[id]+'"><div class="dash-head"><div><div class="dash-title">'+title+'</div><div class="hint" style="margin:0">'+sub+'</div></div>'+
-    '<button class="btn-xs dx" style="white-space:nowrap;flex:none" data-dx="'+id+'">⬇ Excel</button></div><div class="dash-body" id="'+id+'"></div></div>';
+    '<button class="btn-xs dx" style="white-space:nowrap;flex:none" data-dx="'+id+'">'+ic('download')+' Excel</button></div><div class="dash-body" id="'+id+'"></div></div>';
   const sec=(ic,t,h,tab)=>'<div class="dash-sec" data-tab="'+tab+'"><span class="si">'+ic+'</span><b>'+t+'</b>'+(h?'<span class="h">'+h+'</span>':'')+'</div>';
   $('dGrid').innerHTML=
-    sec('🧾','Onboarding','MSD & MADD · counted cards only · by Creating in TWCMS · Period + Department filters at the top','onb')+
+    sec(ic('clipboard'),'Onboarding','MSD & MADD · counted cards only · by Creating in TWCMS · Period + Department filters at the top','onb')+
     box('o1','Onboarding overview','New card = blank Reason for reissue · a person (same name + address) counts one new card — the latest · C-Declared = not activated · 9-Closed = closed',true)+
     box('o2','New onboarding: MSD vs MADD','New cards per month by department',true)+
     box('o3','Card activation rate','Activated (incl. later closed) vs C-Declared')+
     box('o4','Top 5 onboarding staff','Counted cards by staff · new + re-issue')+
     box('o5','Not-activated cards by age','C-Declared cards · days since Creating in TWCMS · follow up the oldest first',true)+
     box('o6','Onboarding staff performance','Cards and activation quality by staff · counted cards in the Period',true)+
-    sec('🚚','Card Delivery','cards issued in the Period and their latest delivery status','del')+
+    sec(ic('truck'),'Card Delivery','cards issued in the Period and their latest delivery status','del')+
     box('d0','Delivery overview','Total / New / Reissues = cards by create date · Delivered, Pending = latest status of those cards · On Hold = by submit date · Submissions = delivery records',true)+
-    sec('📈','Monthly trends','cards issued vs delivered · by month in the Period','del')+
+    sec(ic('trend'),'Monthly trends','cards issued vs delivered · by month in the Period','del')+
     box('c0','Cards issued vs Delivered','Issued = cards by create date month · Delivered = records with status Delivered, by delivery month',true)+
-    sec('💵','Collections & fee income','Late Payment and Interest Earn pages · by month in the Period','col')+
+    sec(ic('banknote'),'Collections & fee income','Late Payment and Interest Earn pages · by month in the Period','col')+
     box('k1','Collections overview','Open cases and Loan Recovery = right now · other totals = the Period',true)+
     box('l1','Late Payment vs Repayment','Cases from the Late Payment page · Late = by Months late · Repayment (Done repayment) = same month as the late payment; 3+ month cases = Repayment date',true)+
     box('k3','Person in charge performance','Late payment cases with Months late in the Period',true)+
     box('f1','Interest Fee & Late Payment Fee','Monthly fee income (USD) · entered on the Interest Earn page · months in the Period',true)+
-    sec('🚚','Delivery operations','cards issued and delivery records in the Period','del')+
+    sec(ic('truck'),'Delivery operations','cards issued and delivery records in the Period','del')+
     box('c1','Delivery status','Cards issued in the period, by latest delivery status')+
     box('c2','Pending cards by age','Days since the card was issued (not yet delivered)')+
     box('c3','Deliveries over time','Records with status Delivered, by delivery date',true)+
@@ -1706,7 +1712,7 @@ function dashRender(){
     box('c5','Top 10 branches','Delivery records by branch (code - name from Settings) · delivered rate in tooltip')+
     box('c6','New vs reissue cards','Cards issued per period',true)+
     box('c7','Top delivery staff','Delivery records in the period',true)+
-    sec('📍','Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
+    sec(ic('pin'),'Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
     box('c8','Pending cards by region','Latest status of each card that is not Delivered · Not yet submitted, On Hold, Not Delivered · sorted by most pending',true);
   dashTabShow();
   const EXP={d0:D0EXP};
@@ -1772,13 +1778,13 @@ function dashRender(){
     const ever=by.Activated+by.Closed, rate=n?ever/n:0;
     const OCOL={Activated:P.good,'Not activated':P.warn,Closed:P.none}, DCOL={MSD:P.s1,MADD:P.s3};
     $('o1').innerHTML=st.onb===null?'<div class="empty" style="padding:30px 0">The Onboarding table is not set up yet.</div>':
-      '<div class="dash-kpis" style="margin:2px 0 0">'+tile(n,'Total onboarding cards',(DEP||'MSD + MADD')+' · '+scopeP,'var(--accent)','💳')+
-      tile(NW.length,'New onboarding',pct(NW.length,n)+' of cards · latest per person',P.s1,'🆕',n?NW.length/n:0)+
-      tile(n-NW.length,'Re-issue cards',pct(n-NW.length,n)+' of cards',P.s4,'🔁',n?(n-NW.length)/n:0)+
-      tile(by.Activated,'Activated','active now',P.good,'✅',n?by.Activated/n:0)+
-      tile(by['Not activated'],'Not activated','C-Declared',P.warn,'⏳',n?by['Not activated']/n:0)+
-      tile(by.Closed,'Closed','9-Closed',P.none,'🚫',n?by.Closed/n:0)+
-      tile(Math.round(rate*100)+'%','Activation rate','activated + closed ÷ total',P.s3,'📈',rate)+'</div>';
+      '<div class="dash-kpis" style="margin:2px 0 0">'+tile(n,'Total onboarding cards',(DEP||'MSD + MADD')+' · '+scopeP,'var(--accent)',ic('card')+'')+
+      tile(NW.length,'New onboarding',pct(NW.length,n)+' of cards · latest per person',P.s1,ic('sparkles'),n?NW.length/n:0)+
+      tile(n-NW.length,'Re-issue cards',pct(n-NW.length,n)+' of cards',P.s4,ic('repeat'),n?(n-NW.length)/n:0)+
+      tile(by.Activated,'Activated','active now',P.good,ic('check'),n?by.Activated/n:0)+
+      tile(by['Not activated'],'Not activated','C-Declared',P.warn,ic('hourglass'),n?by['Not activated']/n:0)+
+      tile(by.Closed,'Closed','9-Closed',P.none,ic('ban'),n?by.Closed/n:0)+
+      tile(Math.round(rate*100)+'%','Activation rate','activated + closed ÷ total',P.s3,ic('trend'),rate)+'</div>';
     EXP.o1={h:['Measure ('+scopeY+')','Cards','Share'],r:[['Total onboarding cards',n,'100%'],['New onboarding',NW.length,pct(NW.length,n)],['Re-issue cards',n-NW.length,pct(n-NW.length,n)],
       ['Activated',by.Activated,pct(by.Activated,n)],['Not activated (C-Declared)',by['Not activated'],pct(by['Not activated'],n)],['Closed (9-Closed)',by.Closed,pct(by.Closed,n)],['Activation rate (activated + closed)',ever,pct(ever,n)]]};
 
@@ -1937,14 +1943,14 @@ function dashRender(){
       ['Repayment rate ('+scopeP+')',pct(REP.length,LATE.length),'',''],['Fee income ('+scopeP+')','',feeTot,'Interest Fee + Late Payment Fee']]};
     if(st.late===null) empty('k1','The Late Payment table is not set up yet.');
     else $('k1').innerHTML='<div class="dash-kpis" style="margin:2px 0 0">'+
-      tile(OPEN.length,'Open cases','now · '+money0(sum(OPEN))+' outstanding',P.crit,'📂')+
-      tile(REC.length,'In Loan Recovery','now · '+money0(sum(REC)),P.serious,'🔒')+
-      tile(WARN.length,'At 2 late months','now · blocked next month if unpaid',P.warn,'⚠️')+
-      tile(LATE.length,'Late payment cases',scopeP+' · '+money0(sum(LATE)),P.s1,'⏰')+
-      tile(REP.length,'Repaid',scopeP+' · '+money0(sum(REP)),P.good,'✅',LATE.length?Math.min(1,REP.length/LATE.length):0)+
-      tile(pct(REP.length,LATE.length),'Repayment rate','repaid ÷ late cases',P.s3,'📈',LATE.length?Math.min(1,REP.length/LATE.length):0)+
-      tile(WO.length,'Written off',scopeP+' · '+money0(sum(WO)),P.none,'🗂️')+
-      (st.fees===null?'':tile(money0(feeTot),'Fee income',scopeP+' · interest + late fee',P.s2,'💰'))+'</div>';
+      tile(OPEN.length,'Open cases','now · '+money0(sum(OPEN))+' outstanding',P.crit,ic('folder')+'')+
+      tile(REC.length,'In Loan Recovery','now · '+money0(sum(REC)),P.serious,ic('lock')+'')+
+      tile(WARN.length,'At 2 late months','now · blocked next month if unpaid',P.warn,ic('alert')+'')+
+      tile(LATE.length,'Late payment cases',scopeP+' · '+money0(sum(LATE)),P.s1,ic('calclock')+'')+
+      tile(REP.length,'Repaid',scopeP+' · '+money0(sum(REP)),P.good,ic('check'),LATE.length?Math.min(1,REP.length/LATE.length):0)+
+      tile(pct(REP.length,LATE.length),'Repayment rate','repaid ÷ late cases',P.s3,ic('trend'),LATE.length?Math.min(1,REP.length/LATE.length):0)+
+      tile(WO.length,'Written off',scopeP+' · '+money0(sum(WO)),P.none,ic('archive')+'')+
+      (st.fees===null?'':tile(money0(feeTot),'Fee income',scopeP+' · interest + late fee',P.s2,ic('coins')+''))+'</div>';
 
     // k3) person in charge performance (cases late in the period)
     const PC={}; LATE.forEach(r=>{ const nm=normTxt(r.person_in_charge)||'(not assigned)', k=nm.toLowerCase(); const x=PC[k]=PC[k]||{nm,t:0,open:0,rec:0,done:0,wo:0,out:0,paid:0};
@@ -2000,10 +2006,10 @@ function dashRender(){
           '<div style="flex:1 1 300px;min-width:0"><div class="hint" style="margin:0 0 4px;font-weight:600">Late Payment (3 months): Resolved vs Outstanding</div>'+
             (three.length?'<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><div style="position:relative;height:230px;flex:1 1 200px;min-width:180px"><canvas id="l1d"></canvas></div>'+
               '<div style="flex:1 1 190px;display:flex;flex-direction:column;gap:10px">'+
-                gKeys.map(k=>{ const c=gCol[k], n=grp[k].length, sh=three.length?n/three.length:0, ic={Resolved:'✅',Outstanding:'⚠️','Write Off':'🗂️'}[k];
+                gKeys.map(k=>{ const c=gCol[k], n=grp[k].length, sh=three.length?n/three.length:0, ico={Resolved:''+ic('check'),Outstanding:''+ic('alert'),'Write Off':''+ic('archive')+''}[k];
                   return '<div style="position:relative;overflow:hidden;border-radius:12px;padding:11px 12px 10px 14px;background:linear-gradient(135deg,color-mix(in srgb,'+c+' 13%,var(--bg)),var(--bg) 70%);border:1px solid color-mix(in srgb,'+c+' 30%,transparent);box-shadow:0 2px 8px color-mix(in srgb,'+c+' 14%,transparent)">'+
                     '<span style="position:absolute;left:0;top:0;bottom:0;width:4px;background:'+c+'"></span>'+
-                    '<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,'+c+' 18%,transparent);font-size:14px">'+ic+'</span>'+
+                    '<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,'+c+' 18%,transparent);color:'+c+';font-size:14px">'+ico+'</span>'+
                       '<span style="font-weight:700;font-size:13px;color:'+c+'">'+k+'</span><span style="margin-left:auto;font-size:11.5px;font-weight:700;color:'+c+'">'+(sh*100).toFixed(1)+'%</span></div>'+
                     '<div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span style="font-size:22px;font-weight:800;line-height:1">'+n+'</span><span style="font-size:12px;color:var(--hint)">case'+(n===1?'':'s')+'</span>'+
                       '<span style="margin-left:auto;font-size:15px;font-weight:700">'+money(amt(grp[k]))+'</span></div>'+
@@ -2287,7 +2293,7 @@ async function settingsStaff(){
     '<div class="card" style="padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
       '<input id="stQ" placeholder="Search Staff ID, name or branch…" style="flex:1;min-width:200px">'+
       '<select id="stUnitF" style="width:auto"><option value="">All units</option>'+units.map(u=>'<option>'+ea(u)+'</option>').join('')+'</select>'+
-      btn('stUp','⬆ Upload file','var(--ok)')+btn('stTpl','⬇ Template','#6b7280')+btn('stExp','Export Excel','var(--accent)')+
+      btn('stUp',ic('upload')+' Upload file','var(--ok)')+btn('stTpl',ic('download')+' Template','#6b7280')+btn('stExp','Export Excel','var(--accent)')+
       '<input type="file" id="stFile" accept=".xlsx,.xls,.csv" style="display:none"></div>'+
     '<div class="hint" style="margin:0 0 8px">Upload a staff list with <b>ID</b>, <b>Name</b>, <b>Position</b> and <b>Branch Code</b> (your HR file works as it is). A Staff ID that already exists is <b>updated</b>; new ones are added. '+
       'On the Submit form, typing a Staff ID fills in Branch Code, Delivery Name and Unit. Tick the boxes to remove many at once.</div>'+
@@ -2395,7 +2401,7 @@ async function settingsAlerts(){
   const admin=IS_ADMIN();
   body.innerHTML='<div class="card" style="padding:18px;max-width:640px">'+
     '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
-      '<div><div style="font-weight:800;font-size:16px">📣 Telegram group alert</div>'+
+      '<div><div style="font-weight:800;font-size:16px">'+ic('megaphone')+' Telegram group alert</div>'+
       '<div class="hint" style="margin:4px 0 0">Posts a message to the delivery team’s Telegram group each time a delivery record is submitted (Single entry or the mini app). File uploads are never posted.</div></div>'+
       '<label class="tgsw" title="'+(admin?'Turn on / off':'Only admins can change this')+'"><input type="checkbox" id="tgSw"'+(on?' checked':'')+(admin?'':' disabled')+'><span></span></label>'+
     '</div>'+
@@ -2432,7 +2438,7 @@ async function settingsRef(key){
     '<div style="display:flex;gap:8px;margin-bottom:10px"><input id="newRef" placeholder="Add '+c.label+(isBr?' — e.g. 136 - New Branch':'')+'…" style="flex:1"><button class="btn-sm" style="background:var(--accent);padding:10px 14px" id="addRef">Add</button></div>'+
     '<div class="card" style="padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
       '<input id="refQ" placeholder="Search '+c.label+'…" style="flex:1;min-width:200px">'+
-      btn('refUp','⬆ Upload file','var(--ok)')+btn('refTpl','⬇ Template','#6b7280')+btn('refExp','Export Excel','var(--accent)')+
+      btn('refUp',ic('upload')+' Upload file','var(--ok)')+btn('refTpl',ic('download')+' Template','#6b7280')+btn('refExp','Export Excel','var(--accent)')+
       '<input type="file" id="refFile" accept=".xlsx,.xls,.csv" style="display:none"></div>'+
     '<div class="hint" style="margin:0 0 8px">'+(isBr?'Upload a list with <b>Branch Code</b> + <b>Branch Name</b> (or one column like “100 - Head Office”). A code that already exists is <b>updated</b> with the new name; new codes are added. ':'Upload a list with one column. Existing values are skipped; new ones are added. ')+
       'Tick the boxes to remove many at once.</div>'+
@@ -2646,11 +2652,11 @@ function settingsHolder(){
     '<div style="display:flex;flex-direction:column">'+lab('Acceptance form')+'<select id="cAcc" style="width:160px"><option value="">All</option><option value="no">Not yet received</option><option value="yes">Received</option></select></div>'+
     '<div style="display:flex;flex-direction:column">'+lab('Assignee')+'<select id="cAsg" style="width:200px"><option value="">All</option><option value="team">Our team</option><option value="ext">External</option><option value="none">Not assigned</option></select></div>'+
     '<button class="btn-sm" id="cClear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
-    '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
+    '<button class="btn-sm" id="cSearch" style="background:var(--ok);padding:9px 14px">'+ic('search')+' Search</button>'+
     '<button class="btn-sm" id="cExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
-    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Blank template — Customer Name, Contact, Assignee, Assigned Date, Remark">⬇ Assignment template</button>'+
-    '<button class="btn-sm" id="cAsgUp" style="background:#7c3aed;padding:9px 14px">⬆ Upload assignments</button><input type="file" id="cAsgFile" accept=".xlsx,.xls,.csv" style="display:none">'+
-    (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">📋 Audit Trail</button>':'')+'</div>';
+    '<button class="btn-sm" id="cAsgTpl" style="background:#0e7490;padding:9px 14px" title="Blank template — Customer Name, Contact, Assignee, Assigned Date, Remark">'+ic('download')+' Assignment template</button>'+
+    '<button class="btn-sm" id="cAsgUp" style="background:#7c3aed;padding:9px 14px">'+ic('upload')+' Upload assignments</button><input type="file" id="cAsgFile" accept=".xlsx,.xls,.csv" style="display:none">'+
+    (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">'+ic('audit')+' Audit Trail</button>':'')+'</div>';
   function matchRows(){
     const term=$('chSearch').value.trim().toLowerCase();
     const pr=periodRange($('cRange').value,$('cFrom').value,$('cTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', st=$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=$('cAcc').value,ag=$('cAsg').value;
@@ -2701,8 +2707,8 @@ function settingsHolder(){
       row('Status',l.delivery_card_status?v(l.delivery_card_status):'<span class="hint" style="margin:0">Not yet submitted</span>')+
       (l.remark&&String(l.remark).trim()?row('Delivery remark',v(l.remark)):'')+
       row('Acceptance form',r.acceptance_received?'<span class="pill ok">✓ Received</span><div class="hint" style="margin:4px 0 0">'+escHtml(fmtStamp(r.acceptance_received_at))+(r.acceptance_received_by?' · '+escHtml(r.acceptance_received_by):'')+'</div>':'<span class="pill warn">Not received</span>'),
-      [{label:'✎ Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}]
-        .concat(admin?[{label:'📋 Audit Trail',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:'🗑 Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
+      [{label:''+ic('pencil')+' Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}]
+        .concat(admin?[{label:''+ic('audit')+' Audit Trail',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:''+ic('trash')+' Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
   }
   async function setAcceptance(r,cb){
     const on=cb.checked;
@@ -2878,7 +2884,7 @@ function settingsHolder(){
       (bad.length?'<div style="font-weight:600;margin-top:12px;color:#dc2626">Problems — these rows will be skipped</div>'+
         tbl(['Row','Customer name','Problem'],bad.map(b=>'<tr><td>'+b[0]+'</td><td><b>'+escHtml(b[1]||'—')+'</b></td><td style="white-space:normal;color:#dc2626">'+escHtml(b[2])+'</td></tr>')):'')+
       '<div style="display:flex;gap:8px;margin-top:14px">'+
-        (bad.length?'<button class="btn-sm" id="ap_dl" style="background:#6b7280;padding:10px">⬇ Download problems</button>':'')+
+        (bad.length?'<button class="btn-sm" id="ap_dl" style="background:#6b7280;padding:10px">'+ic('download')+' Download problems</button>':'')+
         '<button class="btn-sm" id="ap_cancel" style="background:#9ca3af;padding:10px;margin-left:auto">Cancel</button>'+
         '<button class="btn-sm" id="ap_ok" style="background:var(--ok);padding:10px">Confirm &amp; assign</button></div></div>';
     document.body.appendChild(box);
@@ -2915,7 +2921,7 @@ function settingsHolder(){
 function renderUploader(host,onDone){
   host.innerHTML=
     '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px"><input type="file" id="f_file" accept=".csv,.xlsx,.xls">'+
-    '<button type="button" class="btn-sm" id="fTpl" style="background:#6b7280;padding:9px 14px">⬇ Template</button></div>'+
+    '<button type="button" class="btn-sm" id="fTpl" style="background:#6b7280;padding:9px 14px">'+ic('download')+' Template</button></div>'+
     '<div id="upPrev"></div>'+
     '<button class="primary" id="upBtn" disabled>Upload &amp; merge</button>'+
     '<div class="msg" id="upMsg"></div><div id="upResult"></div>';
@@ -3020,9 +3026,9 @@ function viewProfile(){
       '<div class="pf-head"><img src="'+ea(p.avatar_url||AV_PH)+'" alt="">'+
         '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">'+ea(p.full_name||'—')+'</div>'+
         '<div class="hint">'+ea(ROLE_LABEL(p.role))+'</div></div>'+
-        '<button class="btn-sm" id="pEdit" style="background:var(--accent);padding:9px 18px">✏️ Edit</button></div>'+
+        '<button class="btn-sm" id="pEdit" style="background:var(--accent);padding:9px 18px">'+ic('pencil')+' Edit</button></div>'+
       kv('Full name',p.full_name)+kv('Staff ID',p.staff_id)+kv('Contact number',p.phone)+kv('Email',em)+
-      '<div class="hint" style="margin-top:8px">📧 Your email is required — the password reset code is sent to this address.</div>'+
+      '<div class="hint" style="margin-top:8px">'+ic('mail')+' Your email is required — the password reset code is sent to this address.</div>'+
       (em?'':'<div class="msg show bad" style="margin-top:10px">No email on file. Click Edit and add your email so you can reset your password.</div>')+
     '</div>';
   $('pEdit').onclick=profileModal;
@@ -3042,7 +3048,7 @@ function forcePasswordModal(){
   const o=document.createElement('div'); o.id='fpBox';
   o.style.cssText='position:fixed;inset:0;background:rgba(0,30,50,.75);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px';
   o.innerHTML='<div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:400px;width:100%;padding:20px">'+
-    '<div style="text-align:center;font-size:34px;line-height:1">🔐</div>'+
+    '<div style="text-align:center;font-size:34px;line-height:1">'+ic('keylock')+'</div>'+
     '<div style="font-weight:700;font-size:17px;text-align:center;margin:6px 0 2px">Create your new password</div>'+
     '<div style="color:#6b7280;font-size:13px;text-align:center;margin-bottom:6px">Welcome'+(PROFILE&&PROFILE.full_name?', '+escHtml(PROFILE.full_name):'')+'! You signed in with a temporary password. Please set your own password to continue.</div>'+
     L('New password')+'<input id="fp_new" type="password" autocomplete="new-password" placeholder="At least 6 characters">'+
@@ -3225,13 +3231,13 @@ function credBox(title,name,staffId,email,password,note){
     '<div style="flex:1;font-family:ui-monospace,Consolas,monospace;font-size:16px;font-weight:700;background:#f3f4f6;border-radius:8px;padding:8px 10px;color:#111;word-break:break-all">'+escHtml(v||'—')+'</div>'+
     (id?'<button class="btn-xs" style="background:#6b7280" data-copy="'+id+'">Copy</button>':'')+'</div>';
   o.innerHTML='<div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:440px;width:100%;padding:18px">'+
-    '<div style="font-weight:700;font-size:16px;margin-bottom:2px">✅ '+escHtml(title)+'</div>'+
+    '<div style="font-weight:700;font-size:16px;margin-bottom:2px">'+ic('check')+' '+escHtml(title)+'</div>'+
     '<div style="color:#6b7280;font-size:13px;margin-bottom:6px">'+escHtml(name||'')+(email?' · '+escHtml(email):'')+'</div>'+
     row('Staff ID',staffId,'sid')+row('Password',password,'pw')+
-    '<div style="background:rgba(217,119,6,.12);color:#b45309;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:10px">⚠️ This password is shown only once. '+escHtml(note||'')+'</div>'+
-    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn-sm" id="cb_all" style="flex:1;background:var(--ok);padding:10px">📋 Copy all</button><button class="btn-sm" id="cb_close" style="flex:1;background:var(--accent);padding:10px">Done</button></div></div>';
+    '<div style="background:rgba(217,119,6,.12);color:#b45309;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:10px">'+ic('alert')+' This password is shown only once. '+escHtml(note||'')+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn-sm" id="cb_all" style="flex:1;background:var(--ok);padding:10px">'+ic('copy')+' Copy all</button><button class="btn-sm" id="cb_close" style="flex:1;background:var(--accent);padding:10px">Done</button></div></div>';
   document.body.appendChild(o);
-  const flash=(btn,ok)=>{const t=btn.textContent;btn.textContent=ok?'Copied ✓':'Copy failed';setTimeout(()=>btn.textContent=t,1400);};
+  const flash=(btn,ok)=>{const t=btn.innerHTML;btn.textContent=ok?'Copied ✓':'Copy failed';setTimeout(()=>btn.innerHTML=t,1400);};
   o.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>flash(btn,await copyText(btn.getAttribute('data-copy')==='pw'?password:String(staffId||''))));
   o.querySelector('#cb_all').onclick=async function(){flash(this,await copyText(all));};
   o.querySelector('#cb_close').onclick=()=>o.remove();
@@ -3245,12 +3251,12 @@ function uploadSummary(o){
   const ok=!o.rows.length;
   const stat=(n,l,c)=>'<div style="flex:1;background:#f3f4f6;border-radius:9px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:700;color:'+c+'">'+n+'</div><div style="font-size:12px;color:#6b7280">'+l+'</div></div>';
   box.innerHTML='<div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:880px;width:100%;padding:18px;max-height:88vh;display:flex;flex-direction:column">'+
-    '<div style="font-weight:700;font-size:16px;margin-bottom:10px">'+(ok?'✅ Upload complete':'⚠️ Upload finished — some rows were rejected')+'</div>'+
+    '<div style="font-weight:700;font-size:16px;margin-bottom:10px">'+(ok?''+ic('check')+' Upload complete':''+ic('alert')+' Upload finished — some rows were rejected')+'</div>'+
     '<div style="display:flex;gap:8px;margin-bottom:12px">'+stat(o.total,'Rows in file','#1a1a1a')+stat(o.added,o.addedLabel,'#16a34a')+stat(o.rows.length,'Rejected','#dc2626')+'</div>'+
     (ok?'':'<div style="overflow:auto;border:1px solid #e5e7eb;border-radius:9px;flex:1;min-height:0"><table class="htable" style="background:#fff"><thead><tr>'+o.headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       o.rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')+
     '<div style="display:flex;gap:8px;margin-top:14px">'+
-      (ok?'':'<button class="btn-sm" id="ur_dl" style="flex:1;background:#6b7280;padding:10px">⬇ Download rejected list (Excel)</button>')+
+      (ok?'':'<button class="btn-sm" id="ur_dl" style="flex:1;background:#6b7280;padding:10px">'+ic('download')+' Download rejected list (Excel)</button>')+
       '<button class="btn-sm" id="ur_ok" style="flex:1;background:var(--accent);padding:10px">OK</button></div></div>';
   document.body.appendChild(box);
   box.querySelector('#ur_ok').onclick=()=>box.remove();
@@ -3313,7 +3319,7 @@ const bulkHead=()=>'<th style="width:34px"><input type="checkbox" class="bsel-al
 function bulkBarHtml(){ return '<div class="bulkbar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);border-radius:9px;padding:8px 10px;margin-bottom:8px">'+
   '<b class="bcount"></b><span class="hint bnote" style="margin:0"></span>'+
   '<button class="btn-xs bclear" style="background:#6b7280">Clear selection</button>'+
-  '<button class="btn-xs bdel" style="background:var(--danger)">🗑 Remove selected</button></div>'; }
+  '<button class="btn-xs bdel" style="background:var(--danger)">'+ic('trash')+' Remove selected</button></div>'; }
 function attachBulk(host,cfg){
   const bar=host.querySelector('.bulkbar'), all=host.querySelector('.bsel-all'), boxes=[...host.querySelectorAll('.bsel')];
   const view=cfg.ids.map(String);
@@ -3348,7 +3354,7 @@ function confirmTyped(msg,word,onYes){
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2600;padding:20px';
   o.innerHTML='<div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:380px;width:100%;padding:18px">'+
-    '<div style="font-weight:700;font-size:16px;margin-bottom:6px">⚠️ Confirm removal</div><div id="ctMsg" style="font-size:14px;line-height:1.5;margin-bottom:10px"></div>'+
+    '<div style="font-weight:700;font-size:16px;margin-bottom:6px">'+ic('alert')+' Confirm removal</div><div id="ctMsg" style="font-size:14px;line-height:1.5;margin-bottom:10px"></div>'+
     '<div style="font-size:13px;margin-bottom:4px">Type <b>'+word+'</b> to confirm:</div><input id="ctIn" autocomplete="off" style="background:#fff;color:#1a1a1a">'+
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn-sm" id="ctNo" style="flex:1;background:#6b7280;padding:10px">Cancel</button><button class="btn-sm" id="ctYes" disabled style="flex:1;background:var(--danger);padding:10px;opacity:.5">Remove</button></div></div>';
   document.body.appendChild(o);
@@ -3390,7 +3396,7 @@ function filterBar(p,units,statuses){
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Unit</label><select id="'+p+'Unit" style="width:150px"><option value="">All</option>'+u+'</select></div>'+
     '<div style="display:flex;flex-direction:column"><label class="hint" style="margin:0 0 2px">Status</label><select id="'+p+'Status" style="width:150px"><option value="">All</option>'+s+'</select></div>'+
     '<button class="btn-sm" id="'+p+'Clear" style="background:var(--hint);padding:9px 14px">Clear</button>'+
-    '<button class="btn-sm" id="'+p+'Search" style="background:var(--ok);padding:9px 14px">🔍 Search</button>'+
+    '<button class="btn-sm" id="'+p+'Search" style="background:var(--ok);padding:9px 14px">'+ic('search')+' Search</button>'+
     '<button class="btn-sm" id="'+p+'Export" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
   '</div>';
 }
@@ -3434,7 +3440,7 @@ function contactSupport(){
     '<div class="cc-name">'+name+'</div>'+
     '<a class="cc-num cc-tg" href="https://t.me/'+tgUser+'" target="_blank" rel="noopener" title="Chat on Telegram @'+tgUser+'">'+num+'</a></li>';
   box.innerHTML='<div class="card" style="background:var(--bg);max-width:400px;width:100%;padding:22px 20px 20px;text-align:center">'+
-    '<div style="font-size:30px;line-height:1">📞</div>'+
+    '<div style="font-size:30px;line-height:1">'+ic('phone')+'</div>'+
     '<div style="font-weight:800;font-size:17px;margin:6px 0 2px">Credit Card Support Team</div>'+
     '<div class="hint" style="margin:0 0 20px">If you have any concerns, please contact us:</div>'+
     '<ul class="cc-contact">'+person('Mr. CHHEN Pheap','016 796 505','016796505','PHEAP_MerchantSupport')+person('Ms. CHEA Sreynath','015 271 125','015271125','Sreynath_ABA_MerchantSupport')+'</ul>'+
@@ -3577,7 +3583,7 @@ function makeMockClient(){
 }
 
 /* theme toggle */
-function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); const b=$('themeBtn'); if(b)b.textContent=t==='dark'?'\u2600\uFE0F':'\uD83C\uDF19'; }
+function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); const b=$('themeBtn'); if(b)b.innerHTML=ic(t==='dark'?'sun':'moon'); }
 (function(){ let t='light'; try{t=localStorage.getItem('cc_theme')||'light';}catch(e){} applyTheme(t); })();
 // Refresh: reload the page (newest app version + fresh data) and come back to the same page
 if($('refreshBtn')) $('refreshBtn').onclick=function(){ this.classList.add('spin');
