@@ -115,8 +115,15 @@
   .dash-card .dx:hover{background:var(--card)!important}
   body.dark .kpi,body.dark .dgrid .dash-card{background:var(--card);box-shadow:none}
   .dash-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
-  .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .dash-card{padding:14px;margin:0;min-width:0}.dash-card.wide{grid-column:1/-1}
+  .dgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+  .dash-card{padding:16px;margin:0;min-width:0;grid-column:span 3}.dash-card.wide{grid-column:1/-1}.dash-card.s4{grid-column:span 4}.dash-card.s2{grid-column:span 2}
+  .dash-card.plain{background:none!important;border:0!important;box-shadow:none!important;padding:0}.dash-card.plain .dash-head{display:none}.dash-card.gone{display:none!important}
+  .spk{display:block;width:100%;height:34px;margin-top:8px}.kd{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 7px;margin-left:auto}
+  .kd.up{color:#15803d;background:rgba(22,163,74,.14)}.kd.dn{color:#b91c1c;background:rgba(220,38,38,.12)}
+  .kpi .kh{display:flex;align-items:center;gap:8px}.kpi .kh .ic{margin:0}
+  .lrow{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}.lrow:first-child{border-top:0}
+  .lbar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lbar i{display:block;height:100%;border-radius:4px}
+  .rk{width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
   .dtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
   .dtab{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg,inherit);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 2px 8px rgba(16,24,40,.05)}
   .dtab .ti{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--t) 15%,transparent)}
@@ -132,7 +139,7 @@
   .dash-title{font-weight:700;font-size:14.5px}
   @media (max-width:600px){.dash-hero{padding:14px}.dash-hero .dash-filters>div[style*="margin:0 0 0 auto"]{margin:0!important}}
   .dash-split{display:grid;grid-template-columns:minmax(0,2fr) minmax(200px,1fr);gap:16px;align-items:start}
-  @media (max-width:820px){.dgrid{grid-template-columns:1fr}.dash-split{grid-template-columns:1fr}}
+  @media (max-width:820px){.dgrid{grid-template-columns:1fr}.dash-card,.dash-card.s4,.dash-card.s2{grid-column:1/-1}.dash-split{grid-template-columns:1fr}}
   /* date boxes shown as DD-MMM-YY */
   .dmy{position:relative}
   .dmy .dmy-show{cursor:pointer;padding-right:34px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'><rect x='3' y='4' width='18' height='18' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/></svg>") no-repeat right 10px center}
@@ -310,6 +317,11 @@
     .tb-actions .tb-btn .lbl{display:none}.tb-actions .tb-btn{width:36px;padding:0;justify-content:center}.tb-actions select{max-width:160px}
     .qtabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.qtab{flex:none}
   }
+  #setTabs{gap:4px!important;border-bottom:1px solid var(--line)}
+  #setTabs .setTab{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--hint);padding:10px 12px}
+  #setTabs .setTab.active{color:var(--accent)!important;box-shadow:inset 0 -2px 0 var(--accent)!important}
+  .fmore{display:none;order:99;flex-basis:100%;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:6px;border-top:1px solid var(--line)}
+  @media(max-width:767px){.dash-kpis.big{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-kpis.big .kpi .n{font-size:22px}}
 </style>
 </head>
 <body>
@@ -984,13 +996,16 @@ async function viewHistory(){
     const rows=current();
     if(!rows.length){$('hist').innerHTML='<div class="empty">No submissions match.</div>';return;}
     const admin=IS_ADMIN(), VIS=!!(PROFILE&&PROFILE.role==='visitor');   // Visitor: view and submit only
+    const e2=v=>(v==null||v==='')?'—':escHtml(v), sp=v=>{ const k=lc(v); return v?'<span class="pill '+(k==='delivered'||k==='activated'?'ok':k==='on hold'?'warn':(k==='not delivered'||k==='returned')?'bad':'')+'">'+escHtml(v)+'</span>':'—'; };
     const body=rows.map(s=>{
-      return '<tr>'+(admin?bulkCell(s.id,HSEL):'')+td(fmtD(s.created_at))+td(s.card_holder_name)+td(s.delivery_name)+td(s.staff_id)+
-        td(branchLabel(s.branch_code))+td(s.delivery_unit)+td(s.delivery_card_status)+td(fmtD(s.delivery_date))+td(s.remark)+
-        td(subBy(s))+
+      return '<tr>'+(admin?bulkCell(s.id,HSEL):'')+'<td style="font-weight:600">'+e2(s.card_holder_name)+'</td><td style="white-space:nowrap">'+e2(fmtD(s.delivery_date))+'</td>'+
+        '<td>'+e2(s.delivery_name)+(s.staff_id?'<div class="cell2">ID '+escHtml(s.staff_id)+'</div>':'')+'</td>'+
+        '<td>'+e2(s.delivery_unit)+(s.branch_code?'<div class="cell2">'+escHtml(branchLabel(s.branch_code))+'</div>':'')+'</td>'+
+        '<td>'+sp(s.delivery_card_status)+'</td>'+td(s.remark)+
+        '<td>'+e2(subBy(s))+'<div class="cell2">'+e2(fmtD(s.created_at))+'</div></td>'+
         '<td style="white-space:nowrap">'+(VIS?'':'<button class="btn-xs" style="background:var(--ok)" data-hedit="'+s.id+'">Edit</button>')+
         (admin?' <button class="btn-xs" style="background:var(--danger)" data-hdel="'+s.id+'">Remove</button>':'')+'</td></tr>';}).join('');
-    $('hist').innerHTML=(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+(admin?bulkHead():'')+head.concat(['Actions']).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+    $('hist').innerHTML=(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+(admin?bulkHead():'')+['Customer','Delivery date','Delivered by','Unit / Branch','Status','Remark','Submitted by','Actions'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
     actionsToDrawer($('hist'),{titleCol:'Customer name'});
     tipCells($('hist'));
     if(admin) attachBulk($('hist'),{table:'submissions',noun:'delivery record',sel:HSEL,ids:rows.map(s=>s.id),onDone:load});
@@ -1042,6 +1057,9 @@ async function viewHistory(){
   ['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')load();}));
   $('hClear').onclick=()=>{['hHolder','hFrom','hTo','hUnit','hStatus'].forEach(id=>$(id).value=''); $('hRange').value='all'; $('hCustom').style.display='none'; load();};
   $('hRange').onchange=()=>{ const c=$('hRange').value==='custom'; $('hCustom').style.display=c?'flex':'none'; if(!c) render(); };
+  modernBar($('histBar'),'hSearch','hExport');
+  tbAction('Upload file','upload',()=>{ zoneDrawer('Upload file','hZone'); $('tabUpload').click(); });
+  { const a=$('tbActions'), pri=a.querySelector(':scope > .tb-btn.pri'); if(pri) a.appendChild(pri); }
   $('hExport').onclick=()=>{const rows=current().map(s=>[fmtD(s.created_at),s.card_holder_name,s.delivery_name,s.staff_id,branchLabel(s.branch_code),s.delivery_unit,s.delivery_card_status,fmtD(s.delivery_date),s.remark,subBy(s)]);
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('history.xlsx',head,rows);};
   load();
@@ -1055,6 +1073,7 @@ const monLbl=d=>{ const m=String(d||'').match(/^(\d{4})-(\d{2})/); return m?MON3
 const parseMoney=v=>{ const t=String(v==null?'':v).replace(/[$,\s]/g,''); if(t==='') return null; if(!/^\d+(\.\d{1,2})?$/.test(t)) return NaN; return Number(t); };
 async function viewFees(){
   tbAction('Add month','plus',()=>zoneDrawer('Add or update a month','fZone'),true);
+  setTimeout(()=>{ if($('fExport')) modernBar(null,'',' fExport'.trim()); },0);
   const admin=IS_ADMIN();
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   const col=(l,h,extra)=>'<div style="display:flex;flex-direction:column'+(extra||'')+'">'+lab(l)+h+'</div>';
@@ -1067,6 +1086,7 @@ async function viewFees(){
         col('Remark','<input id="fRemark" placeholder="Optional">',';flex:1;min-width:180px')+
         '<button class="btn-sm" id="fSave" style="background:var(--accent);padding:9px 18px">Save</button></div>'+
       '</div></div>'+
+    '<div class="dash-kpis big" id="fKpi"></div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
       col('Year','<select id="fYear" style="width:150px"><option value="">All years</option></select>')+
       '<button class="btn-sm" id="fExport" style="background:var(--accent);padding:9px 14px">Export Excel</button>'+
@@ -1076,7 +1096,8 @@ async function viewFees(){
   const cur=()=>{ const y=$('fYear').value; return ROWS.filter(r=>!y||String(r.month).slice(0,4)===y); };
   function render(){
     const rows=cur(); const ti=rows.reduce((a,r)=>a+Number(r.interest_fee||0),0), tl=rows.reduce((a,r)=>a+Number(r.late_fee||0),0);
-    $('fSum').innerHTML=rows.length?'Interest <b>'+money(ti)+'</b> · Late payment <b>'+money(tl)+'</b> · Total <b>'+money(ti+tl)+'</b>':'';
+    $('fSum').innerHTML=''; { const yl=($('fYear')&&$('fYear').value)||'All years', k=(n,l,c,i)=>'<div class="kpi" style="--k:'+c+'"><div class="kh"><div class="ic">'+ic(i)+'</div><div class="l" style="margin:0">'+l+'</div></div><div class="n" style="margin-top:10px">'+n+'</div><div class="s">'+escHtml(yl)+'</div></div>';
+      if($('fKpi')) $('fKpi').innerHTML=k(money(ti),'Interest fee','#2563eb','coins')+k(money(tl),'Late payment fee','#d97706','calclock')+k(money(ti+tl),'Total','#16a34a','trend'); }
     if(!rows.length){ $('feeList').innerHTML='<div class="empty">No months saved yet.</div>'; return; }
     $('feeList').innerHTML='<div style="overflow-x:auto"><table class="htable act"><thead><tr><th>Month</th><th style="text-align:right">Interest Fee</th><th style="text-align:right">Late Payment Fee</th><th style="text-align:right">Total</th><th>Remark</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>'+
       rows.map(r=>'<tr><td><b>'+monLbl(r.month)+'</b></td><td style="text-align:right">'+money(r.interest_fee)+'</td><td style="text-align:right">'+money(r.late_fee)+'</td><td style="text-align:right"><b>'+money(Number(r.interest_fee||0)+Number(r.late_fee||0))+'</b></td>'+
@@ -1184,6 +1205,10 @@ async function viewLate(){
     '<div id="lpList"><div class="empty ldg">Loading…</div></div>';
 
   // tabs
+    { const bar=$('lpSearch')&&$('lpSearch').closest('.card'); modernBar(bar,'lpSearch','lpExport');
+    if($('lpAllHist')) tbMove($('lpAllHist'),true,'audit','Audit Trail');
+    tbAction('Upload file','upload',()=>{ zoneDrawer('Upload file','lZone'); const t=document.querySelector('#drawerWrap [data-lt="up"]'); if(t) t.click(); });
+    const a=$('tbActions'); if($('lpAllHist')) a.insertBefore($('lpAllHist'),a.firstChild); const pri=a.querySelector(':scope > .tb-btn.pri'); if(pri) a.appendChild(pri); }
   $('main').querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ $('main').querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('active',x===b));
     $('ltAdd').style.display=b.getAttribute('data-lt')==='add'?'':'none'; $('ltUp').style.display=b.getAttribute('data-lt')==='up'?'':'none'; });
   const showAuto=()=>{ const n=parseInt($('lpCount').value,10); $('lpAutoHint').innerHTML=$('lpStatus').value||isNaN(n)?'':'Status will be: '+lpPill(lpAuto(n));
@@ -1425,6 +1450,9 @@ async function viewOnboarding(){
     '<div id="obSel" style="display:none;position:sticky;top:0;z-index:5;margin-bottom:8px;padding:9px 12px;border-radius:10px;background:linear-gradient(120deg,#7f1d1d,#b91c1c);color:#fff;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 12px rgba(185,28,28,.25)"></div>'+
     '<div id="obList"><div class="empty ldg">Loading…</div></div>';
 
+  { const bar=$('obSearch').closest('.card'); moreFilters(bar,['obFS','obFM','obFC','obFP']); modernBar(bar,'obSearch','obExport');
+    tbAction('Upload file','upload',()=>{ zoneDrawer('Upload file','oZone'); const t=document.querySelector('#drawerWrap [data-ot="up"]'); if(t) t.click(); });
+    const a=$('tbActions'), pri=a.querySelector(':scope > .tb-btn.pri'); if(pri) a.appendChild(pri); }
   $('main').querySelectorAll('[data-ot]').forEach(b=>b.onclick=()=>{ $('main').querySelectorAll('[data-ot]').forEach(x=>x.classList.toggle('active',x===b));
     $('otAdd').style.display=b.getAttribute('data-ot')==='add'?'':'none'; $('otUp').style.display=b.getAttribute('data-ot')==='up'?'':'none'; });
   const showHint=()=>{ const s=$('obTwo').value.trim(); $('obHint').innerHTML=(s?'Activation: '+onbPill(onbState(s))+' ':'')+($('obReason').value.trim()?'· <b>Re-issued card</b>':(s?'· <b>New card</b>':'')); };
@@ -1628,8 +1656,8 @@ async function viewDashboard(){
     '<div class="dash-kpis" id="dKpi"><div class="empty ldg">Loading…</div></div>'+
     '<div class="dgrid" id="dGrid"></div>';
   if(!DASH.tab){ try{ DASH.tab=localStorage.getItem('dashTab')||''; }catch(e){} }
-  if(!['onb','del','col'].includes(DASH.tab)) DASH.tab='onb';
-  const TABS=[['onb',ic('clipboard'),'Onboarding','MSD & MADD cards','#0b8a6f'],['del',ic('truck'),'Card Delivery','issued, delivered, on hold','#2a78d6'],['col',ic('banknote'),'Collections & Fees','late payment, interest fee','#d03b3b']];
+  if(!['onb','del','col'].includes(DASH.tab)) DASH.tab='del';
+  const TABS=[['del',ic('truck'),'Card Delivery','issued, delivered, on hold','#2a78d6'],['onb',ic('clipboard'),'Onboarding','MSD & MADD cards','#0b8a6f'],['col',ic('banknote'),'Collections & Fees','late payment, interest fee','#d03b3b']];
   $('dTabs').innerHTML=TABS.map(t=>'<button class="dtab" data-dt="'+t[0]+'" style="--t:'+t[4]+'"><span class="ti">'+t[1]+'</span><span style="text-align:left">'+t[2]+'<small>'+t[3]+'</small></span></button>').join('');
   $('dTabs').querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{ DASH.tab=b.getAttribute('data-dt'); try{ localStorage.setItem('dashTab',DASH.tab); }catch(e){} dashTabShow(); dashRender(); });
   dashTabShow();
@@ -1730,10 +1758,25 @@ function dashRender(){
   const dDays=cards.map(r=>{ if(stateOf(r)!=='Delivered'||!r.create_date) return null; const l=LATEST[String(r.id)]; if(!l||!l.delivery_date) return null;
     const d=(new Date(String(l.delivery_date).slice(0,10))-new Date(String(r.create_date).slice(0,10)))/864e5; return d>=0&&d<=366?d:null; }).filter(x=>x!=null);
   const avgDays=dDays.length?(dDays.reduce((t,x)=>t+x,0)/dDays.length).toFixed(1):'—';
-  const KPI_DEL=tile(cards.length,'Total cards',nNew.toLocaleString()+' new · '+(cards.length-nNew).toLocaleString()+' re-issue','var(--accent)',ic('card'))+
-    tile(delivered,'Delivered',pct(delivered,cards.length)+' delivery rate',P.good,ic('check'),share(delivered))+
-    tile(pending,'Pending',hold.toLocaleString()+' on hold',P.serious,ic('hourglass'),share(pending))+
-    tile(avgDays,'Avg. days to deliver','delivered cards',P.s3,ic('history'));
+  const yb=x=>x?(+x.slice(0,4)-1)+x.slice(4):null, pF=yb(fromS), pT=yb(toS);
+  const inPrev=d=>{ if(!pF&&!pT) return false; if(!d) return false; const x=String(d).slice(0,10); return (!pF||x>=pF)&&(!pT||x<=pT); };
+  const prevC=(fromS||toS)?st.cards.filter(r=>inPrev(r.create_date)):[];
+  const avgOf=list=>{ const v=list.map(r=>{ if(stateOf(r)!=='Delivered'||!r.create_date) return null; const l=LATEST[String(r.id)]; if(!l||!l.delivery_date) return null;
+    const d=(new Date(String(l.delivery_date).slice(0,10))-new Date(String(r.create_date).slice(0,10)))/864e5; return d>=0&&d<=366?d:null; }).filter(x=>x!=null); return v.length?v.reduce((t,x)=>t+x,0)/v.length:null; };
+  const chg=(cur,prev,upGood,unit)=>{ if(!prevC.length||prev==null||cur==null||(!unit&&!prev)) return ''; const d=unit?cur-prev:(cur-prev)*100/prev; if(!isFinite(d)||Math.abs(d)<0.05) return '';
+    const up=d>0, good=up===upGood; return '<span class="kd '+(good?'up':'dn')+'" title="vs same period last year">'+(up?'▲':'▼')+' '+Math.abs(d).toFixed(1)+(unit||'%')+'</span>'; };
+  const mons=pKeys(cards.map(r=>String(r.create_date||'').slice(0,7)).filter(k=>/^\d{4}-\d{2}$/.test(k))).slice(-12);
+  const byMon=f=>mons.map(k=>f(cards.filter(r=>String(r.create_date||'').slice(0,7)===k)));
+  const spark=(vals,col)=>{ const v=vals.map(x=>x==null?0:x); if(v.length<2) return ''; const mx=Math.max(...v), mn=Math.min(...v);
+    const pts=v.map((y,i)=>(i*100/(v.length-1)).toFixed(1)+','+(30-(y-mn)*26/((mx-mn)||1)).toFixed(1)).join(' ');
+    return '<svg class="spk" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,32 '+pts+' 100,32" style="fill:'+col+';opacity:.12"/><polyline points="'+pts+'" style="fill:none;stroke:'+col+';stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round"/></svg>'; };
+  const tile2=(n,l,sub,col,icn,ratio,dl,sp)=>'<div class="kpi" style="--k:'+col+'"><div class="kh"><div class="ic">'+icn+'</div><div class="l" style="margin:0">'+l+'</div>'+dl+'</div><div class="n" style="margin-top:10px">'+(typeof n==='number'?n.toLocaleString():n)+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+
+    (ratio!=null?'<div class="bar"><i style="width:'+Math.round(ratio*100)+'%"></i></div>':'')+sp+'</div>';
+  const prevDel=prevC.filter(r=>stateOf(r)==='Delivered').length, avgNum=avgDays==='—'?null:+avgDays;
+  const KPI_DEL=tile2(cards.length,'Total cards',nNew.toLocaleString()+' new · '+(cards.length-nNew).toLocaleString()+' re-issue','var(--accent)',ic('card'),null,chg(cards.length,prevC.length,true),spark(byMon(a=>a.length),P.s1))+
+    tile2(delivered,'Delivered',pct(delivered,cards.length)+' delivery rate',P.good,ic('check'),share(delivered),chg(delivered,prevDel,true),spark(byMon(a=>a.filter(r=>stateOf(r)==='Delivered').length),P.good))+
+    tile2(pending,'Pending',hold.toLocaleString()+' on hold',P.serious,ic('hourglass'),null,'',spark(byMon(a=>a.filter(r=>stateOf(r)!=='Delivered').length),P.serious))+
+    tile2(avgDays,'Avg. days to deliver','delivered cards',P.s3,ic('history'),null,chg(avgNum,avgOf(prevC),false,' d'),spark(byMon(a=>avgOf(a)),P.s3));
   { const old=cards.filter(r=>stateOf(r)!=='Delivered'&&r.create_date&&(Date.now()-new Date(String(r.create_date).slice(0,10)))/864e5>15).length, al=$('dAlert');
     if(al){ al.innerHTML=DASH.tab==='del'&&old?'<div class="dalert">'+ic('alert')+'<span><b>'+old.toLocaleString()+' card'+(old===1?'':'s')+'</b> pending for more than 15 days</span><a data-go="cards">View in Customer Data →</a></div>':'';
       const lk=al.querySelector('[data-go]'); if(lk) lk.onclick=()=>go('cards'); } }
@@ -1741,7 +1784,7 @@ function dashRender(){
   // ---------- layout ----------
   const DC={d0:'var(--accent)',o5:P.warn,o6:P.s4,k1:P.crit,k3:P.s1,o1:P.s3,o2:P.s1,o3:P.good,o4:P.s4,c0:P.s2,f1:P.s1,l1:P.crit,c1:P.good,c2:P.serious,c3:P.s1,c4:P.warn,c5:P.s4,c6:P.s3,c7:'var(--accent)',c8:P.serious};
   const tabOf=id=>id[0]==='o'?'onb':(id==='l1'||id==='f1'||id[0]==='k')?'col':'del';
-  const box=(id,title,sub,wide)=>'<div class="card dash-card'+(wide?' wide':'')+'" data-tab="'+tabOf(id)+'" style="--dc:'+DC[id]+'"><div class="dash-head"><div><div class="dash-title">'+title+'</div></div>'+
+  const box=(id,title,sub,wide)=>'<div class="card dash-card'+(wide===true?' wide':wide?' '+wide:'')+'" data-tab="'+tabOf(id)+'" style="--dc:'+DC[id]+'"><div class="dash-head"><div><div class="dash-title">'+title+'</div></div>'+
     '<button class="btn-xs dx" style="white-space:nowrap;flex:none" data-dx="'+id+'">'+ic('download')+' Excel</button></div><div class="dash-body" id="'+id+'"></div></div>';
   const sec=(ic,t,h,tab)=>'<div class="dash-sec" data-tab="'+tab+'"><span class="si">'+ic+'</span><b>'+t+'</b></div>';
   $('dGrid').innerHTML=
@@ -1752,25 +1795,21 @@ function dashRender(){
     box('o4','Top 5 onboarding staff','Counted cards by staff · new + re-issue')+
     box('o5','Not-activated cards by age','C-Declared cards · days since Creating in TWCMS · follow up the oldest first',true)+
     box('o6','Onboarding staff performance','Cards and activation quality by staff · counted cards in the Period',true)+
-    sec(ic('truck'),'Card Delivery','cards issued in the Period and their latest delivery status','del')+
-    box('d0','Delivery overview','Total / New / Reissues = cards by create date · Delivered, Pending = latest status of those cards · On Hold = by submit date · Submissions = delivery records',true)+
-    sec(ic('trend'),'Monthly trends','cards issued vs delivered · by month in the Period','del')+
-    box('c0','Cards issued vs Delivered','Issued = cards by create date month · Delivered = records with status Delivered, by delivery month',true)+
+    box('d0','Delivery overview','','wide plain')+
+    box('c0','Issued vs delivered','','s4')+
+    box('c1','Delivery status','','s2')+
+    box('c2','Pending by age','','s2')+
+    box('c8','Not yet delivered by region','','s2')+
+    box('c7','Top delivery staff','','s2')+
+    box('c4','Deliveries by unit','')+
+    box('c5','Top 10 branches','')+
+    box('c3','Deliveries over time','','gone')+
+    box('c6','New vs reissue cards','','gone')+
     sec(ic('banknote'),'Collections & fee income','Late Payment and Interest Earn pages · by month in the Period','col')+
     box('k1','Collections overview','Open cases and Loan Recovery = right now · other totals = the Period',true)+
     box('l1','Late Payment vs Repayment','Cases from the Late Payment page · Late = by Months late · Repayment (Done repayment) = same month as the late payment; 3+ month cases = Repayment date',true)+
     box('k3','Person in charge performance','Late payment cases with Months late in the Period',true)+
-    box('f1','Interest Fee & Late Payment Fee','Monthly fee income (USD) · entered on the Interest Earn page · months in the Period',true)+
-    sec(ic('truck'),'Delivery operations','cards issued and delivery records in the Period','del')+
-    box('c1','Delivery status','Cards issued in the period, by latest delivery status')+
-    box('c2','Pending cards by age','Days since the card was issued (not yet delivered)')+
-    box('c3','Deliveries over time','Records with status Delivered, by delivery date',true)+
-    box('c4','Deliveries by unit','Delivery records in the period')+
-    box('c5','Top 10 branches','Delivery records by branch (code - name from Settings) · delivered rate in tooltip')+
-    box('c6','New vs reissue cards','Cards issued per period',true)+
-    box('c7','Top delivery staff','Delivery records in the period',true)+
-    sec(ic('pin'),'Not yet delivered by region','cards issued in the Period that are not delivered yet · Region = last part of the Address','del')+
-    box('c8','Pending cards by region','Latest status of each card that is not Delivered · Not yet submitted, On Hold, Not Delivered · sorted by most pending',true);
+    box('f1','Interest Fee & Late Payment Fee','Monthly fee income (USD) · entered on the Interest Earn page · months in the Period',true);
   dashTabShow();
   const EXP={d0:D0EXP};
   $('d0').innerHTML='<div class="dash-kpis big" style="margin:2px 0 0">'+KPI_DEL+'</div>';
@@ -1806,20 +1845,20 @@ function dashRender(){
     const lbl=pLbl(keys), full=keys.map(k=>MON3[+k.slice(5,7)-1]+' '+k.slice(0,4));
     const totC=cre.reduce((a,b)=>a+b,0), totD=del.reduce((a,b)=>a+b,0);
     EXP.c0={h:['Month','Cards issued','Delivered','Delivered vs issued'],r:keys.map((k,i)=>[full[i],cre[i],del[i],pct(del[i],cre[i])]).concat([['Total ('+scope+')',totC,totD,pct(totD,totC)]])};
-    const totals='<div style="display:flex;flex-wrap:wrap;gap:10px 28px;margin:2px 0 10px">'+
+    const totals0='<div style="display:flex;flex-wrap:wrap;gap:10px 28px;margin:2px 0 10px">'+
       '<div><div class="hint" style="margin:0">Total cards issued ('+scope+')</div><div style="font-size:24px;font-weight:800;color:'+P.s2+'">'+totC.toLocaleString()+'</div></div>'+
       '<div><div class="hint" style="margin:0">Total delivered ('+scope+')</div><div style="font-size:24px;font-weight:800;color:'+P.s1+'">'+totD.toLocaleString()+'</div></div>'+
-      '<div><div class="hint" style="margin:0">Delivered vs issued</div><div style="font-size:24px;font-weight:800">'+pct(totD,totC)+'</div></div></div>';
+      '<div><div class="hint" style="margin:0">Delivered vs issued</div><div style="font-size:24px;font-weight:800">'+pct(totD,totC)+'</div></div></div>', totals='';
     if(!keys.length||(!totC&&!totD)){ $('c0').innerHTML=totals+'<div class="empty" style="padding:30px 0">No cards or deliveries in '+scope+'.</div>'; }
     else {
       $('c0').innerHTML=totals+'<div style="position:relative;height:300px"><canvas></canvas></div>';
       const many=keys.length>14;
-      const ptLabels={id:'ptLabels',afterDatasetsDraw(ch){ const c=ch.ctx, meta=ch.getDatasetMeta(1); if(meta.hidden) return; c.save(); c.font='600 '+(many?10:11)+'px '+Chart.defaults.font.family; c.fillStyle=P.text; c.textAlign='center';
-        meta.data.forEach((pt,i)=>{ const v=ch.data.datasets[1].data[i]; if(v==null) return; c.fillText(v,pt.x,pt.y-10); }); c.restore(); }};
+      const ptLabels={id:'ptLabels',afterDatasetsDraw(ch){ const c=ch.ctx, m0=ch.getDatasetMeta(0), m1=ch.getDatasetMeta(1); if(m0.hidden||m1.hidden) return; c.save(); c.font='700 '+(many?10:11)+'px '+Chart.defaults.font.family; c.fillStyle=P.good; c.textAlign='center';
+        m0.data.forEach((b0,i)=>{ const b1=m1.data[i]; if(!b1||!cre[i]) return; c.fillText(Math.round(del[i]*100/cre[i])+'%',(b0.x+b1.x)/2,Math.min(b0.y,b1.y)-8); }); c.restore(); }};
       DASH.charts.push(new Chart($('c0').querySelector('canvas'),{type:'bar',plugins:[ptLabels],
         data:{labels:lbl,datasets:[
-          {type:'bar',label:'Cards issued',data:cre,...bar(P.s2),maxBarThickness:46,order:2},
-          {type:'line',label:'Delivered',data:del,borderColor:P.s1,backgroundColor:P.s1,borderWidth:2.5,cubicInterpolationMode:'monotone',pointRadius:many?3:4.5,pointHoverRadius:6,pointBorderColor:P.surface,pointBorderWidth:2,order:1}]},
+          {type:'bar',label:'Issued',data:cre,...bar(document.body.classList.contains('dark')?'#2f93cc':'#00324f'),maxBarThickness:30},
+          {type:'bar',label:'Delivered',data:del,...bar('#38bdf8'),maxBarThickness:30}]},
         options:{maintainAspectRatio:false,layout:{padding:{top:18}},interaction:{mode:'index',intersect:false},
           scales:{x:{...axis,grid:{display:false},ticks:{...axis.ticks,autoSkip:false,maxRotation:60,minRotation:many?45:0,font:{size:many?10:12}}},y:{...axis,beginAtZero:true,grace:'8%',ticks:{...axis.ticks,precision:0}}},
           plugins:{legend:{...legend,position:'top',labels:{...legend.labels,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},tooltip:{...tt,callbacks:{title:it=>full[it[0].dataIndex],footer:it=>{const i=it[0].dataIndex;return 'Delivered vs issued: '+pct(del[i],cre[i]);}}}}}}));
@@ -2100,10 +2139,11 @@ function dashRender(){
     const ctr={id:'c1ctr',afterDatasetsDraw(ch){ const c=ch.ctx, m=ch.getDatasetMeta(0), tot=cards.length; if(!m.data[0]) return; c.save(); c.textAlign='center'; c.textBaseline='middle';
       c.font='700 11px '+Chart.defaults.font.family; c.fillStyle='#fff';
       m.data.forEach((a,i)=>{ const v=ch.data.datasets[0].data[i]; if(!v||v/tot<0.06) return; const p=a.tooltipPosition(); c.fillText(Math.round(v*100/tot)+'%',p.x,p.y); });
-      const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 26px '+Chart.defaults.font.family; c.fillText(tot.toLocaleString(),cx,cy-8);
-      c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('Cards issued',cx,cy+15); c.restore(); }};
-    DASH.charts.push(new Chart(canvas('c1',$('c1').clientWidth<480?340:260),{type:'doughnut',plugins:[ctr],data:{labels:sLabels.map(k=>k+' · '+byState[k]+' ('+pct(byState[k],cards.length)+')'),datasets:[{data:sLabels.map(k=>byState[k]),backgroundColor:cols,borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-      options:{maintainAspectRatio:false,cutout:'64%',layout:{padding:6},plugins:{legend:{...legend,position:$('c1').clientWidth<480?'bottom':'right'},tooltip:{...tt,callbacks:{label:c=>' '+c.label}}}}}));
+      const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 26px '+Chart.defaults.font.family; c.fillText(pct(byState['Delivered']||0,tot),cx,cy-8);
+      c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('delivered',cx,cy+15); c.restore(); }};
+    DASH.charts.push(new Chart(canvas('c1',200),{type:'doughnut',plugins:[ctr],data:{labels:sLabels.map(k=>k+' · '+byState[k]+' ('+pct(byState[k],cards.length)+')'),datasets:[{data:sLabels.map(k=>byState[k]),backgroundColor:cols,borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
+      options:{maintainAspectRatio:false,cutout:'64%',layout:{padding:6},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label}}}}}));
+    $('c1').insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+sLabels.map((k,i)=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:50%;background:'+cols[i]+'"></span><span style="flex:1;color:var(--hint)">'+escHtml(k)+'</span><b>'+byState[k].toLocaleString()+'</b><span class="hint" style="margin:0;width:38px;text-align:right">'+pct(byState[k],cards.length)+'</span></div>').join('')+'</div>');
   }
 
   // 2) pending by age (stacked by state)
@@ -2118,10 +2158,9 @@ function dashRender(){
   const usedPend=pendStates.filter(k=>ageM[k].some(x=>x));
   EXP.c2={h:['Age'].concat(usedPend).concat(['Total']),r:buckets.map((b,i)=>[b].concat(usedPend.map(k=>ageM[k][i])).concat([usedPend.reduce((a,k)=>a+ageM[k][i],0)]))};
   if(!usedPend.length) empty('c2', pending? 'Pending cards have no create date.' : 'Nothing pending — every card in this period is delivered. 🎉'); else {
-    let ei=0;
-    DASH.charts.push(new Chart(canvas('c2'),{type:'bar',data:{labels:buckets,datasets:usedPend.map(k=>({label:k,data:ageM[k],...bar(stateColor(k)||extra[(ei++)%extra.length]),borderWidth:{top:2,right:0,bottom:0,left:0}}))},
-      options:{maintainAspectRatio:false,scales:{x:{...axis,stacked:true,grid:{display:false}},y:{...axis,stacked:true,beginAtZero:true,ticks:{...axis.ticks,precision:0}}},
-        plugins:{legend,tooltip:{...tt,mode:'index',callbacks:{footer:it=>'Total: '+it.reduce((a,x)=>a+x.parsed.y,0)}}}}}));
+    const tot=buckets.map((b,i)=>usedPend.reduce((t,k)=>t+ageM[k][i],0)), sum=tot.reduce((t,x)=>t+x,0)||1, bc=['#38bdf8','#0ea5e9','#f59e0b','#f97316','#dc2626'];
+    $('c2').innerHTML='<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:4px 0 12px">'+tot.map((n,i)=>n?'<div title="'+buckets[i]+': '+n+'" style="flex:'+n+';background:'+bc[i]+'"></div>':'').join('')+'</div>'+
+      buckets.map((b,i)=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:3px;background:'+bc[i]+'"></span><span style="flex:1;color:var(--hint)">'+b+'</span><b'+(i>=3&&tot[i]?' style="color:var(--danger)"':'')+'>'+tot[i].toLocaleString()+'</b></div>').join('');
     if(noDate) $('c2').insertAdjacentHTML('beforeend','<div class="hint" style="margin:6px 0 0">'+noDate+' pending card(s) have no create date and are not shown.</div>');
   }
 
@@ -2159,12 +2198,8 @@ function dashRender(){
     if(!cards.length) empty('c8');
     else if(!regs.length) empty('c8','Nothing pending — every card in this period is delivered. 🎉');
     else { const totP=regs.reduce((a,g)=>a+R[g].p,0), top=regs.slice(0,15);
-      $('c8').innerHTML='<div class="hint" style="margin:0 0 8px"><b>'+totP.toLocaleString()+'</b> pending card'+(totP>1?'s':'')+' in <b>'+regs.length+'</b> region'+(regs.length>1?'s':'')+
-        (regs.length>15?' · showing the top 15 — Excel export has every region':'')+'</div><div style="position:relative;height:'+Math.max(200,top.length*38+70)+'px"><canvas></canvas></div>';
-      let gi=0;
-      DASH.charts.push(new Chart($('c8').querySelector('canvas'),{type:'bar',plugins:[endLbl],data:{labels:top,datasets:pStates.map((k,i)=>({label:k,data:top.map(g=>R[g][k]||0),...bar(stateColor(k)||extra[(gi++)%extra.length]),borderWidth:{top:0,right:0,bottom:0,left:i?2:0}}))},
-        options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:34}},scales:{x:{...axis,stacked:true,beginAtZero:true,ticks:{...axis.ticks,precision:0}},y:{...axis,stacked:true,grid:{display:false}}},
-          plugins:{legend,tooltip:{...tt,mode:'index',callbacks:{footer:it=>{const g=top[it[0].dataIndex];return 'Pending: '+R[g].p+' of '+R[g].t+' cards ('+pct(R[g].p,R[g].t)+') · Delivered: '+R[g].d;}}}}}})); }
+      const show=regs.slice(0,7), rest=regs.slice(7).reduce((t,g)=>t+R[g].p,0), mx=Math.max(...show.map(g=>R[g].p),rest,1);
+      $('c8').innerHTML=show.map(g=>[g,R[g].p]).concat(rest?[['Others',rest]]:[]).map(x=>'<div class="lrow"><span style="width:110px;color:var(--hint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+escHtml(x[0])+'">'+escHtml(x[0])+'</span><div class="lbar"><i style="width:'+Math.round(x[1]*100/mx)+'%;background:var(--accent)"></i></div><b style="width:36px;text-align:right">'+x[1].toLocaleString()+'</b></div>').join(''); }
   }
 
   // 4) by unit — one stacked bar per delivery status (Delivered, On Hold, …)
@@ -2208,12 +2243,9 @@ function dashRender(){
   const S={}; subs.forEach(s=>{ const k=(s.delivery_name||'—')+'|'+(s.staff_id||''); S[k]=S[k]||{name:s.delivery_name||'—',id:s.staff_id||'—',t:0,d:0}; S[k].t++; if(lc(s.delivery_card_status)==='delivered')S[k].d++; });
   const staff=Object.values(S).sort((a,b)=>b.t-a.t||b.d-a.d);
   EXP.c7={h:['#','Delivery name','Staff ID','Records','Delivered','Delivered rate'],r:staff.map((x,i)=>[i+1,x.name,x.id,x.t,x.d,pct(x.d,x.t)])};
-  if(!staff.length) empty('c7'); else
-    $('c7').innerHTML='<div style="overflow-x:auto"><table class="htable"><thead><tr><th>#</th><th>Delivery name</th><th>Staff ID</th><th style="text-align:right">Records</th><th style="text-align:right">Delivered</th><th style="min-width:160px">Delivered rate</th></tr></thead><tbody>'+
-      staff.slice(0,10).map((x,i)=>{const r=x.t?Math.round(x.d*100/x.t):0;
-        return '<tr><td>'+(i+1)+'</td><td style="font-weight:600">'+escHtml(x.name)+'</td><td>'+escHtml(x.id)+'</td><td style="text-align:right">'+x.t+'</td><td style="text-align:right">'+x.d+'</td>'+
-          '<td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="width:'+r+'%;height:100%;background:'+P.good+';border-radius:4px"></div></div><span style="width:38px;text-align:right">'+r+'%</span></div></td></tr>';}).join('')+
-      '</tbody></table></div>'+(staff.length>10?'<div class="hint" style="margin:6px 0 0">Showing top 10 of '+staff.length+' — Excel export has everyone.</div>':'');
+  if(!staff.length) empty('c7'); else { const top=staff.slice().sort((a,b)=>b.d-a.d||b.t-a.t).slice(0,5), ini=n=>String(n).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    $('c7').innerHTML=top.map((x,i)=>'<div class="lrow"><span style="width:18px;font-weight:700;color:'+(i===0?'#b45309':'var(--hint)')+'">'+(i+1)+'</span><span class="rk">'+escHtml(ini(x.name))+'</span><span style="flex:1;font-weight:600">'+escHtml(x.name)+'</span><span class="hint" style="margin:0">'+x.t+' records</span><b style="width:40px;text-align:right">'+x.d.toLocaleString()+'</b></div>').join('')+
+      (staff.length>5?'<div class="hint" style="margin:8px 0 0">Excel has all '+staff.length+' staff.</div>':''); }
 
   // Excel buttons
   const names={d0:'delivery_overview',o5:'not_activated_cards_by_age',o6:'onboarding_staff_performance',k1:'collections_overview',k3:'person_in_charge_performance',o1:'onboarding_overview',o2:'new_onboarding_msd_vs_madd',o3:'card_activation_rate',o4:'top_onboarding_staff',c0:'issued_vs_delivered',l1:'late_payment_vs_repayment',f1:'interest_and_late_fees',c1:'delivery_status',c2:'pending_by_age',c3:'deliveries_over_time',c4:'deliveries_by_unit',c5:'deliveries_by_branch',c6:'new_vs_reissue',c7:'top_delivery_staff',c8:'pending_by_region'};
@@ -2326,6 +2358,19 @@ function tbMenu(label,icn,items){ const a=$('tbActions'); if(!a) return; const w
   w.firstChild.onclick=e=>{ e.stopPropagation(); pop.classList.toggle('open'); };
   document.addEventListener('click',e=>{ if(!w.contains(e.target)) pop.classList.remove('open'); });
   a.appendChild(w); }
+/* Filter bar: no Search button (filters apply as you change them), Export moves to the top bar. */
+function modernBar(bar,searchId,exportId){ const sbn=$(searchId);
+  if(bar&&sbn){ sbn.style.display='none'; let t;
+    bar.addEventListener('change',e=>{ if(e.target.matches('select,input[type=date],input[type=month]')) sbn.click(); });
+    bar.addEventListener('input',e=>{ if(e.target.matches('input:not([type]),input[type=text],input[type=search]')){ clearTimeout(t); t=setTimeout(()=>sbn.click(),400); } }); }
+  const ex=$(exportId); if(ex) tbMove(ex,false,'download','Export');
+  const a=$('tbActions'), pri=a&&a.querySelector(':scope > .tb-btn.pri'); if(pri) a.appendChild(pri); }
+function moreFilters(bar,ids){ if(!bar) return; const m=document.createElement('div'); m.className='fmore';
+  ids.forEach(id=>{ const el=$(id); if(el&&el.parentNode) m.appendChild(el.closest('div')||el); }); bar.appendChild(m);
+  const b=document.createElement('button'); b.type='button'; b.className='tb-btn'; b.innerHTML=ic('filter')+'More filters <span class="qn b" style="display:none"></span>';
+  const n=b.querySelector('.qn'), upd=()=>{ const k=ids.filter(id=>$(id)&&$(id).value).length; n.textContent=k; n.style.display=k?'':'none'; };
+  b.onclick=()=>{ m.style.display=m.style.display==='flex'?'none':'flex'; }; m.addEventListener('change',upd);
+  const first=bar.querySelector('button'); bar.insertBefore(b,first); upd(); }
 /* Open a page's hidden form (Add / Upload) in the side panel; it goes back when the panel closes. */
 function zoneDrawer(title,zoneId){ const z=$(zoneId); if(!z) return; const home=z.parentNode;
   openDrawer(title,'',null); const w=$('drawerWrap'); w.querySelector('.dw').setAttribute('aria-label',title);
@@ -2648,13 +2693,16 @@ async function settingsUsers(){
   const permHtml='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Role permissions</div>'+
     '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operator</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
     PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+p[3]+'</tr>').join('')+'</tbody></table></div></div>';
-  body.innerHTML='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Add user</div>'+
+  if($('drawerWrap')&&$('drawerWrap').querySelector('#uZone')) closeDrawer();
+  body.innerHTML='<div id="uZone" class="form-zone" hidden><div class="card">'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
     '<select id="nu_role" style="margin-top:6px"><option value="officer">Operator</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
-    '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div>'+
+    '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div></div>'+
+    '<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><b style="font-size:15px;flex:1">Users</b><button type="button" class="tb-btn pri" id="uAddB">'+ic('plus')+'Add user</button></div>'+
     '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
+  $('uAddB').onclick=()=>zoneDrawer('Add user','uZone');
   $('uBody').innerHTML=(data||[]).map(p=>{const active=p.active!==false,self=ME&&ME.id===p.id;return '<tr>'+
     '<td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.email||'—')+'</td><td>'+esc(p.staff_id||'—')+'</td>'+
     '<td><select data-role="'+p.id+'">'+['officer','visitor','admin'].map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+ROLE_LABEL(r)+'</option>').join('')+'</select></td>'+
@@ -3129,7 +3177,7 @@ function viewProfile(){
       '<div class="hint" style="margin-top:8px">'+ic('mail')+' Your email is required — the password reset code is sent to this address.</div>'+
       (em?'':'<div class="msg show bad" style="margin-top:10px">No email on file. Click Edit and add your email so you can reset your password.</div>')+
     '</div>';
-  $('pEdit').onclick=profileModal;
+  $('pEdit').onclick=profileModal; tbMove($('pEdit'),false,'pencil','Edit'); $('pEdit').classList.add('pri');
 }
 
 /* Mark "must change password" as done for the signed-in user */
