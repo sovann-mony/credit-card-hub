@@ -1883,19 +1883,21 @@ function dashRender(){
   const bar=(color)=>({backgroundColor:color,hoverBackgroundColor:hexA(color,.82),borderRadius:6,borderSkipped:'start',maxBarThickness:22,categoryPercentage:.7,barPercentage:.8,borderColor:P.surface,borderWidth:{top:0,right:0,bottom:0,left:0}});
   const area=(color,fillIt)=>({type:'line',borderColor:color,pointBackgroundColor:color,pointBorderColor:P.surface,pointBorderWidth:2,borderWidth:2.5,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,
     fill:fillIt===false?false:'origin',backgroundColor:c=>{ const ch=c.chart, a=ch.chartArea; if(!a) return hexA(color,.12); const g=ch.ctx.createLinearGradient(0,a.top,0,a.bottom); g.addColorStop(0,hexA(color,.26)); g.addColorStop(1,hexA(color,0)); return g; }});
-  const ringOpts={maintainAspectRatio:false,cutout:'82%',layout:{padding:{top:26,bottom:26,left:100,right:100}}};
+  const ringOpts={maintainAspectRatio:false,cutout:'82%',layout:{padding:c=>{ const w=(c.chart&&c.chart.width)||400, sd=Math.round(Math.max(86,Math.min(112,w*0.25))); return {top:26,bottom:26,left:sd,right:sd}; }}};
   const ringDs=cols=>({backgroundColor:cols,borderColor:P.surface,borderWidth:2,borderRadius:3,spacing:1,hoverOffset:4});
   const outLbl=(center,sub)=>({id:'outLbl',afterDatasetsDraw(ch){ const c=ch.ctx, m=ch.getDatasetMeta(0), ds=ch.data.datasets[0], tot=ds.data.reduce((a,b)=>a+(+b||0),0); if(!m.data.length||!tot) return;
     const fam=Chart.defaults.font.family, cx=m.data[0].x, cy=m.data[0].y; c.save();
-    c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=P.muted; c.font='500 12px '+fam; c.fillText(sub||'Total',cx,cy-13);
-    c.fillStyle=P.text; c.font='800 24px '+fam; c.fillText(typeof center==='function'?center(ds.data,tot):(center!=null?center:tot.toLocaleString()),cx,cy+10);
+    const ir=m.data[0].innerRadius||60, fs=Math.round(Math.max(15,Math.min(26,ir*0.42))), ss=Math.round(Math.max(10,Math.min(12,ir*0.2)));
+    c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=P.muted; c.font='500 '+ss+'px '+fam; c.fillText(sub||'Total',cx,cy-fs*0.55);
+    c.fillStyle=P.text; c.font='800 '+fs+'px '+fam; c.fillText(typeof center==='function'?center(ds.data,tot):(center!=null?center:tot.toLocaleString()),cx,cy+fs*0.45);
     const it=[]; m.data.forEach((a,i)=>{ const v=+ds.data[i]||0; if(!v||m.data[i].hidden) return; const ang=(a.startAngle+a.endAngle)/2, r=a.outerRadius;
       it.push({i,v,r,right:Math.cos(ang)>=0,x1:cx+Math.cos(ang)*(r+3),y1:cy+Math.sin(ang)*(r+3),x2:cx+Math.cos(ang)*(r+14),y2:cy+Math.sin(ang)*(r+14)}); });
     [true,false].forEach(side=>{ let last=-1e9; it.filter(o=>o.right===side).sort((a,b)=>a.y2-b.y2).forEach(o=>{ let ty=Math.max(o.y2,last+30); last=ty;
-      const ex=o.x2+(side?14:-14), col=ds.backgroundColor[o.i], tx=ex+(side?4:-4), sh=o.v*100/tot;
+      const sh=o.v*100/tot, pt=sh.toFixed(sh<10?2:1)+'%', col=ds.backgroundColor[o.i]; c.font='500 11.5px '+fam; const lw=Math.max(c.measureText(ch.data.labels[o.i]).width,c.measureText(pt).width+4);
+      let tx=o.x2+(side?18:-18); tx=side?Math.min(tx,ch.width-lw-2):Math.max(tx,lw+2); const ex=tx+(side?-4:4);
       c.strokeStyle=col; c.lineWidth=1.2; c.beginPath(); c.moveTo(o.x1,o.y1); c.lineTo(o.x2,ty); c.lineTo(ex,ty); c.stroke();
       c.textAlign=side?'left':'right'; c.textBaseline='bottom'; c.fillStyle=P.muted; c.font='500 11.5px '+fam; c.fillText(ch.data.labels[o.i],tx,ty-1);
-      c.textBaseline='top'; c.fillStyle=P.text; c.font='700 12.5px '+fam; c.fillText(sh.toFixed(sh<10?2:1)+'%',tx,ty+1); }); });
+      c.textBaseline='top'; c.fillStyle=P.text; c.font='700 12.5px '+fam; c.fillText(pt,tx,ty+1); }); });
     c.restore(); }});
   /* ranked list with an inline bar (replaces small horizontal bar charts) */
   const rankList=(rows,mx)=>rows.map((r,i)=>'<div class="lrow"><span style="width:18px;font-weight:700;color:'+(i===0?'#b45309':'var(--hint)')+'">'+(i+1)+'</span><span style="flex:0 0 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600" title="'+escHtml(r.l)+'">'+escHtml(r.l)+'</span>'+
@@ -1992,8 +1994,8 @@ function dashRender(){
     if(st.onb===null) empty('o3','The Onboarding table is not set up yet.');
     else if(!n) empty('o3','No onboarding cards in '+scopeY+'.');
     else {
-      $('o3').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center"><div style="position:relative;height:230px;flex:1 1 200px;min-width:190px"><canvas></canvas></div>'+
-        '<div style="flex:1 1 180px;display:flex;flex-direction:column;gap:10px">'+dRate.map(x=>{ const r=x.t?x.a/x.t:0;
+      $('o3').innerHTML='<div style="display:flex;flex-direction:column;gap:14px"><div style="position:relative;height:240px;width:100%;max-width:460px;margin:0 auto"><canvas></canvas></div>'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">'+dRate.map(x=>{ const r=x.t?x.a/x.t:0;
           return '<div style="border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--bg)"><div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:'+DCOL[x.d]+'"></span><b>'+x.d+'</b>'+
             '<span style="margin-left:auto;font-size:18px;font-weight:800">'+Math.round(r*100)+'%</span></div><div class="hint" style="margin:2px 0 6px">'+x.a+' of '+x.t+' cards activated'+(x.cl?' (incl. '+x.cl+' closed)':'')+'</div>'+
             '<div style="height:6px;border-radius:3px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:'+(r*100).toFixed(1)+'%;background:'+DCOL[x.d]+';border-radius:3px"></i></div></div>'; }).join('')+'</div></div>';
@@ -2002,7 +2004,7 @@ function dashRender(){
         c.font='700 11px '+Chart.defaults.font.family; c.fillStyle='#fff'; m.data.forEach((a,i)=>{ const v=ch.data.datasets[0].data[i]; if(!v||v/n<0.07) return; const p=a.tooltipPosition(); c.fillText(Math.round(v*100/n)+'%',p.x,p.y); });
         const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 26px '+Chart.defaults.font.family; c.fillText(Math.round(rate*100)+'%',cx,cy-8);
         c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('Activation rate',cx,cy+15); c.restore(); }};
-      DASH.charts.push(new Chart($('o3').querySelector('canvas'),{type:'doughnut',plugins:[outLbl((d,t)=>Math.round((t-(by['Not activated']||0))*100/t)+'%','Activation rate')],
+      DASH.charts.push(new Chart($('o3').querySelector('canvas'),{type:'doughnut',plugins:[outLbl((d,t)=>Math.round((t-(by['Not activated']||0))*100/t)+'%','Activation')],
         data:{labels:ks,datasets:[{data:ks.map(k=>by[k]),...ringDs(ks.map(k=>OCOL[k]))}]},
         options:{...ringOpts,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw+' ('+pct(c.parsed,n)+')'}}}}}));
     }
