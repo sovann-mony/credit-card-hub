@@ -1823,6 +1823,9 @@ function dashRender(){
   const spark=(vals,col)=>{ const v=vals.map(x=>x==null?0:x); if(v.length<2) return ''; const mx=Math.max(...v), mn=Math.min(...v);
     const pts=v.map((y,i)=>(i*100/(v.length-1)).toFixed(1)+','+(30-(y-mn)*26/((mx-mn)||1)).toFixed(1)).join(' ');
     return '<svg class="spk" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,32 '+pts+' 100,32" style="fill:'+col+';opacity:.12"/><polyline points="'+pts+'" style="fill:none;stroke:'+col+';stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round"/></svg>'; };
+  const dl=(c,p,g,u)=>{ if(p==null||c==null||(!u&&!p)) return ''; const d=u?c-p:(c-p)*100/p; if(!isFinite(d)||Math.abs(d)<0.05) return ''; const up=d>0, ok=up===g;
+    return '<span class="kd '+(ok?'up':'dn')+'" title="vs same period last year">'+(up?'▲':'▼')+' '+Math.abs(d).toFixed(1)+(u||'%')+'</span>'; };
+  const pM=k=>!!k&&!!(pF||pT)&&(!pF||k>=pF.slice(0,7))&&(!pT||k<=pT.slice(0,7));
   const tile2=(n,l,sub,col,icn,ratio,dl,sp)=>'<div class="kpi" style="--k:'+col+'"><div class="kh"><div class="ic">'+icn+'</div><div class="l" style="margin:0">'+l+'</div>'+dl+'</div><div class="n" style="margin-top:10px">'+(typeof n==='number'?n.toLocaleString():n)+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+
     (ratio!=null?'<div class="bar"><i style="width:'+Math.round(ratio*100)+'%"></i></div>':'')+sp+'</div>';
   const prevDel=prevC.filter(r=>stateOf(r)==='Delivered').length, avgNum=avgDays==='—'?null:+avgDays;
@@ -1880,6 +1883,20 @@ function dashRender(){
   const bar=(color)=>({backgroundColor:color,hoverBackgroundColor:hexA(color,.82),borderRadius:6,borderSkipped:'start',maxBarThickness:22,categoryPercentage:.7,barPercentage:.8,borderColor:P.surface,borderWidth:{top:0,right:0,bottom:0,left:0}});
   const area=(color,fillIt)=>({type:'line',borderColor:color,pointBackgroundColor:color,pointBorderColor:P.surface,pointBorderWidth:2,borderWidth:2.5,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,
     fill:fillIt===false?false:'origin',backgroundColor:c=>{ const ch=c.chart, a=ch.chartArea; if(!a) return hexA(color,.12); const g=ch.ctx.createLinearGradient(0,a.top,0,a.bottom); g.addColorStop(0,hexA(color,.26)); g.addColorStop(1,hexA(color,0)); return g; }});
+  const ringOpts={maintainAspectRatio:false,cutout:'82%',layout:{padding:{top:26,bottom:26,left:100,right:100}}};
+  const ringDs=cols=>({backgroundColor:cols,borderColor:P.surface,borderWidth:2,borderRadius:3,spacing:1,hoverOffset:4});
+  const outLbl=(center,sub)=>({id:'outLbl',afterDatasetsDraw(ch){ const c=ch.ctx, m=ch.getDatasetMeta(0), ds=ch.data.datasets[0], tot=ds.data.reduce((a,b)=>a+(+b||0),0); if(!m.data.length||!tot) return;
+    const fam=Chart.defaults.font.family, cx=m.data[0].x, cy=m.data[0].y; c.save();
+    c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=P.muted; c.font='500 12px '+fam; c.fillText(sub||'Total',cx,cy-13);
+    c.fillStyle=P.text; c.font='800 24px '+fam; c.fillText(typeof center==='function'?center(ds.data,tot):(center!=null?center:tot.toLocaleString()),cx,cy+10);
+    const it=[]; m.data.forEach((a,i)=>{ const v=+ds.data[i]||0; if(!v||m.data[i].hidden) return; const ang=(a.startAngle+a.endAngle)/2, r=a.outerRadius;
+      it.push({i,v,r,right:Math.cos(ang)>=0,x1:cx+Math.cos(ang)*(r+3),y1:cy+Math.sin(ang)*(r+3),x2:cx+Math.cos(ang)*(r+14),y2:cy+Math.sin(ang)*(r+14)}); });
+    [true,false].forEach(side=>{ let last=-1e9; it.filter(o=>o.right===side).sort((a,b)=>a.y2-b.y2).forEach(o=>{ let ty=Math.max(o.y2,last+30); last=ty;
+      const ex=o.x2+(side?14:-14), col=ds.backgroundColor[o.i], tx=ex+(side?4:-4), sh=o.v*100/tot;
+      c.strokeStyle=col; c.lineWidth=1.2; c.beginPath(); c.moveTo(o.x1,o.y1); c.lineTo(o.x2,ty); c.lineTo(ex,ty); c.stroke();
+      c.textAlign=side?'left':'right'; c.textBaseline='bottom'; c.fillStyle=P.muted; c.font='500 11.5px '+fam; c.fillText(ch.data.labels[o.i],tx,ty-1);
+      c.textBaseline='top'; c.fillStyle=P.text; c.font='700 12.5px '+fam; c.fillText(sh.toFixed(sh<10?2:1)+'%',tx,ty+1); }); });
+    c.restore(); }});
   /* ranked list with an inline bar (replaces small horizontal bar charts) */
   const rankList=(rows,mx)=>rows.map((r,i)=>'<div class="lrow"><span style="width:18px;font-weight:700;color:'+(i===0?'#b45309':'var(--hint)')+'">'+(i+1)+'</span><span style="flex:0 0 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600" title="'+escHtml(r.l)+'">'+escHtml(r.l)+'</span>'+
     '<div class="lbar" title="'+escHtml(r.tip||'')+'">'+(r.seg||[[r.v,r.c||'var(--accent)']]).map(sg=>'<i style="display:inline-block;width:'+(mx?sg[0]*100/mx:0).toFixed(1)+'%;background:'+sg[1]+';border-radius:0"></i>').join('')+'</div>'+
@@ -1933,10 +1950,14 @@ function dashRender(){
     const ever=by.Activated+by.Closed, rate=n?ever/n:0;
     const OCOL={Activated:P.good,'Not activated':P.warn,Closed:P.none}, DCOL={MSD:P.s1,MADD:P.s3};
     $('o1').innerHTML=st.onb===null?'<div class="empty" style="padding:30px 0">The Onboarding table is not set up yet.</div>':
-      '<div class="dash-kpis big" style="margin:2px 0 0">'+tile(n,'Total cards',NW.length.toLocaleString()+' new · '+(n-NW.length).toLocaleString()+' re-issue','var(--accent)',ic('card'))+
-      tile(by.Activated,'Activated',pct(by.Activated,n)+' of cards · active now',P.good,ic('check'),n?by.Activated/n:0)+
-      tile(by['Not activated'],'Not activated','C-Declared · '+pct(by['Not activated'],n),P.warn,ic('hourglass'),n?by['Not activated']/n:0)+
-      tile(Math.round(rate*100)+'%','Activation rate',by.Closed.toLocaleString()+' closed',P.s3,ic('trend'),rate)+'</div>';
+      (()=>{ const mO=pKeys(R.map(mk)).slice(-12), byO=f=>mO.map(k=>f(R.filter(r=>mk(r)===k)));
+        const Rp=(pF||pT)?OK.filter(r=>inPrev(r.twcms_date)&&(!DEP||onbDept(r.department)===DEP)):null;
+        const actOf=a=>a.filter(r=>onbState(r.two_status)==='Activated').length, naOf=a=>a.filter(r=>onbState(r.two_status)==='Not activated').length, rtOf=a=>a.length?(a.length-naOf(a))*100/a.length:null;
+        return '<div class="dash-kpis big" style="margin:2px 0 0">'+
+          tile2(n,'Total cards',NW.length.toLocaleString()+' new · '+(n-NW.length).toLocaleString()+' re-issue','var(--accent)',ic('card'),null,dl(n,Rp&&Rp.length,true),spark(byO(a=>a.length),P.s1))+
+          tile2(by.Activated,'Activated',pct(by.Activated,n)+' of cards · active now',P.good,ic('check'),n?by.Activated/n:0,dl(by.Activated,Rp&&actOf(Rp),true),spark(byO(actOf),P.good))+
+          tile2(by['Not activated'],'Not activated','C-Declared · '+pct(by['Not activated'],n),P.warn,ic('hourglass'),n?by['Not activated']/n:0,dl(by['Not activated'],Rp&&naOf(Rp),false),spark(byO(naOf),P.warn))+
+          tile2(Math.round(rate*100)+'%','Activation rate',by.Closed.toLocaleString()+' closed',P.s3,ic('trend'),rate,dl(rate*100,Rp&&rtOf(Rp),true,' pts'),spark(byO(rtOf),P.s3))+'</div>'; })();
     if(DASH.tab==='onb'&&$('dAlert')){ const old=R.filter(r=>onbState(r.two_status)==='Not activated'&&r.twcms_date&&(Date.now()-new Date(String(r.twcms_date).slice(0,10)))/864e5>30).length;
       $('dAlert').innerHTML=old?'<div class="dalert">'+ic('alert')+'<span><b>'+old.toLocaleString()+' card'+(old===1?'':'s')+'</b> not activated for more than 30 days</span><a data-go="onboarding">View in Onboarding →</a></div>':'';
       const lk=$('dAlert').querySelector('[data-go]'); if(lk) lk.onclick=()=>go('onboarding'); }
@@ -1981,9 +2002,9 @@ function dashRender(){
         c.font='700 11px '+Chart.defaults.font.family; c.fillStyle='#fff'; m.data.forEach((a,i)=>{ const v=ch.data.datasets[0].data[i]; if(!v||v/n<0.07) return; const p=a.tooltipPosition(); c.fillText(Math.round(v*100/n)+'%',p.x,p.y); });
         const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 26px '+Chart.defaults.font.family; c.fillText(Math.round(rate*100)+'%',cx,cy-8);
         c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('Activation rate',cx,cy+15); c.restore(); }};
-      DASH.charts.push(new Chart($('o3').querySelector('canvas'),{type:'doughnut',plugins:[ctr],
-        data:{labels:ks.map(k=>k+' · '+by[k]),datasets:[{data:ks.map(k=>by[k]),backgroundColor:ks.map(k=>OCOL[k]),borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-        options:{maintainAspectRatio:false,cutout:'76%',layout:{padding:6},plugins:{legend:{...legend,position:'bottom'},tooltip:{...tt,callbacks:{label:c=>' '+c.label+' ('+pct(c.parsed,n)+')'}}}}}));
+      DASH.charts.push(new Chart($('o3').querySelector('canvas'),{type:'doughnut',plugins:[outLbl((d,t)=>Math.round((t-(by['Not activated']||0))*100/t)+'%','Activation rate')],
+        data:{labels:ks,datasets:[{data:ks.map(k=>by[k]),...ringDs(ks.map(k=>OCOL[k]))}]},
+        options:{...ringOpts,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw+' ('+pct(c.parsed,n)+')'}}}}}));
     }
 
     // o4) top 5 onboarding staff — counted cards, new + re-issue
@@ -1994,8 +2015,13 @@ function dashRender(){
     if(st.onb===null) empty('o4','The Onboarding table is not set up yet.');
     else if(!top.length) empty('o4','No onboarding cards in '+scopeY+'.');
     else { const mx=Math.max(...top.map(x=>x.n+x.r));
-      $('o4').innerHTML=rankList(top.map(x=>({l:x.nm,v:x.n+x.r,seg:[[x.n,P.s1],[x.r,P.s4]],x:pct(x.a,x.n+x.r),tip:x.n+' new · '+x.r+' re-issue · activation '+pct(x.a,x.n+x.r)})),mx)+
-        '<div class="hint" style="margin:8px 0 0;display:flex;gap:14px"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.s1+'"></i> New</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.s4+'"></i> Re-issue</span><span style="margin-left:auto">% = activation</span></div>'; }
+      const ini=n=>String(n).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+      $('o4').innerHTML='<div class="hint" style="margin:-4px 0 8px;display:flex;gap:14px"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.s1+'"></i> New</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.s4+'"></i> Re-issue</span></div>'+
+        top.map((x,i)=>{ const t=x.n+x.r, ar=t?Math.round(x.a*100/t):0, ac=ar>=80?P.good:ar>=60?P.warn:P.crit;
+          return '<div class="lrow" style="align-items:center;padding:9px 0"><span style="width:16px;font-weight:700;color:'+(i===0?'#b45309':'var(--hint)')+'">'+(i+1)+'</span><span class="rk">'+escHtml(ini(x.nm))+'</span>'+
+            '<div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><b style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(x.nm)+'</b><b>'+t+'</b></div>'+
+            '<div class="lbar" style="margin:5px 0 3px" title="'+x.n+' new · '+x.r+' re-issue"><i style="width:'+(x.n*100/mx).toFixed(1)+'%;background:'+P.s1+';border-radius:4px 0 0 4px"></i><i style="width:'+(x.r*100/mx).toFixed(1)+'%;background:'+P.s4+';border-radius:0 4px 4px 0"></i></div>'+
+            '<div class="cell2">'+x.n+' new · '+x.r+' re-issue · <span style="color:'+ac+';font-weight:700">'+ar+'% activated</span></div></div></div>'; }).join(''); }
   }
 
   // f1) interest & late payment fee: monthly stacked, with a year filter
@@ -2039,13 +2065,15 @@ function dashRender(){
     else if(!NA.length) empty('o5','No C-Declared (not activated) cards in '+scopeP+(DEP?' · '+DEP:'')+' 🎉');
     else {
       const mxA=Math.max(...cnt,1);
-      $('o5').innerHTML='<div class="dash-split"><div style="min-width:0">'+BK.map((b,i)=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:3px;background:'+b[3]+'"></span><span style="width:80px;color:var(--hint)">'+b[0]+'</span><div class="lbar"><i style="width:'+(cnt[i]*100/mxA).toFixed(1)+'%;background:'+b[3]+'"></i></div><b style="min-width:36px;text-align:right">'+cnt[i]+'</b></div>').join('')+'</div>'+
-        '<div style="min-width:0"><div class="hint" style="margin:0 0 6px;font-weight:600">Oldest not-activated cards</div>'+
+      const totA=cnt.reduce((t,x)=>t+x,0)||1;
+      $('o5').innerHTML='<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:2px 0 12px">'+BK.map((b,i)=>cnt[i]?'<div title="'+b[0]+': '+cnt[i]+'" style="flex:'+cnt[i]+';background:'+b[3]+'"></div>':'').join('')+'</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px">'+BK.map((b,i)=>'<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--hint)"><span style="width:8px;height:8px;border-radius:50%;background:'+b[3]+'"></span>'+b[0]+'</div><div style="font-size:20px;font-weight:800;margin-top:2px">'+cnt[i]+' <span style="font-size:11.5px;font-weight:600;color:var(--hint)">'+Math.round(cnt[i]*100/totA)+'%</span></div></div>').join('')+'</div>'+
+        '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="font-size:13px;flex:1">Oldest not activated</b>'+(NA.length>6?'<span class="hint" style="margin:0">6 of '+NA.length+'</span>':'')+'</div>'+
           '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Customer</th><th>Staff</th><th>Dept</th><th style="text-align:right">Days</th></tr></thead><tbody>'+
-          NA.slice(0,8).map(r=>{ const b=BK.find(x=>r._age>=x[1]&&r._age<=x[2]);
-            return '<tr><td style="font-weight:600">'+escHtml(r.customer_name)+'<div class="hint" style="margin:0;font-size:11px">'+escHtml(r.merchant_name||'')+'</div></td><td>'+escHtml(r.staff_name||'—')+'</td><td>'+onbDept(r.department)+'</td>'+
+          NA.slice(0,6).map(r=>{ const b=BK.find(x=>r._age>=x[1]&&r._age<=x[2]);
+            return '<tr><td style="font-weight:600">'+escHtml(r.customer_name)+'<div class="cell2">'+escHtml(r.merchant_name||'')+'</div></td><td>'+escHtml(r.staff_name||'—')+'</td><td>'+onbDept(r.department)+'</td>'+
               '<td style="text-align:right"><span class="pill" style="background:color-mix(in srgb,'+b[3]+' 15%,transparent);color:'+b[3]+';font-weight:700">'+r._age+'</span></td></tr>'; }).join('')+
-          '</tbody></table></div>'+(NA.length>8?'<div class="hint" style="margin:6px 0 0">Showing 8 of '+NA.length+' — Excel has the full list.</div>':'')+'</div></div>';
+          '</tbody></table></div>';
 
     } }
 
@@ -2085,11 +2113,16 @@ function dashRender(){
       ['Late payment cases ('+scopeP+')',LATE.length,sum(LATE),'by Months late'],['Repaid ('+scopeP+')',REP.length,sum(REP),'Done repayment'],['Written off ('+scopeP+')',WO.length,sum(WO),'by month status became Write Off'],
       ['Repayment rate ('+scopeP+')',pct(REP.length,LATE.length),'',''],['Fee income ('+scopeP+')','',feeTot,'Interest Fee + Late Payment Fee']]};
     if(st.late===null) empty('k1','The Late Payment table is not set up yet.');
-    else $('k1').innerHTML='<div class="dash-kpis big" style="margin:2px 0 0">'+
-      tile(OPEN.length,'Open cases',money0(sum(OPEN))+' outstanding · '+REC.length+' in Loan Recovery',P.crit,ic('folder'))+
-      tile(LATE.length,'Late payment cases',money0(sum(LATE)),P.s1,ic('calclock'))+
-      tile(pct(REP.length,LATE.length),'Repayment rate',REP.length+' repaid · '+money0(sum(REP)),P.good,ic('check'),LATE.length?Math.min(1,REP.length/LATE.length):0)+
-      (st.fees===null?tile(WO.length,'Written off',money0(sum(WO)),P.none,ic('archive')):tile(money0(feeTot),'Fee income','interest + late fee',P.s2,ic('coins')))+'</div>';
+    else $('k1').innerHTML=(()=>{ const fK=r=>String(r.month).slice(0,7), FA=st.fees||[];
+        const kM=pKeys(LP.map(lateKey).concat(FA.map(fK)).filter(Boolean)).slice(-12), cntM=f=>kM.map(k=>LP.filter(r=>f(r)===k).length);
+        const has=!!(pF||pT), LATEp=has?LP.filter(r=>pM(lateKey(r))):null, REPp=has?LP.filter(r=>pM(repaidKey(r))):null, FEEp=has?FA.filter(r=>pM(fK(r))).reduce((a,r)=>a+Number(r.interest_fee||0)+Number(r.late_fee||0),0):null;
+        const rr=LATE.length?REP.length*100/LATE.length:null, rrP=LATEp&&LATEp.length?REPp.length*100/LATEp.length:null;
+        return '<div class="dash-kpis big" style="margin:2px 0 0">'+
+          tile2(OPEN.length,'Open cases',money0(sum(OPEN))+' outstanding · '+REC.length+' in Loan Recovery',P.crit,ic('folder'),null,'',spark(kM.map(k=>LP.filter(r=>lateKey(r)===k&&lpOpen(r.status)).length),P.crit))+
+          tile2(LATE.length,'Late payment cases',money0(sum(LATE)),P.s1,ic('calclock'),null,dl(LATE.length,LATEp&&LATEp.length,false),spark(cntM(lateKey),P.s1))+
+          tile2(pct(REP.length,LATE.length),'Repayment rate',REP.length+' repaid · '+money0(sum(REP)),P.good,ic('check'),LATE.length?Math.min(1,REP.length/LATE.length):0,dl(rr,rrP,true,' pts'),spark(cntM(repaidKey),P.good))+
+          (st.fees===null?tile2(WO.length,'Written off',money0(sum(WO)),P.none,ic('archive'),null,'',''):
+            tile2(money0(feeTot),'Fee income','interest + late fee',P.s2,ic('coins'),null,dl(feeTot,FEEp,true),spark(kM.map(k=>FA.filter(r=>fK(r)===k).reduce((a,r)=>a+Number(r.interest_fee||0)+Number(r.late_fee||0),0)),P.s2)))+'</div>'; })();
     if(DASH.tab==='col'&&$('dAlert')&&st.late!==null){ $('dAlert').innerHTML=WARN.length?'<div class="dalert">'+ic('alert')+'<span><b>'+WARN.length+' case'+(WARN.length===1?'':'s')+'</b> at 2 late months — blocked next month if unpaid</span><a data-go="late">View in Late Payment →</a></div>':'';
       const lk=$('dAlert').querySelector('[data-go]'); if(lk) lk.onclick=()=>go('late'); }
 
@@ -2142,7 +2175,7 @@ function dashRender(){
     else {
       const stat=(l,v,c)=>'<div><div class="hint" style="margin:0">'+l+'</div><div style="font-size:22px;font-weight:800'+(c?';color:'+c:'')+'">'+v+'</div></div>';
       $('l1').innerHTML='<div style="position:relative;height:300px"><canvas id="l1m"></canvas></div>';
-      $('l2').innerHTML=three.length?'<div style="position:relative;height:190px"><canvas id="l1d"></canvas></div><div style="margin-top:10px">'+
+      $('l2').innerHTML=three.length?'<div style="position:relative;height:230px"><canvas id="l1d"></canvas></div><div style="margin-top:10px">'+
         gKeys.map(k=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:50%;background:'+gCol[k]+'"></span><span style="flex:1;color:var(--hint)">'+k+'</span><b>'+grp[k].length+'</b><span class="hint" style="margin:0;min-width:84px;text-align:right">'+money(amt(grp[k]))+'</span></div>').join('')+'</div>'
         :'<div class="empty" style="padding:30px 0">No 3-month cases in '+scopeY+'.</div>';
       EXP.l2={h:['Group','Cases','Amount (USD)','Share'],r:gKeys.map(k=>[k,grp[k].length,amt(grp[k]),pct(grp[k].length,three.length)])};
@@ -2159,8 +2192,8 @@ function dashRender(){
           if(m.data[0]){ const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 28px '+Chart.defaults.font.family; c.fillText(String(tot),cx,cy-8);
             c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText(tot===1?'case':'cases',cx,cy+16); }
           c.restore(); }};
-        DASH.charts.push(new Chart($('l1d'),{type:'doughnut',plugins:[pctLbl],data:{labels:gKeys,datasets:[{data:gKeys.map(k=>grp[k].length),backgroundColor:gKeys.map(k=>gCol[k]),borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-          options:{maintainAspectRatio:false,cutout:'76%',layout:{padding:6},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw+' case'+(c.raw===1?'':'s')+' · '+money(amt(grp[c.label]))}}}}}));
+        DASH.charts.push(new Chart($('l1d'),{type:'doughnut',plugins:[outLbl(null,'Total cases')],data:{labels:gKeys,datasets:[{data:gKeys.map(k=>grp[k].length),...ringDs(gKeys.map(k=>gCol[k]))}]},
+          options:{...ringOpts,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw+' case'+(c.raw===1?'':'s')+' · '+money(amt(grp[c.label]))}}}}}));
       }
     } }
 
@@ -2176,9 +2209,8 @@ function dashRender(){
       m.data.forEach((a,i)=>{ const v=ch.data.datasets[0].data[i]; if(!v||v/tot<0.06) return; const p=a.tooltipPosition(); c.fillText(Math.round(v*100/tot)+'%',p.x,p.y); });
       const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 26px '+Chart.defaults.font.family; c.fillText(pct(byState['Delivered']||0,tot),cx,cy-8);
       c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('delivered',cx,cy+15); c.restore(); }};
-    DASH.charts.push(new Chart(canvas('c1',200),{type:'doughnut',plugins:[ctr],data:{labels:sLabels.map(k=>k+' · '+byState[k]+' ('+pct(byState[k],cards.length)+')'),datasets:[{data:sLabels.map(k=>byState[k]),backgroundColor:cols,borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-      options:{maintainAspectRatio:false,cutout:'76%',layout:{padding:6},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label}}}}}));
-    $('c1').insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+sLabels.map((k,i)=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:50%;background:'+cols[i]+'"></span><span style="flex:1;color:var(--hint)">'+escHtml(k)+'</span><b>'+byState[k].toLocaleString()+'</b><span class="hint" style="margin:0;width:38px;text-align:right">'+pct(byState[k],cards.length)+'</span></div>').join('')+'</div>');
+    DASH.charts.push(new Chart(canvas('c1',250),{type:'doughnut',plugins:[outLbl(null,'Total cards')],data:{labels:sLabels,datasets:[{data:sLabels.map(k=>byState[k]),...ringDs(cols)}]},
+      options:{...ringOpts,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw.toLocaleString()+' ('+pct(c.raw,cards.length)+')'}}}}}));
   }
 
   // 2) pending by age (stacked by state)
