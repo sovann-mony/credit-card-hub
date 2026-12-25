@@ -104,13 +104,13 @@
   .dash-hero .dash-filters label{color:rgba(255,255,255,.85)!important}
   .dash-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:10px;margin-bottom:12px}
   .kpi{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 13px 12px;box-shadow:0 2px 8px rgba(16,24,40,.05)}
-  .kpi:before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--k)}
+  .kpi:before{content:none}
   .kpi .ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;background:color-mix(in srgb,var(--k) 15%,transparent);margin-bottom:8px}
   .kpi .n{font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.1}.kpi .l{font-size:11.5px;color:var(--hint);font-weight:600;margin-top:2px}
   .kpi .s{font-size:11px;color:var(--hint);margin-top:2px}
   .kpi .bar{height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}.kpi .bar i{display:block;height:100%;background:var(--k);border-radius:3px}
   .dgrid .dash-card{background:var(--bg);border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 10px rgba(16,24,40,.06)}
-  .dash-title{display:flex;align-items:center;gap:8px}.dash-title:before{content:"";width:4px;height:16px;border-radius:2px;background:var(--dc,#004973)}
+  .dash-title{display:flex;align-items:center;gap:8px}.dash-title:before{content:none}
   .dash-card .dx{background:transparent!important;color:var(--accent)!important;border:1px solid var(--line)!important}
   .dash-card .dx:hover{background:var(--card)!important}
   body.dark .kpi,body.dark .dgrid .dash-card{background:var(--card);box-shadow:none}
@@ -122,7 +122,7 @@
   .kd.up{color:#15803d;background:rgba(22,163,74,.14)}.kd.dn{color:#b91c1c;background:rgba(220,38,38,.12)}
   .kpi .kh{display:flex;align-items:center;gap:8px}.kpi .kh .ic{margin:0}
   .lrow{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}.lrow:first-child{border-top:0}
-  .lbar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lbar i{display:block;height:100%;border-radius:4px}
+  .lbar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lbar{display:flex}.lbar i{display:block;height:100%;border-radius:4px}
   .rk{width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
   .dtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
   .dtab{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg,inherit);font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 2px 8px rgba(16,24,40,.05)}
@@ -334,6 +334,9 @@
   .view-in{animation:viewIn .22s ease}
   @keyframes viewIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.view-in{animation:none}}
+  .dash-title{font-size:15px!important}.dgrid .dash-card{box-shadow:0 1px 2px rgba(16,24,40,.04)!important;border-radius:14px!important}
+  .kpi{border-radius:14px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)!important}
+  .btn-xs.dx{background:transparent!important;color:var(--hint)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -1664,8 +1667,8 @@ async function viewOnboarding(){
    status colours for delivery state (with labels, never colour alone), blue/orange for series. */
 const DASH={charts:[],state:null};
 const DPAL={
-  light:{s1:'#2a78d6',s2:'#eb6834',s3:'#1baf7a',s4:'#6250d6',s5:'#e87ba4',good:'#0ca30c',warn:'#fab219',serious:'#ec835a',crit:'#d03b3b',none:'#8fa6bf',text:'#1a1a1a',muted:'#6b7280',grid:'#e2e4e8',surface:'#f3f4f6'},
-  dark:{s1:'#3987e5',s2:'#d95926',s3:'#199e70',s4:'#9085e9',s5:'#d55181',good:'#0ca30c',warn:'#fab219',serious:'#ec835a',crit:'#d03b3b',none:'#5d7088',text:'#e8edf2',muted:'#8b97a7',grid:'#2b3747',surface:'#1a2330'}
+  light:{s1:'#2563eb',s2:'#f97316',s3:'#14b8a6',s4:'#8b5cf6',s5:'#ec4899',good:'#16a34a',warn:'#f59e0b',serious:'#fb923c',crit:'#ef4444',none:'#94a3b8',text:'#0f172a',muted:'#64748b',grid:'#eef1f5',surface:'#ffffff'},
+  dark:{s1:'#60a5fa',s2:'#fb923c',s3:'#2dd4bf',s4:'#a78bfa',s5:'#f472b6',good:'#22c55e',warn:'#fbbf24',serious:'#fb923c',crit:'#f87171',none:'#64748b',text:'#e8edf2',muted:'#94a3b8',grid:'#243041',surface:'#1a2330'}
 };
 function loadChartJs(){
   if(window.Chart) return Promise.resolve();
@@ -1817,8 +1820,8 @@ function dashRender(){
       const lk=al.querySelector('[data-go]'); if(lk) lk.onclick=()=>go('cards'); } }
 
   // ---------- layout ----------
-  const DC={d0:'var(--accent)',o5:P.warn,o6:P.s4,k1:P.crit,k3:P.s1,o1:P.s3,o2:P.s1,o3:P.good,o4:P.s4,c0:P.s2,f1:P.s1,l1:P.crit,c1:P.good,c2:P.serious,c3:P.s1,c4:P.warn,c5:P.s4,c6:P.s3,c7:'var(--accent)',c8:P.serious};
-  const tabOf=id=>id[0]==='o'?'onb':(id==='l1'||id==='f1'||id[0]==='k')?'col':'del';
+  const DC={l2:P.good,d0:'var(--accent)',o5:P.warn,o6:P.s4,k1:P.crit,k3:P.s1,o1:P.s3,o2:P.s1,o3:P.good,o4:P.s4,c0:P.s2,f1:P.s1,l1:P.crit,c1:P.good,c2:P.serious,c3:P.s1,c4:P.warn,c5:P.s4,c6:P.s3,c7:'var(--accent)',c8:P.serious};
+  const tabOf=id=>id[0]==='o'?'onb':(id==='l1'||id==='l2'||id==='f1'||id[0]==='k')?'col':'del';
   const box=(id,title,sub,wide)=>'<div class="card dash-card'+(wide===true?' wide':wide?' '+wide:'')+'" data-tab="'+tabOf(id)+'" style="--dc:'+DC[id]+'"><div class="dash-head"><div><div class="dash-title">'+title+'</div></div>'+
     '<button class="btn-xs dx" style="white-space:nowrap;flex:none" data-dx="'+id+'">'+ic('download')+' Excel</button></div><div class="dash-body" id="'+id+'"></div></div>';
   const sec=(ic,t,h,tab)=>'<div class="dash-sec" data-tab="'+tab+'"><span class="si">'+ic+'</span><b>'+t+'</b></div>';
@@ -1840,24 +1843,32 @@ function dashRender(){
     box('c3','Deliveries over time','','gone')+
     box('c6','New vs reissue cards','','gone')+
     box('k1','Collections overview','','wide plain')+
-    box('l1','Late Payment vs Repayment','')+
-    box('f1','Interest Fee & Late Payment Fee','')+
+    box('l1','Late payment vs repayment','','s4')+
+    box('l2','3-month cases','','s2')+
+    box('f1','Interest & late payment fee','',true)+
     box('k3','Person in charge performance','',true);
   dashTabShow();
   const EXP={d0:D0EXP};
   $('d0').innerHTML='<div class="dash-kpis big" style="margin:2px 0 0">'+KPI_DEL+'</div>';
   const canvas=(id,h)=>{ $(id).innerHTML='<div style="position:relative;height:'+(h||260)+'px"><canvas></canvas></div>'; return $(id).querySelector('canvas'); };
   const empty=(id,msg)=>{ $(id).innerHTML='<div class="empty" style="padding:30px 0">'+(msg||'No data for this period.')+'</div>'; };
-  Chart.defaults.animation=false; Chart.defaults.font.family=getComputedStyle(document.body).fontFamily; Chart.defaults.font.size=12; Chart.defaults.color=P.muted;
-  const axis={grid:{color:P.grid,drawTicks:false},border:{display:false,dash:[3,4]},ticks:{color:P.muted,padding:8,font:{size:11.5}}};
-  const tt={backgroundColor:P.surface,titleColor:P.text,bodyColor:P.text,footerColor:P.muted,titleFont:{weight:'700',size:12.5},footerFont:{weight:'600'},borderColor:P.grid,borderWidth:1,padding:12,boxPadding:5,cornerRadius:10,caretSize:6,usePointStyle:true};
-  const legend={position:'bottom',labels:{color:P.text,usePointStyle:true,pointStyle:'circle',boxWidth:8,boxHeight:8,padding:16,font:{size:12,weight:'600'}}};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation=false; else if(Chart.defaults.animation){ Chart.defaults.animation.duration=450; Chart.defaults.animation.easing='easeOutQuart'; }
+  Chart.defaults.elements.arc.borderRadius=5; Chart.defaults.elements.line.tension=.35; Chart.defaults.elements.point.radius=3; Chart.defaults.datasets.doughnut.cutout='72%'; Chart.defaults.font.family=getComputedStyle(document.body).fontFamily; Chart.defaults.font.size=12; Chart.defaults.color=P.muted;
+  const axis={grid:{color:P.grid,drawTicks:false,lineWidth:1},border:{display:false,dash:[4,4]},ticks:{color:P.muted,padding:8,font:{size:11}}};
+  const tt={backgroundColor:P.surface,titleColor:P.text,bodyColor:P.text,footerColor:P.muted,titleFont:{weight:'700',size:12.5},footerFont:{weight:'600'},borderColor:P.grid,borderWidth:1,padding:10,boxPadding:5,cornerRadius:10,caretSize:0,usePointStyle:true,displayColors:true};
+  const legend={position:'top',align:'end',labels:{color:P.muted,usePointStyle:true,pointStyle:'circle',boxWidth:7,boxHeight:7,padding:14,font:{size:12,weight:'500'}}};
   /* premium bar fill: soft gradient from the base of the bar to full colour at its end */
   const hexA=(h,a)=>{ if(!/^#[0-9a-f]{6}$/i.test(h)) return h; const n=parseInt(h.slice(1),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; };
   const gradFill=color=>c=>{ const ch=c.chart, a=ch.chartArea; if(!a||!/^#[0-9a-f]{6}$/i.test(color)) return color;
     const hz=ch.options.indexAxis==='y', g=hz?ch.ctx.createLinearGradient(a.left,0,a.right,0):ch.ctx.createLinearGradient(0,a.bottom,0,a.top);
     g.addColorStop(0,hexA(color,.6)); g.addColorStop(1,color); return g; };
-  const bar=(color)=>({backgroundColor:gradFill(color),hoverBackgroundColor:color,borderRadius:6,borderSkipped:'start',maxBarThickness:34,borderColor:P.surface,borderWidth:{top:0,right:0,bottom:0,left:0}});
+  const bar=(color)=>({backgroundColor:color,hoverBackgroundColor:hexA(color,.82),borderRadius:6,borderSkipped:'start',maxBarThickness:22,categoryPercentage:.7,barPercentage:.8,borderColor:P.surface,borderWidth:{top:0,right:0,bottom:0,left:0}});
+  const area=(color,fillIt)=>({type:'line',borderColor:color,pointBackgroundColor:color,pointBorderColor:P.surface,pointBorderWidth:2,borderWidth:2.5,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,
+    fill:fillIt===false?false:'origin',backgroundColor:c=>{ const ch=c.chart, a=ch.chartArea; if(!a) return hexA(color,.12); const g=ch.ctx.createLinearGradient(0,a.top,0,a.bottom); g.addColorStop(0,hexA(color,.26)); g.addColorStop(1,hexA(color,0)); return g; }});
+  /* ranked list with an inline bar (replaces small horizontal bar charts) */
+  const rankList=(rows,mx)=>rows.map((r,i)=>'<div class="lrow"><span style="width:18px;font-weight:700;color:'+(i===0?'#b45309':'var(--hint)')+'">'+(i+1)+'</span><span style="flex:0 0 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600" title="'+escHtml(r.l)+'">'+escHtml(r.l)+'</span>'+
+    '<div class="lbar" title="'+escHtml(r.tip||'')+'">'+(r.seg||[[r.v,r.c||'var(--accent)']]).map(sg=>'<i style="display:inline-block;width:'+(mx?sg[0]*100/mx:0).toFixed(1)+'%;background:'+sg[1]+';border-radius:0"></i>').join('')+'</div>'+
+    '<b style="min-width:42px;text-align:right">'+r.v.toLocaleString()+'</b>'+(r.x?'<span class="hint" style="margin:0;min-width:52px;text-align:right">'+r.x+'</span>':'')+'</div>').join('');
   /* total label at the end of each horizontal bar (sum of visible stacks) */
   const endLbl={id:'endLbl',afterDatasetsDraw(ch){ const c=ch.ctx, vis=ch.data.datasets.map((d,k)=>k).filter(k=>!ch.getDatasetMeta(k).hidden); if(!vis.length) return;
     c.save(); c.font='700 11px '+Chart.defaults.font.family; c.fillStyle=P.text; c.textBaseline='middle';
@@ -1888,10 +1899,10 @@ function dashRender(){
       const many=keys.length>14;
       const ptLabels={id:'ptLabels',afterDatasetsDraw(ch){ const c=ch.ctx, m0=ch.getDatasetMeta(0), m1=ch.getDatasetMeta(1); if(m0.hidden||m1.hidden) return; c.save(); c.font='700 '+(many?10:11)+'px '+Chart.defaults.font.family; c.fillStyle=P.good; c.textAlign='center';
         m0.data.forEach((b0,i)=>{ const b1=m1.data[i]; if(!b1||!cre[i]) return; c.fillText(Math.round(del[i]*100/cre[i])+'%',(b0.x+b1.x)/2,Math.min(b0.y,b1.y)-8); }); c.restore(); }};
-      DASH.charts.push(new Chart($('c0').querySelector('canvas'),{type:'bar',plugins:[ptLabels],
+      DASH.charts.push(new Chart($('c0').querySelector('canvas'),{type:'line',plugins:[ptLabels],
         data:{labels:lbl,datasets:[
-          {type:'bar',label:'Issued',data:cre,...bar(document.body.classList.contains('dark')?'#2f93cc':'#00324f'),maxBarThickness:30},
-          {type:'bar',label:'Delivered',data:del,...bar('#38bdf8'),maxBarThickness:30}]},
+          {label:'Issued',data:cre,...area(P.none,false),borderDash:[6,5],borderWidth:2},
+          {label:'Delivered',data:del,...area(P.s1)}]},
         options:{maintainAspectRatio:false,layout:{padding:{top:18}},interaction:{mode:'index',intersect:false},
           scales:{x:{...axis,grid:{display:false},ticks:{...axis.ticks,autoSkip:false,maxRotation:60,minRotation:many?45:0,font:{size:many?10:12}}},y:{...axis,beginAtZero:true,grace:'8%',ticks:{...axis.ticks,precision:0}}},
           plugins:{legend:{...legend,position:'top',labels:{...legend.labels,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},tooltip:{...tt,callbacks:{title:it=>full[it[0].dataIndex],footer:it=>{const i=it[0].dataIndex;return 'Delivered vs issued: '+pct(del[i],cre[i]);}}}}}}));
@@ -1926,11 +1937,9 @@ function dashRender(){
     if(st.onb===null) empty('o2','The Onboarding table is not set up yet.');
     else if(!tM&&!tA) empty('o2','No new onboarding cards in '+scopeY+'.');
     else {
-      const dstat=(d,v)=>'<div style="flex:1 1 150px;border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,color-mix(in srgb,'+DCOL[d]+' 14%,var(--bg)),var(--bg) 75%);border:1px solid color-mix(in srgb,'+DCOL[d]+' 30%,transparent);position:relative;overflow:hidden">'+
-        '<span style="position:absolute;left:0;top:0;bottom:0;width:4px;background:'+DCOL[d]+'"></span><div style="font-size:12px;font-weight:700;color:'+DCOL[d]+'">'+d+'</div>'+
-        '<div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:24px;font-weight:800">'+v.toLocaleString()+'</span><span class="hint" style="margin:0">new cards · '+pct(v,tM+tA)+'</span></div></div>';
-      $('o2').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 12px">'+DEPS.map(d=>dstat(d,d==='MSD'?tM:tA)).join('')+
-        '<div style="flex:1 1 150px;border-radius:12px;padding:10px 14px;color:#fff;background:linear-gradient(120deg,#00324f,#004973 55%,#0a7bb5)"><div style="font-size:12px;font-weight:700;opacity:.85">TOTAL NEW ('+scopeY.toUpperCase()+')</div><div style="font-size:24px;font-weight:800">'+(tM+tA).toLocaleString()+'</div></div></div>'+
+      const box3=(lbl,dot,v,sub)=>'<div style="flex:1 1 150px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--hint)">'+(dot?'<span style="width:8px;height:8px;border-radius:50%;background:'+dot+'"></span>':'')+lbl+'</div>'+
+        '<div style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font-size:24px;font-weight:800">'+v.toLocaleString()+'</span>'+(sub?'<span class="hint" style="margin:0">'+sub+'</span>':'')+'</div></div>';
+      $('o2').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 12px">'+DEPS.map(d=>{ const v=d==='MSD'?tM:tA; return box3(d,DCOL[d],v,'new cards · '+pct(v,tM+tA)); }).join('')+box3('Total new','',tM+tA,'')+'</div>'+
         '<div style="position:relative;height:290px"><canvas></canvas></div>';
       const vL={id:'o2lbl',afterDatasetsDraw(ch){ if(many) return; const c=ch.ctx; c.save(); c.font='600 10px '+Chart.defaults.font.family; c.fillStyle=P.text; c.textAlign='center';
         ch.data.datasets.forEach((ds,k)=>{ const m=ch.getDatasetMeta(k); if(m.hidden) return; m.data.forEach((b,i)=>{ if(ds.data[i]) c.fillText(ds.data[i],b.x,b.y-5); }); }); c.restore(); }};
@@ -1959,7 +1968,7 @@ function dashRender(){
         c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('Activation rate',cx,cy+15); c.restore(); }};
       DASH.charts.push(new Chart($('o3').querySelector('canvas'),{type:'doughnut',plugins:[ctr],
         data:{labels:ks.map(k=>k+' · '+by[k]),datasets:[{data:ks.map(k=>by[k]),backgroundColor:ks.map(k=>OCOL[k]),borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-        options:{maintainAspectRatio:false,cutout:'66%',layout:{padding:6},plugins:{legend:{...legend,position:'bottom'},tooltip:{...tt,callbacks:{label:c=>' '+c.label+' ('+pct(c.parsed,n)+')'}}}}}));
+        options:{maintainAspectRatio:false,cutout:'76%',layout:{padding:6},plugins:{legend:{...legend,position:'bottom'},tooltip:{...tt,callbacks:{label:c=>' '+c.label+' ('+pct(c.parsed,n)+')'}}}}}));
     }
 
     // o4) top 5 onboarding staff — counted cards, new + re-issue
@@ -1969,10 +1978,9 @@ function dashRender(){
     EXP.o4={h:['#','Staff name','New onboarding','Re-issue','Total cards','Activation rate','MSD','MADD'],r:staff.map((x,i)=>[i+1,x.nm,x.n,x.r,x.n+x.r,pct(x.a,x.n+x.r),x.d.MSD||0,x.d.MADD||0])};
     if(st.onb===null) empty('o4','The Onboarding table is not set up yet.');
     else if(!top.length) empty('o4','No onboarding cards in '+scopeY+'.');
-    else DASH.charts.push(new Chart(canvas('o4',Math.max(220,top.length*46+70)),{type:'bar',plugins:[endLbl],
-      data:{labels:top.map((x,i)=>['🥇','🥈','🥉','4.','5.'][i]+' '+x.nm),datasets:[{label:'New onboarding',data:top.map(x=>x.n),...bar(P.s1)},{label:'Re-issue',data:top.map(x=>x.r),...bar(P.s4),borderWidth:{top:0,right:0,bottom:0,left:2}}]},
-      options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:34}},scales:{x:{...axis,stacked:true,beginAtZero:true,ticks:{...axis.ticks,precision:0}},y:{...axis,stacked:true,grid:{display:false},ticks:{...axis.ticks,font:{size:12,weight:'600'},color:P.text}}},
-        plugins:{legend,tooltip:{...tt,mode:'index',callbacks:{footer:it=>{const x=top[it[0].dataIndex];return 'Total: '+(x.n+x.r)+' · Activation rate: '+pct(x.a,x.n+x.r)+' · '+ONB_DEPTS.filter(d=>x.d[d]).map(d=>d+' '+x.d[d]).join(' / ');}}}}}}));
+    else { const mx=Math.max(...top.map(x=>x.n+x.r));
+      $('o4').innerHTML=rankList(top.map(x=>({l:x.nm,v:x.n+x.r,seg:[[x.n,P.s1],[x.r,P.s4]],x:pct(x.a,x.n+x.r),tip:x.n+' new · '+x.r+' re-issue · activation '+pct(x.a,x.n+x.r)})),mx)+
+        '<div class="hint" style="margin:8px 0 0;display:flex;gap:14px"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.s1+'"></i> New</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.s4+'"></i> Re-issue</span><span style="margin-left:auto">% = activation</span></div>'; }
   }
 
   // f1) interest & late payment fee: monthly stacked, with a year filter
@@ -1988,17 +1996,15 @@ function dashRender(){
     else {
       const ti=F.reduce((a,r)=>a+iv(r),0), tl=F.reduce((a,r)=>a+lv(r),0);
       const stat=(l,v,c)=>'<div><div class="hint" style="margin:0">'+l+'</div><div style="font-size:22px;font-weight:800'+(c?';color:'+c:'')+'">'+v+'</div></div>';
-      $('f1').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:10px 28px;margin:2px 0 10px">'+
-          stat('Interest Fee ('+scopeL+')',money0(ti),P.s1)+stat('Late Payment Fee ('+scopeL+')',money0(tl),P.s2)+stat('Total ('+scopeL+')',money0(ti+tl))+'</div>'+
-        '<div style="position:relative;height:340px"><canvas id="f1m"></canvas></div>';
+      $('f1').innerHTML='<div style="position:relative;height:320px"><canvas id="f1m"></canvas></div>';
       const monthTotals=F.map(r=>iv(r)+lv(r));
       const totLbl={id:'feeTot',afterDatasetsDraw(ch){ if(ch.getDatasetMeta(0).hidden||ch.getDatasetMeta(1).hidden) return; const c=ch.ctx, m=ch.getDatasetMeta(1);
         c.save(); c.font='600 10px '+Chart.defaults.font.family; c.fillStyle=P.text; c.textAlign='center';
         m.data.forEach((b,i)=>{ if(monthTotals[i]) c.fillText(Math.round(monthTotals[i]).toLocaleString('en-US'),b.x,b.y-5); }); c.restore(); }};
-      DASH.charts.push(new Chart($('f1m'),{type:'bar',plugins:[totLbl],
+      DASH.charts.push(new Chart($('f1m'),{type:'line',plugins:[totLbl],
         data:{labels:F.map(r=>monLbl(r.month)),datasets:[
-          {label:'Interest Fee',data:F.map(iv),...bar(P.s1),borderRadius:0,stack:'f'},
-          {label:'Late Payment Fee',data:F.map(lv),...bar(P.s2),stack:'f'}]},
+          {label:'Interest Fee',data:F.map(iv),...area(P.s1),stack:'f'},
+          {label:'Late Payment Fee',data:F.map(lv),...area(P.s2),fill:'-1',stack:'f'}]},
         options:{maintainAspectRatio:false,layout:{padding:{top:16}},interaction:{mode:'index',intersect:false},
           scales:{x:{...axis,stacked:true,grid:{display:false},ticks:{...axis.ticks,maxRotation:60,minRotation:F.length>12?45:0,autoSkip:false,font:{size:10}}},
                   y:{...axis,stacked:true,beginAtZero:true,grace:'6%',ticks:{...axis.ticks,callback:v=>money0(v)}}},
@@ -2017,22 +2023,15 @@ function dashRender(){
     if(st.onb===null) empty('o5','The Onboarding table is not set up yet.');
     else if(!NA.length) empty('o5','No C-Declared (not activated) cards in '+scopeP+(DEP?' · '+DEP:'')+' 🎉');
     else {
-      $('o5').innerHTML='<div class="dash-split"><div style="min-width:0"><div style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px">'+
-          BK.map((b,i)=>'<div style="flex:1 1 90px;border-radius:10px;padding:8px 10px;border:1px solid color-mix(in srgb,'+b[3]+' 35%,transparent);background:color-mix(in srgb,'+b[3]+' 9%,var(--bg))">'+
-            '<div style="font-size:11.5px;font-weight:700;color:'+b[3]+'">'+b[0]+'</div><div style="font-size:22px;font-weight:800">'+cnt[i]+'</div></div>').join('')+'</div>'+
-          '<div style="position:relative;height:200px"><canvas></canvas></div></div>'+
+      const mxA=Math.max(...cnt,1);
+      $('o5').innerHTML='<div class="dash-split"><div style="min-width:0">'+BK.map((b,i)=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:3px;background:'+b[3]+'"></span><span style="width:80px;color:var(--hint)">'+b[0]+'</span><div class="lbar"><i style="width:'+(cnt[i]*100/mxA).toFixed(1)+'%;background:'+b[3]+'"></i></div><b style="min-width:36px;text-align:right">'+cnt[i]+'</b></div>').join('')+'</div>'+
         '<div style="min-width:0"><div class="hint" style="margin:0 0 6px;font-weight:600">Oldest not-activated cards</div>'+
           '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Customer</th><th>Staff</th><th>Dept</th><th style="text-align:right">Days</th></tr></thead><tbody>'+
           NA.slice(0,8).map(r=>{ const b=BK.find(x=>r._age>=x[1]&&r._age<=x[2]);
             return '<tr><td style="font-weight:600">'+escHtml(r.customer_name)+'<div class="hint" style="margin:0;font-size:11px">'+escHtml(r.merchant_name||'')+'</div></td><td>'+escHtml(r.staff_name||'—')+'</td><td>'+onbDept(r.department)+'</td>'+
               '<td style="text-align:right"><span class="pill" style="background:color-mix(in srgb,'+b[3]+' 15%,transparent);color:'+b[3]+';font-weight:700">'+r._age+'</span></td></tr>'; }).join('')+
           '</tbody></table></div>'+(NA.length>8?'<div class="hint" style="margin:6px 0 0">Showing 8 of '+NA.length+' — Excel has the full list.</div>':'')+'</div></div>';
-      DASH.charts.push(new Chart($('o5').querySelector('canvas'),{type:'bar',
-        data:{labels:BK.map(b=>b[0]),datasets:[{label:'Not activated cards',data:cnt,...bar(P.warn),backgroundColor:BK.map(b=>b[3]),maxBarThickness:56}]},
-        options:{maintainAspectRatio:false,layout:{padding:{top:16}},scales:{x:{...axis,grid:{display:false}},y:{...axis,beginAtZero:true,grace:'10%',ticks:{...axis.ticks,precision:0}}},
-          plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.parsed.y+' cards ('+pct(c.parsed.y,NA.length)+')'}}}},
-        plugins:[{id:'o5lbl',afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.font='700 11px '+Chart.defaults.font.family; c.fillStyle=P.text; c.textAlign='center';
-          ch.getDatasetMeta(0).data.forEach((b,i)=>{ if(cnt[i]) c.fillText(cnt[i],b.x,b.y-6); }); c.restore(); }}]}));
+
     } }
 
   // o6) onboarding staff performance — quantity and activation quality
@@ -2049,7 +2048,7 @@ function dashRender(){
       $('o6').innerHTML='<div style="overflow-x:auto"><table class="htable"><thead><tr><th>#</th><th>Staff name</th><th>Department</th><th style="text-align:right">New</th><th style="text-align:right">Re-issue</th><th style="text-align:right">Total</th>'+
         '<th style="text-align:right">Activated</th><th style="text-align:right">Not activated</th><th style="text-align:right">Closed</th><th style="min-width:170px">Activation rate</th></tr></thead><tbody>'+
         rows.slice(0,10).map((x,i)=>{ const p=Math.round(x.rate*100), c=rc(x.rate);
-          return '<tr><td>'+(['🥇','🥈','🥉'][i]||i+1)+'</td><td style="font-weight:600">'+escHtml(x.nm)+'</td><td>'+ONB_DEPTS.filter(d=>x.d[d]).map(d=>'<span class="pill" style="background:color-mix(in srgb,'+(d==='MSD'?P.s1:P.s3)+' 14%,transparent);color:'+(d==='MSD'?P.s1:P.s3)+';margin-right:3px">'+d+' '+x.d[d]+'</span>').join('')+'</td>'+
+          return '<tr><td style="font-weight:700;color:'+(i===0?'#b45309':'var(--hint)')+'">'+(i+1)+'</td><td style="font-weight:600">'+escHtml(x.nm)+'</td><td>'+ONB_DEPTS.filter(d=>x.d[d]).map(d=>'<span class="pill" style="background:color-mix(in srgb,'+(d==='MSD'?P.s1:P.s3)+' 14%,transparent);color:'+(d==='MSD'?P.s1:P.s3)+';margin-right:3px">'+d+' '+x.d[d]+'</span>').join('')+'</td>'+
             '<td style="text-align:right">'+x.n+'</td><td style="text-align:right">'+x.re+'</td><td style="text-align:right;font-weight:700">'+x.t+'</td><td style="text-align:right">'+x.on+'</td>'+
             '<td style="text-align:right;'+(x.na?'color:'+P.serious+';font-weight:700':'')+'">'+x.na+'</td><td style="text-align:right">'+x.cl+'</td>'+
             '<td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><div style="width:'+p+'%;height:100%;background:'+c+';border-radius:4px"></div></div><span style="width:38px;text-align:right;font-weight:700;color:'+c+'">'+p+'%</span></div></td></tr>'; }).join('')+
@@ -2127,25 +2126,15 @@ function dashRender(){
     else if(!LP.length){ $('l1').innerHTML='<div class="empty" style="padding:30px 0">No late payment cases yet — add them on the Late Payment page.</div>'; }
     else {
       const stat=(l,v,c)=>'<div><div class="hint" style="margin:0">'+l+'</div><div style="font-size:22px;font-weight:800'+(c?';color:'+c:'')+'">'+v+'</div></div>';
-      $('l1').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:10px 28px;margin:2px 0 10px">'+stat('Late payment cases ('+scopeY+')',tL,P.s1)+stat('Repayment cases ('+scopeY+')',tR,P.s2)+stat('Repaid vs late',pct(tR,tL))+'</div>'+
-        '<div style="display:flex;flex-wrap:wrap;gap:18px">'+
-          '<div style="flex:2 1 420px;min-width:0"><div class="hint" style="margin:0 0 4px;font-weight:600">Monthly: Late Payment vs Repayment cases</div><div style="position:relative;height:300px"><canvas id="l1m"></canvas></div></div>'+
-          '<div style="flex:1 1 300px;min-width:0"><div class="hint" style="margin:0 0 4px;font-weight:600">Late Payment (3 months): Resolved vs Outstanding</div>'+
-            (three.length?'<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><div style="position:relative;height:230px;flex:1 1 200px;min-width:180px"><canvas id="l1d"></canvas></div>'+
-              '<div style="flex:1 1 190px;display:flex;flex-direction:column;gap:10px">'+
-                gKeys.map(k=>{ const c=gCol[k], n=grp[k].length, sh=three.length?n/three.length:0, ico={Resolved:''+ic('check'),Outstanding:''+ic('alert'),'Write Off':''+ic('archive')+''}[k];
-                  return '<div style="position:relative;overflow:hidden;border-radius:12px;padding:11px 12px 10px 14px;background:linear-gradient(135deg,color-mix(in srgb,'+c+' 13%,var(--bg)),var(--bg) 70%);border:1px solid color-mix(in srgb,'+c+' 30%,transparent);box-shadow:0 2px 8px color-mix(in srgb,'+c+' 14%,transparent)">'+
-                    '<span style="position:absolute;left:0;top:0;bottom:0;width:4px;background:'+c+'"></span>'+
-                    '<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,'+c+' 18%,transparent);color:'+c+';font-size:14px">'+ico+'</span>'+
-                      '<span style="font-weight:700;font-size:13px;color:'+c+'">'+k+'</span><span style="margin-left:auto;font-size:11.5px;font-weight:700;color:'+c+'">'+(sh*100).toFixed(1)+'%</span></div>'+
-                    '<div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span style="font-size:22px;font-weight:800;line-height:1">'+n+'</span><span style="font-size:12px;color:var(--hint)">case'+(n===1?'':'s')+'</span>'+
-                      '<span style="margin-left:auto;font-size:15px;font-weight:700">'+money(amt(grp[k]))+'</span></div>'+
-                    '<div style="height:5px;border-radius:3px;background:color-mix(in srgb,'+c+' 15%,transparent);margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:'+(sh*100).toFixed(1)+'%;background:'+c+';border-radius:3px"></i></div></div>'; }).join('')+'</div></div>'
-              :'<div class="empty" style="padding:30px 0">No 3-month cases in '+scopeY+'.</div>')+'</div></div>';
+      $('l1').innerHTML='<div style="position:relative;height:300px"><canvas id="l1m"></canvas></div>';
+      $('l2').innerHTML=three.length?'<div style="position:relative;height:190px"><canvas id="l1d"></canvas></div><div style="margin-top:10px">'+
+        gKeys.map(k=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:50%;background:'+gCol[k]+'"></span><span style="flex:1;color:var(--hint)">'+k+'</span><b>'+grp[k].length+'</b><span class="hint" style="margin:0;min-width:84px;text-align:right">'+money(amt(grp[k]))+'</span></div>').join('')+'</div>'
+        :'<div class="empty" style="padding:30px 0">No 3-month cases in '+scopeY+'.</div>';
+      EXP.l2={h:['Group','Cases','Amount (USD)','Share'],r:gKeys.map(k=>[k,grp[k].length,amt(grp[k]),pct(grp[k].length,three.length)])};
       const vLbl={id:'lpBarLbl',afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.font='600 10px '+Chart.defaults.font.family; c.fillStyle=P.text; c.textAlign='center';
         ch.data.datasets.forEach((ds,k)=>{ const m=ch.getDatasetMeta(k); if(m.hidden) return; m.data.forEach((b,i)=>{ if(ds.data[i]) c.fillText(ds.data[i],b.x,b.y-5); }); }); c.restore(); }};
       DASH.charts.push(new Chart($('l1m'),{type:'bar',plugins:[vLbl],
-        data:{labels:mLbl,datasets:[{label:'Late Payment',data:late,...bar(P.s1)},{label:'Repayment',data:rep,...bar(P.s2)}]},
+        data:{labels:mLbl,datasets:[{label:'Late Payment',data:late,...bar(P.crit)},{label:'Repayment',data:rep,...bar(P.good)}]},
         options:{maintainAspectRatio:false,layout:{padding:{top:16}},interaction:{mode:'index',intersect:false},
           scales:{x:{...axis,grid:{display:false},ticks:{...axis.ticks,autoSkip:false,maxRotation:60,minRotation:n>14?45:0,font:{size:n>14?10:12}}},y:{...axis,beginAtZero:true,grace:'8%',ticks:{...axis.ticks,precision:0}}},
           plugins:{legend:{...legend,position:'top'},tooltip:{...tt,callbacks:{title:it=>mFull[it[0].dataIndex]}}}}}));
@@ -2153,10 +2142,10 @@ function dashRender(){
         const pctLbl={id:'lpPct',afterDatasetsDraw(ch){ const c=ch.ctx, m=ch.getDatasetMeta(0), tot=three.length; c.save(); c.font='700 12px '+Chart.defaults.font.family; c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle';
           m.data.forEach((a,i)=>{ const v=ch.data.datasets[0].data[i]; if(!v) return; const p=a.tooltipPosition(); c.fillText((v*100/tot).toFixed(1)+'%',p.x,p.y); });
           if(m.data[0]){ const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 28px '+Chart.defaults.font.family; c.fillText(String(tot),cx,cy-8);
-            c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('Total Case'+(tot===1?'':'s'),cx,cy+16); }
+            c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText(tot===1?'case':'cases',cx,cy+16); }
           c.restore(); }};
         DASH.charts.push(new Chart($('l1d'),{type:'doughnut',plugins:[pctLbl],data:{labels:gKeys,datasets:[{data:gKeys.map(k=>grp[k].length),backgroundColor:gKeys.map(k=>gCol[k]),borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-          options:{maintainAspectRatio:false,cutout:'62%',layout:{padding:6},plugins:{legend:{...legend,position:'bottom'},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw+' case'+(c.raw===1?'':'s')+' · '+money(amt(grp[c.label]))}}}}}));
+          options:{maintainAspectRatio:false,cutout:'76%',layout:{padding:6},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label+': '+c.raw+' case'+(c.raw===1?'':'s')+' · '+money(amt(grp[c.label]))}}}}}));
       }
     } }
 
@@ -2173,7 +2162,7 @@ function dashRender(){
       const cx=m.data[0].x, cy=m.data[0].y; c.fillStyle=P.text; c.font='800 26px '+Chart.defaults.font.family; c.fillText(pct(byState['Delivered']||0,tot),cx,cy-8);
       c.fillStyle=P.muted; c.font='500 12px '+Chart.defaults.font.family; c.fillText('delivered',cx,cy+15); c.restore(); }};
     DASH.charts.push(new Chart(canvas('c1',200),{type:'doughnut',plugins:[ctr],data:{labels:sLabels.map(k=>k+' · '+byState[k]+' ('+pct(byState[k],cards.length)+')'),datasets:[{data:sLabels.map(k=>byState[k]),backgroundColor:cols,borderColor:P.surface,borderWidth:2,borderRadius:6,spacing:2,hoverOffset:8}]},
-      options:{maintainAspectRatio:false,cutout:'64%',layout:{padding:6},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label}}}}}));
+      options:{maintainAspectRatio:false,cutout:'76%',layout:{padding:6},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.label}}}}}));
     $('c1').insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+sLabels.map((k,i)=>'<div class="lrow"><span style="width:10px;height:10px;border-radius:50%;background:'+cols[i]+'"></span><span style="flex:1;color:var(--hint)">'+escHtml(k)+'</span><b>'+byState[k].toLocaleString()+'</b><span class="hint" style="margin:0;width:38px;text-align:right">'+pct(byState[k],cards.length)+'</span></div>').join('')+'</div>');
   }
 
@@ -2239,20 +2228,16 @@ function dashRender(){
   const uStates=order.filter(k=>stSeen[k]).concat(Object.keys(stSeen).filter(k=>!order.includes(k)).sort());
   const units=Object.keys(U).sort((a,b)=>U[b].t-U[a].t);
   EXP.c4={h:['Unit'].concat(uStates,['Total','Delivered rate']),r:units.map(u=>[u].concat(uStates.map(k=>U[u][k]||0),[U[u].t,pct(U[u].d,U[u].t)]))};
-  if(!units.length) empty('c4'); else { let ui=0;
-    DASH.charts.push(new Chart(canvas('c4',Math.max(200,units.length*42+70)),{type:'bar',plugins:[endLbl],data:{labels:units,datasets:uStates.map((k,i)=>({label:k,data:units.map(u=>U[u][k]||0),...bar(stateColor(k)||extra[(ui++)%extra.length]),borderWidth:{top:0,right:0,bottom:0,left:i?2:0}}))},
-      options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:34}},scales:{x:{...axis,stacked:true,beginAtZero:true,ticks:{...axis.ticks,precision:0}},y:{...axis,stacked:true,grid:{display:false}}},
-        plugins:{legend,tooltip:{...tt,mode:'index',callbacks:{footer:it=>{const u=units[it[0].dataIndex];return 'Total: '+U[u].t+' · Delivered rate: '+pct(U[u].d,U[u].t);}}}}}})); }
+  if(!units.length) empty('c4'); else { const mx=Math.max(...units.map(u=>U[u].t));
+    $('c4').innerHTML=rankList(units.map(u=>({l:u,v:U[u].t,seg:[[U[u].d,P.good],[U[u].t-U[u].d,hexA(P.good,.28)]],x:pct(U[u].d,U[u].t),tip:U[u].d+' delivered of '+U[u].t+' records'})),mx)+
+      '<div class="hint" style="margin:8px 0 0;display:flex;gap:14px"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+P.good+'"></i> Delivered</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+hexA(P.good,.28)+'"></i> Other</span></div>'; }
 
   // 5) top branches
   const B={}; subs.forEach(s=>{ const b=branchCode(s.branch_code).replace(/^0+(?=\d)/,'')||'(none)'; B[b]=B[b]||{t:0,d:0,l:branchLabel(s.branch_code)||'(none)'}; B[b].t++; if(lc(s.delivery_card_status)==='delivered')B[b].d++; });
   const brs=Object.keys(B).sort((a,b)=>B[b].t-B[a].t).slice(0,10);
   const bName=b=>{ const l=B[b].l, i=l.indexOf(' - '); return i>0?l.slice(i+3):''; }, bShort=b=>{ const l=B[b].l; return l.length>42?l.slice(0,40)+'…':l; };
   EXP.c5={h:['Branch code','Branch name','Delivery records','Delivered','Delivered rate'],r:Object.keys(B).sort((a,b)=>B[b].t-B[a].t).map(b=>[b,bName(b),B[b].t,B[b].d,pct(B[b].d,B[b].t)])};
-  if(!brs.length) empty('c5'); else
-    DASH.charts.push(new Chart(canvas('c5',Math.max(200,brs.length*30+40)),{type:'bar',plugins:[endLbl],data:{labels:brs.map(bShort),datasets:[{label:'Delivery records',data:brs.map(b=>B[b].t),...bar(P.s1)}]},
-      options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:34}},scales:{x:{...axis,beginAtZero:true,ticks:{...axis.ticks,precision:0}},y:{...axis,grid:{display:false}}},
-        plugins:{legend:{display:false},tooltip:{...tt,callbacks:{title:it=>B[brs[it[0].dataIndex]].l,label:c=>' '+c.parsed.x+' records',afterLabel:c=>' Delivered: '+B[brs[c.dataIndex]].d+' ('+pct(B[brs[c.dataIndex]].d,B[brs[c.dataIndex]].t)+')'}}}}}));
+  if(!brs.length) empty('c5'); else $('c5').innerHTML=rankList(brs.map(b=>({l:bShort(b),v:B[b].t,c:P.s1,x:pct(B[b].d,B[b].t),tip:B[b].d+' delivered'})),B[brs[0]].t);
 
   // 6) new vs reissue over time + top reasons
   const NR={}; cards.forEach(r=>{ const k=keyOf(r.create_date); if(!k)return; NR[k]=NR[k]||{n:0,r:0}; isNew(r)?NR[k].n++:NR[k].r++; });
@@ -2279,10 +2264,10 @@ function dashRender(){
       (staff.length>5?'<div class="hint" style="margin:8px 0 0">Excel has all '+staff.length+' staff.</div>':''); }
 
   // Excel buttons
-  const names={d0:'delivery_overview',o5:'not_activated_cards_by_age',o6:'onboarding_staff_performance',k1:'collections_overview',k3:'person_in_charge_performance',o1:'onboarding_overview',o2:'new_onboarding_msd_vs_madd',o3:'card_activation_rate',o4:'top_onboarding_staff',c0:'issued_vs_delivered',l1:'late_payment_vs_repayment',f1:'interest_and_late_fees',c1:'delivery_status',c2:'pending_by_age',c3:'deliveries_over_time',c4:'deliveries_by_unit',c5:'deliveries_by_branch',c6:'new_vs_reissue',c7:'top_delivery_staff',c8:'pending_by_region'};
+  const names={l2:'late_payment_3_month_cases',d0:'delivery_overview',o5:'not_activated_cards_by_age',o6:'onboarding_staff_performance',k1:'collections_overview',k3:'person_in_charge_performance',o1:'onboarding_overview',o2:'new_onboarding_msd_vs_madd',o3:'card_activation_rate',o4:'top_onboarding_staff',c0:'issued_vs_delivered',l1:'late_payment_vs_repayment',f1:'interest_and_late_fees',c1:'delivery_status',c2:'pending_by_age',c3:'deliveries_over_time',c4:'deliveries_by_unit',c5:'deliveries_by_branch',c6:'new_vs_reissue',c7:'top_delivery_staff',c8:'pending_by_region'};
   $('dGrid').querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{ const id=b.getAttribute('data-dx'), e=EXP[id];
     if(!e||!e.r.length) return popup('Nothing to export for this period.');
-    if(id==='f1'||id==='l1'||id[0]==='o'||id[0]==='k') return exportXlsx(names[id]+'.xlsx',e.h,e.r);
+    if(id==='f1'||id==='l1'||id==='l2'||id[0]==='o'||id[0]==='k') return exportXlsx(names[id]+'.xlsx',e.h,e.r);
     let rows=e.r; if(id==='c6'&&reasons.length){ rows=rows.concat([[],['Top reissue reasons','Cards']]).concat(reasons.map(x=>[x.label,x.c])); }
     exportXlsx(names[id]+'.xlsx',e.h,rows); });
 }
