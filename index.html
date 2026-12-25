@@ -337,6 +337,21 @@
   .dash-title{font-size:15px!important}.dgrid .dash-card{box-shadow:0 1px 2px rgba(16,24,40,.04)!important;border-radius:14px!important}
   .kpi{border-radius:14px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)!important}
   .btn-xs.dx{background:transparent!important;color:var(--hint)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+  .pc-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start;max-width:1000px}
+  .pc-side{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px 12px;margin:0;text-align:center}
+  .pc-av{position:relative;cursor:pointer;border-radius:50%}.pc-av img{width:88px;height:88px;border-radius:50%;object-fit:cover;display:block;border:1px solid var(--line);background:var(--card)}
+  .pc-cam{position:absolute;right:0;bottom:0;width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}.pc-cam .ico{width:13px;height:13px}
+  .pc-name{font-size:17px;font-weight:700}
+  .pc-menu{display:flex;flex-direction:column;gap:2px;width:100%;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .pc-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+  .pc-menu button .ico{width:17px;height:17px}.pc-menu button:hover{background:var(--card)}
+  .pc-menu button.on{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}.pc-menu button.out{color:var(--danger);margin-top:4px}
+  .pc-main{padding:22px;margin:0}.pc-title{font-size:17px;font-weight:700;margin-bottom:16px}
+  .pc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}.pc-grid.one{grid-template-columns:minmax(0,420px)}
+  .pc-f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--hint)}.pc-f input{margin:0;font-weight:400}
+  .pc-act{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  @media(max-width:767px){.pc-wrap{grid-template-columns:1fr}.pc-grid{grid-template-columns:1fr}.pc-menu{flex-direction:row;flex-wrap:wrap}.pc-menu button{flex:1 1 auto;justify-content:center}}
+  .userchip{cursor:pointer;border-radius:999px;padding:2px 6px 2px 2px}.userchip:hover{background:var(--card)}
 </style>
 </head>
 <body>
@@ -403,7 +418,7 @@
         <div class="tb-right">
           <button class="themebtn" id="refreshBtn" title="Refresh — load the latest data and app version" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
           <button class="themebtn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme"></button>
-          <div class="userchip">
+          <div class="userchip" id="userChip" role="button" tabindex="0" title="My profile" aria-label="Open my profile">
             <img class="avatar" id="tbAvatar" alt="">
             <div class="ubx"><div class="uname" id="uname"></div><div class="urole" id="urole"></div></div>
           </div>
@@ -3180,23 +3195,56 @@ function renderUploader(host,onDone){
 }
 
 /* ---------- PROFILE ---------- */
-function viewProfile(){
-  const p=PROFILE||{}, ea=escHtml;
-  const em=p.email||(ME&&ME.email)||'';
-  $('main').innerHTML='<h2>My profile</h2><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">'+
-    '<div class="card" style="padding:16px;flex:2 1 380px;margin:0">'+
-      '<div class="pf-head"><img src="'+ea(p.avatar_url||AV_PH)+'" alt="">'+
-        '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">'+ea(p.full_name||'—')+'</div>'+
-        '<div class="hint">'+ea(ROLE_LABEL(p.role))+'</div></div>'+
-        '<button class="btn-sm" id="pEdit" style="background:var(--accent);padding:9px 18px">'+ic('pencil')+' Edit</button></div>'+
-      kv('Full name',p.full_name)+kv('Staff ID',p.staff_id)+kv('Contact number',p.phone)+kv('Email',em)+
-      '<div class="hint" style="margin-top:8px">'+ic('mail')+' Your email is required — the password reset code is sent to this address.</div>'+
-      (em?'':'<div class="msg show bad" style="margin-top:10px">No email on file. Click Edit and add your email so you can reset your password.</div>')+
-    '</div><div class="card" style="padding:16px;flex:1 1 240px;margin:0"><div style="font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px">'+ic('lock')+' Password</div>'+
-    '<button type="button" class="tb-btn" id="pPw">Change password</button></div></div>';
-  $('pPw').onclick=()=>{ forcePasswordModal(); const o=$('fpBox'); if(!o) return; const t=o.querySelector('div[style*="font-size:17px"]'); if(t){ t.textContent='Change your password'; if(t.nextElementSibling) t.nextElementSibling.remove(); }
-    const out=o.querySelector('#fp_out'); if(out){ out.textContent='Cancel'; out.onclick=()=>o.remove(); } };
-  $('pEdit').onclick=profileModal; tbMove($('pEdit'),false,'pencil','Edit'); $('pEdit').classList.add('pri');
+function viewProfile(tab){
+  const p=PROFILE||{}, ea=escHtml, curEmail=p.email||(ME&&ME.email)||'';
+  const roleCol={admin:'var(--accent)',officer:'var(--ok)',visitor:'var(--hint)'}[p.role]||'var(--hint)';
+  tab=tab==='pw'?'pw':'info'; let newAvatar=null;
+  const F=(id,l,v,req,type,ph)=>'<label class="pc-f"><span>'+l+(req?' <span class="req">*</span>':'')+'</span><input id="'+id+'"'+(type?' type="'+type+'"':'')+' value="'+ea(v||'')+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>';
+  $('main').innerHTML='<h2>My profile</h2><div class="pc-wrap">'+
+    '<aside class="card pc-side">'+
+      '<label class="pc-av" title="Change photo"><img id="pcAv" src="'+ea(p.avatar_url||AV_PH)+'" alt=""><span class="pc-cam">'+ic('pencil')+'</span><input id="pcPhoto" type="file" accept="image/*" hidden></label>'+
+      '<div class="pc-name">'+ea(p.full_name||'—')+'</div><span class="pill" style="background:color-mix(in srgb,'+roleCol+' 14%,transparent);color:'+roleCol+'">'+ea(ROLE_LABEL(p.role))+'</span>'+
+      '<nav class="pc-menu"><button type="button" data-t="info" class="'+(tab==='info'?'on':'')+'">'+ic('user')+'Personal info</button><button type="button" data-t="pw" class="'+(tab==='pw'?'on':'')+'">'+ic('lock')+'Password</button>'+
+        '<button type="button" id="pcOut" class="out">Sign out</button></nav></aside>'+
+    '<section class="card pc-main">'+(tab==='info'?
+      '<div class="pc-title">Personal info</div>'+(curEmail?'':'<div class="msg show bad" style="margin:0 0 12px">No email on file — add your email so you can reset your password.</div>')+
+      '<div class="pc-grid">'+F('pcName','Full name',p.full_name,true)+F('pcStaff','Staff ID',p.staff_id)+F('pcPhone','Contact number',p.phone,false,'tel','Optional')+F('pcEmail','Email',curEmail,true,'email')+'</div>'+
+      '<div class="msg" id="pcMsg"></div><div class="pc-act"><button type="button" class="tb-btn" id="pcReset">Cancel</button><button type="button" class="tb-btn pri" id="pcSave">Save changes</button></div>'
+    :
+      '<div class="pc-title">Password</div><div class="pc-grid one">'+F('pcNew','New password','',true,'password','At least 6 characters')+F('pcNew2','Confirm new password','',true,'password','Type it again')+'</div>'+
+      '<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-top:10px"><input type="checkbox" id="pcShow" style="width:auto;margin:0"> Show passwords</label>'+
+      '<div class="msg" id="pcMsg"></div><div class="pc-act"><button type="button" class="tb-btn pri" id="pcPwSave">Save new password</button></div>')+
+    '</section></div>';
+  const bad=t=>{const m=$('pcMsg');m.className='msg show bad';m.textContent=t;};
+  $('main').querySelectorAll('.pc-menu [data-t]').forEach(b=>b.onclick=()=>viewProfile(b.getAttribute('data-t')));
+  $('pcOut').onclick=()=>{ const so=$('signout'); if(so) so.click(); };
+  $('pcPhoto').onchange=function(){ const f=this.files&&this.files[0]; if(!f) return;
+    const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const sz=220, sc=Math.min(sz/img.width,sz/img.height,1), c=document.createElement('canvas');
+      c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height); newAvatar=c.toDataURL('image/jpeg',0.82); $('pcAv').src=newAvatar;
+      if(tab!=='info'){ viewProfile('info'); } else popup('Photo selected — click Save changes to keep it.'); }; img.src=e.target.result; }; rd.readAsDataURL(f); };
+  if(tab==='info'){
+    $('pcReset').onclick=()=>viewProfile('info');
+    $('pcSave').onclick=async function(){
+      const name=$('pcName').value.trim(), em=$('pcEmail').value.trim();
+      if(!name) return bad('Full name is required.');
+      if(!em) return bad('Email is required — it is used to receive your password reset code.');
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return bad('Enter a valid email address.');
+      this.disabled=true;
+      const upd={full_name:name,staff_id:$('pcStaff').value.trim()||null,phone:$('pcPhone').value.trim()||null}; if(newAvatar) upd.avatar_url=newAvatar;
+      const {error}=await sb.from('profiles').update(upd).eq('id',ME.id);
+      if(error){ this.disabled=false; return bad(/duplicate|unique/i.test(error.message)?'That Staff ID is already used by another user.':error.message); }
+      let note='';
+      if(em.toLowerCase()!==String(curEmail).toLowerCase()){ const {error:ee}=await sb.auth.updateUser({email:em});
+        if(ee) note=' Email was not changed: '+ee.message; else { await sb.from('profiles').update({email:em}).eq('id',ME.id); PROFILE.email=em; note=' Check your inbox to confirm the new email.'; } }
+      Object.assign(PROFILE,upd); $('uname').textContent=PROFILE.full_name||ME.email; if(newAvatar) $('tbAvatar').src=newAvatar;
+      viewProfile('info'); popup('Profile updated.'+note); };
+  } else {
+    $('pcShow').onchange=function(){ ['pcNew','pcNew2'].forEach(id=>$(id).type=this.checked?'text':'password'); };
+    $('pcPwSave').onclick=async function(){ const np=$('pcNew').value, np2=$('pcNew2').value;
+      if(np.length<6) return bad('New password must be at least 6 characters.'); if(np!==np2) return bad('The two passwords do not match.');
+      this.disabled=true; const {error}=await sb.auth.updateUser({password:np}); this.disabled=false;
+      if(error) return bad(error.message); await clearMustChange(); viewProfile('pw'); popup('Password changed.'); };
+  }
 }
 
 /* Mark "must change password" as done for the signed-in user */
@@ -3754,6 +3802,7 @@ function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); cons
 if($('refreshBtn')) $('refreshBtn').onclick=function(){ this.classList.add('spin');
   try{ if(CUR_VIEW) sessionStorage.setItem('cc_back_view',CUR_VIEW); }catch(e){}
   const u=new URL(location.href); u.searchParams.set('r',Date.now()); location.replace(u.toString()); };
+if($('userChip')){ const uc=$('userChip'); uc.onclick=()=>{ if(PROFILE) go('profile'); }; uc.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); uc.click(); } }; }
 if($('themeBtn')) $('themeBtn').onclick=function(){ const dark=!document.body.classList.contains('dark'); const t=dark?'dark':'light'; try{localStorage.setItem('cc_theme',t);}catch(e){} applyTheme(t); if(DASH.state&&$('dGrid')) dashRender(); };
 /* expand / collapse sidebar */
 (function(){ try{ if(localStorage.getItem('cc_sidebar')==='collapsed') document.body.classList.add('sb-collapsed'); }catch(e){}
