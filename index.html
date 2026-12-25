@@ -2870,7 +2870,7 @@ function settingsHolder(){
       return true;
     });
   }
-  const Q_TABS=[['All','',''],['Not yet submitted','__none',''],['Delivered','Delivered',''],['On Hold','On Hold',''],['Not Delivered','Not Delivered',''],['No acceptance form','','no']];
+  const Q_TABS=[['All','',''],['Not yet submitted','__none',''],['Delivered','Delivered',''],['On Hold','On Hold',''],['No acceptance form','','no']];
   function setSel(id,v){ const el=$(id); if(v&&![...el.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.value=o.textContent=v; el.appendChild(o); } el.value=v; }
   function drawTabs(){ const el=$('cTabs'); if(!el) return; const cur=$('cStatus').value, ca=$('cAcc').value;
     el.innerHTML=Q_TABS.map((q,i)=>'<button type="button" class="qtab'+(cur===q[1]&&ca===q[2]?' on':'')+'" data-q="'+i+'">'+q[0]+' <span class="qn">'+matchRows({st:q[1],ac:q[2]}).length.toLocaleString()+'</span></button>').join('');
