@@ -78,6 +78,39 @@
   .bell-n:empty{display:none}
   .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;align-items:start}
   .odrow{cursor:pointer}
+  #setTabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:2px!important;border-bottom:1px solid var(--line);margin-bottom:18px!important}
+  #setTabs::-webkit-scrollbar{display:none}
+  #setTabs .setTab{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none;font-size:13px}
+  #setTabs .setTab .ico{width:16px;height:16px}
+  .sethead{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+  .sh-i{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}.sh-i .ico{width:20px;height:20px}
+  .sh-t{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sh-n{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}
+  .sh-s{font-size:12.5px;color:var(--hint);margin-top:2px}
+  .btn-p{display:inline-flex;align-items:center;gap:6px;flex:none;border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 2px 8px rgba(0,73,115,.22);transition:transform .12s,box-shadow .12s}
+  .btn-p:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,73,115,.3)}.btn-p .ico{width:16px;height:16px}
+  .settool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+  .srch{position:relative;flex:1;min-width:200px}.srch .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--hint);pointer-events:none}
+  .srch input{width:100%;padding-left:36px!important}
+  .btngrp{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+  .btngrp button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:9px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
+  .btngrp button+button{border-left:1px solid var(--line)}.btngrp button:hover{background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--accent)}.btngrp .ico{width:15px;height:15px}
+  .tcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.tcard .htable{margin:0}
+  @media(max-width:640px){
+    .sethead{flex-wrap:wrap}.sethead .btn-p{padding:9px 12px}
+    .srch{min-width:0;flex:1 1 100%}.settool select{flex:1}
+    .btngrp{width:100%}.btngrp button{flex:1;justify-content:center;padding:9px 4px}
+    .tcard{border:0;background:none;overflow:visible;border-radius:0}.tcard>div{overflow:visible!important}
+    .tcard .htable thead{display:none}
+    .tcard .htable,.tcard .htable tbody{display:block;width:100%}
+    .tcard .htable tr{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
+    .tcard .htable td{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0!important;border:0!important;grid-column:2;white-space:normal!important;background:none!important;font-size:13px;min-height:0;text-align:right}
+    .tcard .htable td[data-l]::before{content:attr(data-l);color:var(--hint);font-size:12px;font-weight:500;text-align:left}
+    .tcard .htable td.tt{font-weight:700;font-size:14.5px;justify-content:flex-start;text-align:left;margin-bottom:3px}
+    .tcard .htable td.bc{grid-column:1;grid-row:1;align-self:center;width:auto!important}
+    .tcard .htable tr.rowclick td.tt::after{content:'›';margin-left:auto;color:var(--hint);font-size:22px;font-weight:400;line-height:1}
+    .tcard .htable td:empty{display:none}
+  }
   .regbtn{display:inline-flex;align-items:center;gap:10px;min-width:170px;max-width:240px;justify-content:space-between;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);cursor:pointer;font:inherit;font-size:13px}
   .regbtn .rb{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left;line-height:1.25}.regbtn .rb b{font-weight:700}.regbtn .rb small{font-size:11.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.regbtn.regempty .rb small{color:#dc2626}.regbtn svg{width:14px;height:14px;flex:none;color:var(--hint)}
   .regbtn:hover{border-color:var(--accent)}.regbtn .regmore{color:var(--accent)}
@@ -2442,12 +2475,12 @@ function viewCards(){
   settingsHolder();
 }
 function viewSettings(){
-  const ALLSUBS=[['users','User Role & Permission'],['staff','Staff Information'],['branch','Branch Code'],['unit','Delivery by (Unit)'],['status','Credit Card Status'],['alerts','Telegram Alert']];
+  const ALLSUBS=[['users','User Role & Permission','keylock'],['staff','Staff Information','user'],['branch','Branch Code','pin'],['unit','Delivery by (Unit)','truck'],['status','Credit Card Status','card'],['alerts','Telegram Alert','megaphone']];
   const subs=IS_ADMIN()?ALLSUBS:ALLSUBS.filter(x=>x[0]==='staff');   // Operator: Staff Information only
   $('main').innerHTML='<h2>Settings</h2><div id="setTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+
-    subs.map(s=>'<button class="setTab" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div><div id="setBody"></div>';
+    subs.map(s=>'<button class="setTab" data-s="'+s[0]+'">'+ic(s[2])+'<span>'+s[1]+'</span></button>').join('')+'</div><div id="setBody"></div>';
   const tabs=$('setTabs').querySelectorAll('.setTab');
-  function open(key){ tabs.forEach(t=>t.classList.toggle('active',t.getAttribute('data-s')===key));
+  function open(key){ tabs.forEach(t=>{ const on=t.getAttribute('data-s')===key; t.classList.toggle('active',on); if(on&&t.scrollIntoView) t.scrollIntoView({block:'nearest',inline:'nearest'}); });
     if(key==='users')settingsUsers(); else if(key==='staff')settingsStaff(); else if(key==='alerts')settingsAlerts(); else settingsRef(key); }
   tabs.forEach(t=>t.onclick=()=>open(t.getAttribute('data-s')));
   open(subs[0][0]);
@@ -2585,19 +2618,10 @@ async function settingsStaff(){
   const units=[...new Set((OPTIONS.unit||[]).concat(ALL.map(r=>r.unit).filter(Boolean)))];
   const btn=(id,txt,bg)=>'<button class="btn-sm" id="'+id+'" style="background:'+bg+';padding:9px 14px">'+txt+'</button>';
   body.innerHTML=
-    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">'+
-      '<input id="nsId" inputmode="numeric" placeholder="Staff ID" style="flex:0 1 120px;min-width:100px">'+
-      '<input id="nsName" placeholder="Name (CAPITAL LETTERS)" style="flex:2 1 200px">'+
-      '<input id="nsBr" inputmode="numeric" placeholder="Branch Code" style="flex:0 1 130px;min-width:110px">'+
-      '<select id="nsUnit" style="flex:1 1 220px;width:auto">'+units.map(u=>'<option'+(u===STAFF_DEFAULT_UNIT?' selected':'')+'>'+ea(u)+'</option>').join('')+'</select>'+
-      '<button class="btn-sm" style="background:var(--accent);padding:10px 14px" id="nsAdd">Add</button></div>'+
-    '<div class="card" style="padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
-      '<input id="stQ" placeholder="Search Staff ID, name or branch…" style="flex:1;min-width:200px">'+
-      '<select id="stUnitF" style="width:auto"><option value="">All units</option>'+units.map(u=>'<option>'+ea(u)+'</option>').join('')+'</select>'+
-      btn('stUp',ic('upload')+' Upload file','var(--ok)')+btn('stTpl',ic('download')+' Template','#6b7280')+btn('stExp','Export Excel','var(--accent)')+
-      '<input type="file" id="stFile" accept=".xlsx,.xls,.csv" style="display:none"></div>'+
-    '<div class="hint" style="margin:0 0 8px">Upload a staff list with <b>ID</b>, <b>Name</b>, <b>Position</b> and <b>Branch Code</b> (your HR file works as it is). A Staff ID that already exists is <b>updated</b>; new ones are added. '+
-      'On the Submit form, typing a Staff ID fills in Branch Code, Delivery Name and Unit. Tick the boxes to remove many at once.</div>'+
+    setHead('user','Staff Information','Staff ID fills Branch, Delivery Name and Unit on the Submit form.',ALL.length,'nsAdd','Add staff')+
+    setTool('stQ','Search Staff ID, name or branch','<select id="stUnitF" style="width:auto"><option value="">All units</option>'+units.map(u=>'<option>'+ea(u)+'</option>').join('')+'</select>',
+      [['stUp','upload','Upload'],['stTpl','download','Template'],['stExp','download','Export']])+
+    '<input type="file" id="stFile" accept=".xlsx,.xls,.csv" style="display:none">'+
     '<div id="stList"></div>';
 
   const reload=()=>settingsStaff();
@@ -2607,15 +2631,16 @@ async function settingsStaff(){
     const list=rows();
     if(!ALL.length){ $('stList').innerHTML='<div class="empty">No staff yet.</div>'; return; }
     if(!list.length){ $('stList').innerHTML='<div class="empty">No match.</div>'; return; }
-    $('stList').innerHTML=bulkBarHtml()+'<div class="hint" style="margin:0 0 6px">'+list.length+(list.length<ALL.length?' of '+ALL.length:'')+' staff</div>'+
-      '<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+bulkHead()+'<th>Staff ID</th><th>Name</th><th>Position</th><th>Branch</th><th>Unit</th><th>Status</th><th style="width:150px">Actions</th></tr></thead><tbody>'+
+    $('shN').textContent=list.length<ALL.length?list.length+' of '+ALL.length:ALL.length;
+    $('stList').innerHTML=bulkBarHtml()+
+      '<div class="tcard"><div style="overflow-x:auto"><table class="htable act"><thead><tr>'+bulkHead()+'<th>Staff ID</th><th>Name</th><th>Position</th><th>Branch</th><th>Unit</th><th>Status</th><th style="width:150px">Actions</th></tr></thead><tbody>'+
       list.map(r=>'<tr>'+bulkCell(r.staff_id,SEL)+
         '<td style="white-space:nowrap"><b>'+ea(r.staff_id)+'</b></td><td style="white-space:normal">'+ea(r.full_name)+'</td><td style="white-space:normal">'+ea(r.position||'')+'</td>'+
         '<td style="white-space:normal">'+ea(branchLabel(r.branch_code))+'</td><td style="white-space:normal">'+ea(r.unit||'')+'</td>'+
         '<td>'+(r.active===false?'<span class="pill bad">Inactive</span>':'<span class="pill ok">Active</span>')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+ea(r.staff_id)+'">Edit</button> <button class="btn-xs" style="background:var(--danger)" data-del="'+ea(r.staff_id)+'">Remove</button></td></tr>').join('')+
-      '</tbody></table></div>';
-    actionsToDrawer($('stList'),{titleCol:'Name'});
+      '</tbody></table></div></div>';
+    actionsToDrawer($('stList'),{titleCol:'Name'}); stackLabels($('stList').querySelector('table'));
     attachBulk($('stList'),{table:'staff_info',key:'staff_id',noun:'staff',plural:'staff',sel:SEL,ids:list.map(r=>r.staff_id),onDone:reload});
     $('stList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editStaff(ALL.find(r=>r.staff_id===b.getAttribute('data-edit'))));
     $('stList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const id=b.getAttribute('data-del'), r=ALL.find(x=>x.staff_id===id);
@@ -2641,14 +2666,18 @@ async function settingsStaff(){
   $('stQ').addEventListener('input',draw); $('stUnitF').onchange=draw; draw();
 
   // add one
-  capsOnly($('nsName'));
-  $('nsAdd').onclick=async()=>{
-    const id=$('nsId').value.trim(), nm=capsName($('nsName').value).trim().replace(/\s+/g,' '), br=branchCode($('nsBr').value), unit=$('nsUnit').value;
-    const bad=checkRow(id,nm,br,unit); if(bad) return popup(bad);
-    const ex=ALL.find(r=>r.staff_id===id); if(ex) return popup('Staff ID '+id+' already exists ('+ex.full_name+'). Use Edit to change it.');
-    const {error}=await sb.from('staff_info').insert({staff_id:id,full_name:nm,branch_code:br,unit,active:true});
-    if(error) return popup(/duplicate|unique/i.test(error.message)?'Staff ID '+id+' already exists.':error.message); reload(); };
-  ['nsId','nsName','nsBr'].forEach(i=>$(i).addEventListener('keydown',e=>{ if(e.key==='Enter') $('nsAdd').click(); }));
+  $('nsAdd').onclick=()=>editModal('Add staff',[
+      {key:'staff_id',label:'Staff ID *',value:'',placeholder:'e.g. 12345'},
+      {key:'full_name',label:'Name (Delivery Name) *',value:'',caps:true,placeholder:'CAPITAL LETTERS'},
+      {key:'position',label:'Position',value:''},
+      {key:'branch_code',label:'Branch Code *',value:'',placeholder:'e.g. 100'},
+      {key:'unit',label:'Unit *',value:STAFF_DEFAULT_UNIT,type:'select',options:units}],
+    async v=>{
+      const id=String(v.staff_id||'').trim(), nm=capsName(v.full_name||'').trim().replace(/\s+/g,' '), br=branchCode(v.branch_code||''), unit=v.unit;
+      const bad=checkRow(id,nm,br,unit); if(bad) return bad;
+      const ex=ALL.find(r=>r.staff_id===id); if(ex) return 'Staff ID '+id+' already exists ('+ex.full_name+'). Use Edit to change it.';
+      const {error}=await sb.from('staff_info').insert({staff_id:id,full_name:nm,position:(v.position||'').trim()||null,branch_code:br,unit,active:true});
+      if(error) return /duplicate|unique/i.test(error.message)?'Staff ID '+id+' already exists.':error.message; reload(); });
 
   // export / template
   $('stExp').onclick=()=>{ const list=rows(); if(!list.length) return popup('Nothing to export.');
@@ -2700,7 +2729,7 @@ async function settingsAlerts(){
   let who='';
   if(data&&data.updated_by){ const {data:p}=await sb.from('profiles').select('full_name,email').eq('id',data.updated_by).maybeSingle(); who=p?(p.full_name||p.email||''):''; }
   const lab=t=>'<label style="display:block;font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 4px">'+t+'</label>';
-  body.innerHTML='<div class="setgrid"><div class="card" style="padding:18px">'+
+  body.innerHTML=setHead('megaphone','Telegram Alert','Messages the app sends to your Telegram groups.')+'<div class="setgrid"><div class="card" style="padding:18px">'+
     '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
       '<div style="font-weight:800;font-size:16px">'+ic('megaphone')+' Telegram group alert</div>'+
       '<label class="tgsw"><input type="checkbox" id="tgSw"'+(on?' checked':'')+dis+'><span></span></label></div>'+
@@ -2791,13 +2820,9 @@ async function settingsRef(key){
   const noun=isBr?'branch':key==='unit'?'unit':'card status', plural=isBr?'branches':key==='unit'?'units':'card statuses';
   const btn=(id,txt,bg)=>'<button class="btn-sm" id="'+id+'" style="background:'+bg+';padding:9px 14px">'+txt+'</button>';
   body.innerHTML=
-    '<div style="display:flex;gap:8px;margin-bottom:10px"><input id="newRef" placeholder="Add '+c.label+(isBr?' — e.g. 136 - New Branch':'')+'…" style="flex:1"><button class="btn-sm" style="background:var(--accent);padding:10px 14px" id="addRef">Add</button></div>'+
-    '<div class="card" style="padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
-      '<input id="refQ" placeholder="Search '+c.label+'…" style="flex:1;min-width:200px">'+
-      btn('refUp',ic('upload')+' Upload file','var(--ok)')+btn('refTpl',ic('download')+' Template','#6b7280')+btn('refExp','Export Excel','var(--accent)')+
-      '<input type="file" id="refFile" accept=".xlsx,.xls,.csv" style="display:none"></div>'+
-    '<div class="hint" style="margin:0 0 8px">'+(isBr?'Upload a list with <b>Branch Code</b> + <b>Branch Name</b> (or one column like “100 - Head Office”). A code that already exists is <b>updated</b> with the new name; new codes are added. ':'Upload a list with one column. Existing values are skipped; new ones are added. ')+
-      'Tick the boxes to remove many at once.</div>'+
+    setHead(key==='branch'?'pin':key==='unit'?'truck':'card',c.label,isBr?'Branch codes used on delivery records.':key==='unit'?'Delivery units used in Staff Information and delivery records.':'Card statuses used in Customer Data.',data.length,'addRef','Add '+noun)+
+    setTool('refQ','Search '+c.label,'',[['refUp','upload','Upload'],['refTpl','download','Template'],['refExp','download','Export']])+
+    '<input type="file" id="refFile" accept=".xlsx,.xls,.csv" style="display:none">'+
     '<div id="refList"></div>';
 
   const normL=x=>String(x==null?'':x).trim().replace(/\s+/g,' ').toLowerCase();
@@ -2812,13 +2837,14 @@ async function settingsRef(key){
     const list=rows();
     if(!data.length){ $('refList').innerHTML='<div class="empty">No items yet.</div>'; return; }
     if(!list.length){ $('refList').innerHTML='<div class="empty">No match.</div>'; return; }
-    $('refList').innerHTML=bulkBarHtml()+'<div class="hint" style="margin:0 0 6px">'+list.length+(list.length<data.length?' of '+data.length:'')+' item'+(data.length===1?'':'s')+'</div>'+
-      '<div style="overflow-x:auto"><table class="htable act"><thead><tr>'+bulkHead()+(isBr?'<th>Code</th><th>Branch name</th>':'<th>'+ea(c.label)+'</th>')+'<th style="width:150px">Actions</th></tr></thead><tbody>'+
+    $('shN').textContent=list.length<data.length?list.length+' of '+data.length:data.length;
+    $('refList').innerHTML=bulkBarHtml()+
+      '<div class="tcard"><div style="overflow-x:auto"><table class="htable act"><thead><tr>'+bulkHead()+(isBr?'<th>Code</th><th>Branch name</th>':'<th>'+ea(c.label)+'</th>')+'<th style="width:150px">Actions</th></tr></thead><tbody>'+
       list.map(r=>{ const l=String(r.label), i=l.indexOf(' - '), cd=isBr&&/^\d+/.test(l)?branchCode(l):'', nm=isBr?(cd?(i>0?l.slice(i+3):l.slice(cd.length).replace(/^[\s\-–]+/,'')):l):l;
         return '<tr>'+bulkCell(r.id,SEL)+(isBr?'<td style="white-space:nowrap"><b>'+ea(cd||'—')+'</b></td><td style="white-space:normal">'+ea(nm)+'</td>':'<td style="white-space:normal">'+ea(l)+'</td>')+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-edit="'+ea(r.id)+'">Edit</button> <button class="btn-xs" style="background:var(--danger)" data-del="'+ea(r.id)+'">Remove</button></td></tr>'; }).join('')+
-      '</tbody></table></div>';
-    actionsToDrawer($('refList'),{titleCol:isBr?'Branch name':c.label});
+      '</tbody></table></div></div>';
+    actionsToDrawer($('refList'),{titleCol:isBr?'Branch name':c.label}); stackLabels($('refList').querySelector('table'));
     attachBulk($('refList'),{table:c.table,noun,plural,sel:SEL,ids:list.map(r=>r.id),onDone:reload,
       warn:isBr?'Delivery records that used these branches keep their code (they will show the number only).':''});
     $('refList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-edit');const row=data.find(x=>String(x.id)===id);
@@ -2831,11 +2857,11 @@ async function settingsRef(key){
   $('refQ').addEventListener('input',draw);
 
   // add one
-  $('addRef').onclick=async()=>{const v=$('newRef').value.trim().replace(/\s+/g,' ');if(!v)return popup('Enter a value.');
-    if(isBr&&!/^\d+/.test(v)) return popup('A branch must start with its code, e.g. 136 - New Branch.');
-    const d=dupOf(v); if(d) return popup(dupMsg(v,d)); const sc=sameCode(v); if(sc) return popup('Branch code '+branchCode(v)+' is already used by "'+sc.label+'". Use Edit to rename it.');
-    const {error}=await sb.from(c.table).insert({label:v});if(error)popup(/duplicate|unique/i.test(error.message)?'"'+v+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message);else await reload();};
-  $('newRef').addEventListener('keydown',e=>{if(e.key==='Enter')$('addRef').click();});
+  $('addRef').onclick=()=>editModal('Add '+noun,[{key:'label',label:c.label+' *',value:'',placeholder:isBr?'e.g. 136 - New Branch':''}],async o=>{
+    const v=String(o.label||'').trim().replace(/\s+/g,' '); if(!v) return 'Enter a value.';
+    if(isBr&&!/^\d+/.test(v)) return 'A branch must start with its code, e.g. 136 - New Branch.';
+    const d=dupOf(v); if(d) return dupMsg(v,d); const sc=sameCode(v); if(sc) return 'Branch code '+branchCode(v)+' is already used by "'+sc.label+'". Use Edit to rename it.';
+    const {error}=await sb.from(c.table).insert({label:v}); if(error) return /duplicate|unique/i.test(error.message)?'"'+v+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message; await reload(); });
 
   // export / template
   $('refExp').onclick=()=>{ const list=rows(); if(!list.length) return popup('Nothing to export.');
@@ -2891,6 +2917,16 @@ async function settingsRef(key){
   draw();
 }
 const REG_Q={'__ALL__':'All regions','__NOT_PP__':'All except Phnom Penh'};
+function setHead(icon,title,sub,count,btnId,btnTxt){
+  return '<div class="sethead"><div class="sh-i">'+ic(icon)+'</div><div style="flex:1;min-width:0"><div class="sh-t">'+escHtml(title)+(count!=null?'<span class="sh-n" id="shN">'+count+'</span>':'')+'</div>'+
+    (sub?'<div class="sh-s">'+escHtml(sub)+'</div>':'')+'</div>'+(btnId?'<button type="button" class="btn-p" id="'+btnId+'">'+ic('plus')+'<span>'+escHtml(btnTxt)+'</span></button>':'')+'</div>'; }
+function setTool(searchId,ph,extra,grp){
+  return '<div class="settool"><div class="srch">'+ic('search')+'<input id="'+searchId+'" placeholder="'+escHtml(ph)+'"></div>'+(extra||'')+
+    (grp?'<div class="btngrp">'+grp.map(g=>'<button type="button" id="'+g[0]+'">'+ic(g[1])+'<span>'+g[2]+'</span></button>').join('')+'</div>':'')+'</div>'; }
+function stackLabels(table){ if(!table) return; const ths=[...table.querySelectorAll('thead th')]; let first=-1;
+  ths.forEach((th,i)=>{ if(first<0&&!th.querySelector('input')&&th.style.display!=='none'&&th.textContent.trim()) first=i; });
+  table.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{ const th=ths[i]; if(!th) return;
+    if(th.querySelector('input')) td.classList.add('bc'); else if(i===first) td.classList.add('tt'); else if(th.textContent.trim()) td.setAttribute('data-l',th.textContent.trim()); })); }
 function regBtn(p){ const vis=p.role==='visitor', r=(p.regions||[]), q=r.find(x=>REG_Q[x]);
   const sub=!vis?'All regions':q?REG_Q[q]:r.length?escHtml(r[0])+(r.length>1?' <b class="regmore">+'+(r.length-1)+'</b>':''):'No region set';
   return '<button type="button" class="regbtn'+(vis&&!r.length?' regempty':'')+'" data-regions="'+p.id+'" title="'+escHtml(ROLE_LABEL(p.role)+' · '+(!vis?'All regions':q?REG_Q[q]:r.join(', ')||'No region set'))+'">'+
@@ -2940,8 +2976,8 @@ async function settingsUsers(){
     '<select id="nu_role" style="margin-top:6px"><option value="officer">Operator</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div></div>'+
-    '<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><b style="font-size:15px;flex:1">Users</b><button type="button" class="tb-btn pri" id="uAddB">'+ic('plus')+'Add user</button></div>'+
-    '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role &amp; regions</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
+    setHead('keylock','Users','Click a role to change it, or to set a Visitor’s regions.',(data||[]).length,'uAddB','Add user')+
+    '<div class="tcard"><div style="overflow-x:auto"><table class="htable" id="uTbl"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role &amp; regions</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
   $('uAddB').onclick=()=>zoneDrawer('Add user','uZone');
   $('uBody').innerHTML=(data||[]).map(p=>{const active=p.active!==false,self=ME&&ME.id===p.id;return '<tr>'+
@@ -3004,6 +3040,7 @@ async function settingsUsers(){
     $('rgQ').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); W.querySelectorAll('.rgitem').forEach(l=>l.style.display=!q||l.getAttribute('data-name').includes(q)?'':'none'); };
     $('rgAll').onclick=e=>{ e.preventDefault(); W.querySelectorAll('.rgitem').forEach(l=>{ if(l.style.display!=='none') l.querySelector('input').checked=true; }); cnt(); };
     $('rgNone').onclick=e=>{ e.preventDefault(); boxes().forEach(c=>c.checked=false); cnt(); }; });
+  setTimeout(()=>stackLabels($('uTbl')),0);
   $('uBody').querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-reset'),who=b.getAttribute('data-name');
     confirmBox('Reset the password for '+who+'? Their current password will stop working and a new one will be generated.','Reset password',async()=>{
       const res=await adminUsersCall({action:'reset',user_id:id});
