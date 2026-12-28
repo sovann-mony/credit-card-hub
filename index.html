@@ -77,7 +77,21 @@
   .bellbtn{position:relative}.bellbtn[hidden]{display:none}.bell-n{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--card)}
   .bell-n:empty{display:none}
   .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;align-items:start}
-  .odrow{cursor:pointer}.odrow:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  .odrow{cursor:pointer}
+  .regbtn{display:inline-flex;align-items:center;gap:10px;min-width:170px;max-width:240px;justify-content:space-between;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);cursor:pointer;font:inherit;font-size:13px}
+  .regbtn .rb{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left;line-height:1.25}.regbtn .rb b{font-weight:700}.regbtn .rb small{font-size:11.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.regbtn.regempty .rb small{color:#dc2626}.regbtn svg{width:14px;height:14px;flex:none;color:var(--hint)}
+  .regbtn:hover{border-color:var(--accent)}.regbtn .regmore{color:var(--accent)}
+  .regbtn.regempty{border-style:dashed;border-color:#dc2626;background:color-mix(in srgb,#dc2626 5%,transparent)}.regbtn.regempty svg{color:#dc2626}
+  .rgsegs{display:flex;gap:4px;padding:4px;border-radius:11px;background:color-mix(in srgb,var(--line) 60%,transparent);margin:0 0 14px}
+  .rgseg{flex:1;border:0;background:none;padding:8px 6px;border-radius:8px;font:inherit;font-size:12.5px;font-weight:600;color:var(--hint);cursor:pointer;line-height:1.2}
+  .rgseg.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .rggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .rgitem{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:13px}
+  .rgitem input{width:16px;height:16px;flex:none}.rgitem span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rgitem:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  details.permbox{padding:0}details.permbox summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+  details.permbox summary::-webkit-details-marker{display:none}details.permbox summary::after{content:'▸';margin-left:auto;color:var(--hint);transition:transform .2s}
+  details.permbox[open] summary::after{transform:rotate(90deg)}details.permbox>div{padding:0 12px 12px}.odrow:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
   .themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text)}
   .userchip{display:flex;align-items:center;gap:10px}
   .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
@@ -2551,7 +2565,7 @@ function openDrawer(title,html,actions){
   w.innerHTML='<div class="dw-back"></div><aside class="dw" role="dialog" aria-label="Details">'+
     '<div class="dw-head"><div class="dw-title">'+escHtml(title||'Details')+'</div><button class="dw-x" aria-label="Close">✕</button></div>'+
     '<div class="dw-body">'+html+'</div>'+
-    ((actions&&actions.length)?'<div class="dw-foot">'+actions.map((a,i)=>'<button class="btn-sm" data-act="'+i+'" style="background:'+a.bg+';flex:1;padding:10px">'+a.label+'</button>').join('')+'</div>':'')+
+    ((actions&&actions.length)?'<div class="dw-foot">'+actions.map((a,i)=>[a,i]).sort((x,y)=>(/^(Close|Cancel)$/i.test(y[0].label)?1:0)-(/^(Close|Cancel)$/i.test(x[0].label)?1:0)).map(([a,i])=>'<button class="btn-sm" data-act="'+i+'" style="background:'+a.bg+';flex:1;padding:10px">'+a.label+'</button>').join('')+'</div>':'')+
   '</aside>';
   document.body.appendChild(w);
   w.querySelector('.dw-back').onclick=closeDrawer; w.querySelector('.dw-x').onclick=closeDrawer;
@@ -2877,6 +2891,10 @@ async function settingsRef(key){
   draw();
 }
 const REG_Q={'__ALL__':'All regions','__NOT_PP__':'All except Phnom Penh'};
+function regBtn(p){ const vis=p.role==='visitor', r=(p.regions||[]), q=r.find(x=>REG_Q[x]);
+  const sub=!vis?'All regions':q?REG_Q[q]:r.length?escHtml(r[0])+(r.length>1?' <b class="regmore">+'+(r.length-1)+'</b>':''):'No region set';
+  return '<button type="button" class="regbtn'+(vis&&!r.length?' regempty':'')+'" data-regions="'+p.id+'" title="'+escHtml(ROLE_LABEL(p.role)+' · '+(!vis?'All regions':q?REG_Q[q]:r.join(', ')||'No region set'))+'">'+
+    '<span class="rb"><b>'+escHtml(ROLE_LABEL(p.role))+'</b><small>'+sub+'</small></span>'+ic('pencil')+'</button>'; }
 async function settingsUsers(){
   const body=$('setBody'); body.innerHTML='<div class="empty ldg">Loading…</div>';
   const {data,error}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
@@ -2913,9 +2931,9 @@ async function settingsUsers(){
     ['Settings — activate / deactivate any user',N,N,Y],
     ['Bell — cards not yet delivered','<td class="y" style="font-size:12px;font-weight:600">All regions</td>','<td class="y" style="font-size:12px;font-weight:600">Own regions only</td>','<td class="y" style="font-size:12px;font-weight:600">All regions</td>']
   ];
-  const permHtml='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Role permissions</div>'+
+  const permHtml='<details class="card permbox"><summary>Role permissions</summary>'+
     '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operator</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
-    PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+p[3]+'</tr>').join('')+'</tbody></table></div></div>';
+    PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+p[3]+'</tr>').join('')+'</tbody></table></div></details>';
   if($('drawerWrap')&&$('drawerWrap').querySelector('#uZone')) closeDrawer();
   body.innerHTML='<div id="uZone" class="form-zone" hidden><div class="card">'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
@@ -2923,13 +2941,12 @@ async function settingsUsers(){
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div></div>'+
     '<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><b style="font-size:15px;flex:1">Users</b><button type="button" class="tb-btn pri" id="uAddB">'+ic('plus')+'Add user</button></div>'+
-    '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Regions</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
+    '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role &amp; regions</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
   $('uAddB').onclick=()=>zoneDrawer('Add user','uZone');
   $('uBody').innerHTML=(data||[]).map(p=>{const active=p.active!==false,self=ME&&ME.id===p.id;return '<tr>'+
     '<td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.email||'—')+'</td><td>'+esc(p.staff_id||'—')+'</td>'+
-    '<td><select data-role="'+p.id+'">'+['officer','visitor','admin'].map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+ROLE_LABEL(r)+'</option>').join('')+'</select></td>'+
-    '<td>'+(p.role==='visitor'?((p.regions||[]).length?(p.regions||[]).map(x=>'<span class="pill" style="margin:0 4px 4px 0">'+esc(REG_Q[x]||x)+'</span>').join(''):'<span class="pill bad">Not set</span>')+' <button class="btn-xs" style="background:var(--accent)" data-regions="'+p.id+'">Set</button>':'<span class="cell2">All</span>')+'</td>'+
+    '<td>'+regBtn(p)+'</td>'+
     '<td>'+(active?'<span class="pill ok">Active</span>':'<span class="pill bad">Inactive</span>')+'</td>'+
     '<td style="white-space:nowrap"><button class="btn-xs" style="background:#6b7280;margin-right:6px" data-reset="'+p.id+'" data-email="'+esc(p.email)+'" data-name="'+esc(p.full_name||p.email||'this user')+'">Reset password</button>'+
       '<button class="btn-xs" style="background:'+(active?'var(--danger)':'var(--ok)')+'" data-toggle="'+p.id+'" data-self="'+(self?'1':'0')+'" data-name="'+esc(p.full_name||p.email||'this user')+'" data-active="'+(active?'1':'0')+'">'+(active?'Deactivate':'Activate')+'</button></td></tr>';}).join('')||'<tr><td colspan="7" class="empty">No users.</td></tr>';
@@ -2957,15 +2974,36 @@ async function settingsUsers(){
     const cur=(p.regions||[]), mode=cur.includes('__ALL__')?'__ALL__':cur.includes('__NOT_PP__')?'__NOT_PP__':'';
     const have=new Set(cur.filter(x=>!REG_Q[x]).map(x=>String(x).toLowerCase()));
     const regs=[...new Set((cs||[]).map(c=>cardRegion(c)).filter(Boolean).concat(cur.filter(x=>!REG_Q[x])))].sort((a,c)=>a.localeCompare(c));
-    const opt=(v,l)=>'<button type="button" class="qtab'+(mode===v?' on':'')+'" data-rm="'+v+'">'+l+'</button>';
-    openDrawer('Regions — '+(p.full_name||p.email||''),
-      '<div class="qtabs" style="margin:0 0 12px">'+opt('','Choose regions')+opt('__NOT_PP__','All except Phnom Penh')+opt('__ALL__','All regions')+'</div>'+
-      '<div id="rgList" style="display:'+(mode?'none':'flex')+';flex-direction:column;gap:6px">'+regs.map((r,i)=>'<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer"><input type="checkbox" data-rg="'+i+'"'+(have.has(r.toLowerCase())?' checked':'')+' style="width:18px;height:18px">'+esc(r)+'</label>').join('')+'</div>',
-      [{label:'Save',bg:'var(--accent)',onClick:async()=>{ const m=(document.querySelector('#drawerWrap [data-rm].on')||{}).getAttribute?document.querySelector('#drawerWrap [data-rm].on').getAttribute('data-rm'):'';
-         const pick=m?[m]:regs.filter((r,i)=>{ const c=document.querySelector('#drawerWrap [data-rg="'+i+'"]'); return c&&c.checked; });
-         const {error}=await sb.from('profiles').update({regions:pick}).eq('id',p.id); if(error) return popup(error.message); closeDrawer(); popup('Regions saved.'); settingsUsers(); }},
+    const opt=(v,l)=>'<button type="button" class="rgseg'+(mode===v?' on':'')+'" data-rm="'+v+'">'+l+'</button>';
+    const ropt=v=>'<button type="button" class="rgseg'+(p.role===v?' on':'')+'" data-ro="'+v+'">'+ROLE_LABEL(v)+'</button>';
+    openDrawer('Access — '+(p.full_name||p.email||''),
+      '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Role</div>'+
+      '<div class="rgsegs">'+ropt('officer')+ropt('visitor')+ropt('admin')+'</div>'+
+      '<div id="rgSec" style="display:'+(p.role==='visitor'?'block':'none')+'">'+
+      '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Regions (bell)</div>'+
+      '<div class="rgsegs">'+opt('','Choose')+opt('__NOT_PP__','All except Phnom Penh')+opt('__ALL__','All regions')+'</div>'+
+      '<div id="rgBox" style="display:'+(mode?'none':'block')+'">'+
+        '<input id="rgQ" placeholder="Search region" style="width:100%;margin:0 0 8px">'+
+        '<div style="display:flex;align-items:center;gap:12px;margin:0 0 8px;font-size:13px"><b id="rgN"></b><span style="flex:1"></span><a href="#" id="rgAll">Select all</a><a href="#" id="rgNone">Clear</a></div>'+
+        '<div class="rggrid">'+regs.map((r,i)=>'<label class="rgitem" data-name="'+escHtml(r.toLowerCase())+'"><input type="checkbox" data-rg="'+i+'"'+(have.has(r.toLowerCase())?' checked':'')+'><span>'+esc(r)+'</span></label>').join('')+'</div>'+
+      '</div></div>',
+      [{label:'Save',bg:'var(--accent)',onClick:async()=>{ const ro=(document.querySelector('#drawerWrap [data-ro].on')||{}).getAttribute?document.querySelector('#drawerWrap [data-ro].on').getAttribute('data-ro'):p.role;
+         const on=document.querySelector('#drawerWrap [data-rm].on'), m=on?on.getAttribute('data-rm'):'';
+         const pick=ro!=='visitor'?(p.regions||[]):m?[m]:regs.filter((r,i)=>{ const c=document.querySelector('#drawerWrap [data-rg="'+i+'"]'); return c&&c.checked; });
+         if(ro==='visitor'&&!m&&!pick.length) return popup('Tick at least one region, or choose All except Phnom Penh / All regions.');
+         const self=ME&&ME.id===p.id;
+         const go=async()=>{ const upd={regions:pick}; if(ro!==p.role) upd.role=ro;
+           const {error}=await sb.from('profiles').update(upd).eq('id',p.id); if(error) return popup(error.message); closeDrawer(); popup('Access saved.'); settingsUsers(); };
+         if(self&&ro!==p.role&&p.role==='admin') return confirmBox('You are changing YOUR OWN role from Admin. You will lose access to Settings. Continue?','Change my role',go);
+         go(); }},
        {label:'Close',bg:'#6b7280',onClick:closeDrawer}]);
-    document.querySelectorAll('#drawerWrap [data-rm]').forEach(x=>x.onclick=()=>{ document.querySelectorAll('#drawerWrap [data-rm]').forEach(y=>y.classList.toggle('on',y===x)); $('rgList').style.display=x.getAttribute('data-rm')?'none':'flex'; }); });
+    const W=$('drawerWrap'), boxes=()=>[...W.querySelectorAll('[data-rg]')], cnt=()=>{ $('rgN').textContent=boxes().filter(c=>c.checked).length+' of '+regs.length+' selected'; };
+    W.querySelectorAll('[data-ro]').forEach(x=>x.onclick=()=>{ W.querySelectorAll('[data-ro]').forEach(y=>y.classList.toggle('on',y===x)); $('rgSec').style.display=x.getAttribute('data-ro')==='visitor'?'block':'none'; });
+    W.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{ W.querySelectorAll('[data-rm]').forEach(y=>y.classList.toggle('on',y===x)); $('rgBox').style.display=x.getAttribute('data-rm')?'none':'block'; });
+    boxes().forEach(c=>c.onchange=cnt); cnt();
+    $('rgQ').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); W.querySelectorAll('.rgitem').forEach(l=>l.style.display=!q||l.getAttribute('data-name').includes(q)?'':'none'); };
+    $('rgAll').onclick=e=>{ e.preventDefault(); W.querySelectorAll('.rgitem').forEach(l=>{ if(l.style.display!=='none') l.querySelector('input').checked=true; }); cnt(); };
+    $('rgNone').onclick=e=>{ e.preventDefault(); boxes().forEach(c=>c.checked=false); cnt(); }; });
   $('uBody').querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-reset'),who=b.getAttribute('data-name');
     confirmBox('Reset the password for '+who+'? Their current password will stop working and a new one will be generated.','Reset password',async()=>{
       const res=await adminUsersCall({action:'reset',user_id:id});
