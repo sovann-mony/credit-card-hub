@@ -78,6 +78,26 @@
   .bell-n:empty{display:none}
   .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;align-items:start}
   .odrow{cursor:pointer}
+  details.permbox summary .ico{width:18px;height:18px;color:var(--accent)}
+  .pm-sum{font-size:12px;font-weight:500;color:var(--hint);margin-left:4px}
+  .pm-wrap{overflow:auto;max-height:70vh;border-top:1px solid var(--line)}
+  .pmt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+  .pmt th{position:sticky;top:0;z-index:1;background:var(--card);text-align:center;padding:12px 8px;border-bottom:1px solid var(--line);font-weight:600;font-size:12px;color:var(--hint)}
+  .pmt th:first-child{text-align:left;padding-left:16px;text-transform:uppercase;letter-spacing:.04em}
+  .pmt td{padding:9px 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .pmt td.pmf{padding-left:16px}
+  .pmt td.pmc{text-align:center;width:17%}
+  .pmt tr.pmg td{background:color-mix(in srgb,var(--accent) 6%,transparent);font-weight:700;font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;padding:8px 16px}
+  .pmt tbody tr:not(.pmg):hover td{background:color-mix(in srgb,var(--accent) 3%,transparent)}
+  .pm{display:inline-grid;place-items:center}
+  .pm.y{width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:800;font-size:13px}
+  .pm.n{color:color-mix(in srgb,var(--hint) 60%,transparent);font-weight:700}
+  .pm.p{font-size:11.5px;font-weight:600;line-height:1.3;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,#d97706 12%,transparent);color:#b45309}
+  .rolechip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .rolechip.v{background:color-mix(in srgb,#7c3aed 12%,transparent);color:#7c3aed}
+  .rolechip.o{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+  .rolechip.a{background:color-mix(in srgb,#dc2626 10%,transparent);color:#dc2626}
+  @media(max-width:640px){ .pmt{font-size:12.5px}.pmt td.pmc,.pmt th:not(:first-child){width:58px;padding-left:2px;padding-right:2px}.pmt th:first-child,.pmt td.pmf,.pmt tr.pmg td{padding-left:12px}.rolechip{padding:2px 6px;font-size:10.5px}.pm-sum{display:none}.pm.p{font-size:10px;padding:3px 4px} }
   #setTabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:2px!important;border-bottom:1px solid var(--line);margin-bottom:18px!important}
   #setTabs::-webkit-scrollbar{display:none}
   #setTabs .setTab{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none;font-size:13px}
@@ -2677,7 +2697,7 @@ async function settingsStaff(){
       const bad=checkRow(id,nm,br,unit); if(bad) return bad;
       const ex=ALL.find(r=>r.staff_id===id); if(ex) return 'Staff ID '+id+' already exists ('+ex.full_name+'). Use Edit to change it.';
       const {error}=await sb.from('staff_info').insert({staff_id:id,full_name:nm,position:(v.position||'').trim()||null,branch_code:br,unit,active:true});
-      if(error) return /duplicate|unique/i.test(error.message)?'Staff ID '+id+' already exists.':error.message; reload(); });
+      if(error) return /duplicate|unique/i.test(error.message)?'Staff ID '+id+' already exists.':error.message; reload(); },{side:true,okMsg:'✅ Staff added.'});
 
   // export / template
   $('stExp').onclick=()=>{ const list=rows(); if(!list.length) return popup('Nothing to export.');
@@ -2861,7 +2881,7 @@ async function settingsRef(key){
     const v=String(o.label||'').trim().replace(/\s+/g,' '); if(!v) return 'Enter a value.';
     if(isBr&&!/^\d+/.test(v)) return 'A branch must start with its code, e.g. 136 - New Branch.';
     const d=dupOf(v); if(d) return dupMsg(v,d); const sc=sameCode(v); if(sc) return 'Branch code '+branchCode(v)+' is already used by "'+sc.label+'". Use Edit to rename it.';
-    const {error}=await sb.from(c.table).insert({label:v}); if(error) return /duplicate|unique/i.test(error.message)?'"'+v+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message; await reload(); });
+    const {error}=await sb.from(c.table).insert({label:v}); if(error) return /duplicate|unique/i.test(error.message)?'"'+v+'" already exists in '+c.label+'. Duplicates are not allowed.':error.message; await reload(); },{side:true,okMsg:'✅ Added.'});
 
   // export / template
   $('refExp').onclick=()=>{ const list=rows(); if(!list.length) return popup('Nothing to export.');
@@ -2962,18 +2982,23 @@ async function settingsUsers(){
     ['Dashboard',Y,N,Y],
     ['My Profile — view & edit own profile',Y,Y,Y],
     ['Settings — Staff Information (add, edit, upload, remove)',Y,N,Y],
-    ['Settings — Branch Code, Unit, Card Status lists',N,N,Y],
+    ['Settings — Branch Code, Unit, Status lists',N,N,Y],
     ['Settings — add users, change role, reset password',N,N,Y],
     ['Settings — activate / deactivate any user',N,N,Y],
     ['Bell — cards not yet delivered','<td class="y" style="font-size:12px;font-weight:600">All regions</td>','<td class="y" style="font-size:12px;font-weight:600">Own regions only</td>','<td class="y" style="font-size:12px;font-weight:600">All regions</td>']
   ];
-  const permHtml='<details class="card permbox"><summary>Role permissions</summary>'+
-    '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operator</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
-    PERMS.map(p=>'<tr><td>'+p[0]+'</td>'+p[1]+p[2]+p[3]+'</tr>').join('')+'</tbody></table></div></details>';
+  const pmCell=c=>{ const t=c.replace(/<[^>]+>/g,'').trim();
+    return '<td class="pmc">'+(t==='✔'?'<span class="pm y" title="Allowed">✓</span>':t==='✖'?'<span class="pm n" title="Not allowed">—</span>':'<span class="pm p">'+escHtml(t)+'</span>')+'</td>'; };
+  const PGRP=[]; PERMS.forEach(p=>{ const m=p[0].split(' — '), g=m.length>1?m[0]:p[0].replace(/\s*\(.*$/,''), f=m.length>1?m.slice(1).join(' — '):p[0];
+    let G=PGRP.find(x=>x.g===g); if(!G) PGRP.push(G={g,rows:[]}); G.rows.push([f,p[2],p[1],p[3]]); });   // Visitor, Operator, Admin
+  const permHtml='<details class="card permbox"><summary>'+ic('keylock')+'<span>Role permissions</span><span class="pm-sum">Visitor · Operator · Admin</span></summary>'+
+    '<div class="pm-wrap"><table class="pmt"><thead><tr><th>Feature</th><th><span class="rolechip v">Visitor</span></th><th><span class="rolechip o">Operator</span></th><th><span class="rolechip a">Admin</span></th></tr></thead><tbody>'+
+    PGRP.map(G=>'<tr class="pmg"><td colspan="4">'+escHtml(G.g)+'</td></tr>'+G.rows.map(r=>'<tr><td class="pmf">'+escHtml(G.rows.length===1&&r[0]===G.g?r[0]:r[0].charAt(0).toUpperCase()+r[0].slice(1))+'</td>'+pmCell(r[1])+pmCell(r[2])+pmCell(r[3])+'</tr>').join('')).join('')+
+    '</tbody></table></div></details>';
   if($('drawerWrap')&&$('drawerWrap').querySelector('#uZone')) closeDrawer();
   body.innerHTML='<div id="uZone" class="form-zone" hidden><div class="card">'+
     '<input id="nu_name" placeholder="Full name *"><input id="nu_staff" placeholder="Staff ID * (used to sign in)" style="margin-top:6px"><input id="nu_email" placeholder="Email *" style="margin-top:6px">'+
-    '<select id="nu_role" style="margin-top:6px"><option value="officer">Operator</option><option value="visitor">Visitor</option><option value="admin">Admin</option></select>'+
+    '<select id="nu_role" style="margin-top:6px"><option value="visitor">Visitor</option><option value="officer" selected>Operator</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div></div>'+
     setHead('keylock','Users','Click a role to change it, or to set a Visitor’s regions.',(data||[]).length,'uAddB','Add user')+
@@ -3014,7 +3039,7 @@ async function settingsUsers(){
     const ropt=v=>'<button type="button" class="rgseg'+(p.role===v?' on':'')+'" data-ro="'+v+'">'+ROLE_LABEL(v)+'</button>';
     openDrawer('Access — '+(p.full_name||p.email||''),
       '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Role</div>'+
-      '<div class="rgsegs">'+ropt('officer')+ropt('visitor')+ropt('admin')+'</div>'+
+      '<div class="rgsegs">'+ropt('visitor')+ropt('officer')+ropt('admin')+'</div>'+
       '<div id="rgSec" style="display:'+(p.role==='visitor'?'block':'none')+'">'+
       '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Regions (bell)</div>'+
       '<div class="rgsegs">'+opt('','Choose')+opt('__NOT_PP__','All except Phnom Penh')+opt('__ALL__','All regions')+'</div>'+
@@ -3981,7 +4006,7 @@ function editModal(title,fields,onSave,opts){
     setTimeout(()=>o.remove(),250); };
   o.addEventListener('click',e=>{if(e.target===o)close();});
   o.querySelector('#em_cancel').onclick=close; if(o.querySelector('#em_x')) o.querySelector('#em_x').onclick=close;
-  o.querySelector('#em_save').onclick=async()=>{const vals={};fields.forEach((f,i)=>vals[f.key]=o.querySelector('#em_'+i).value.trim());const err=await onSave(vals);if(err)popup(err);else{ close(); if(side) popup('✅ Updated successfully.'); }};
+  o.querySelector('#em_save').onclick=async()=>{const vals={};fields.forEach((f,i)=>vals[f.key]=o.querySelector('#em_'+i).value.trim());const err=await onSave(vals);if(err)popup(err);else{ close(); if(side) popup((opts&&opts.okMsg)||'✅ Updated successfully.'); }};
 }
 
 /* ---------- demo mock (used only when no Supabase keys) ---------- */
