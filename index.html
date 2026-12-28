@@ -74,6 +74,9 @@
   .dw-v{flex:1;font-weight:600;font-size:14px;word-break:break-word}
   .dw-foot{display:flex;gap:8px;padding:12px 18px 18px}
   tr.rowclick{cursor:pointer} tr.rowclick:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  .bellbtn{position:relative}.bellbtn[hidden]{display:none}.bell-n{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--card)}
+  .bell-n:empty{display:none}
+  .odrow{cursor:pointer}.odrow:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
   .themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--text)}
   .userchip{display:flex;align-items:center;gap:10px}
   .avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
@@ -416,6 +419,7 @@
         <div class="tb-page" id="tbPage"></div>
         <div class="tb-actions" id="tbActions"></div>
         <div class="tb-right">
+          <button class="themebtn bellbtn" id="bellBtn" title="Cards not yet delivered" aria-label="Cards not yet delivered" hidden><span class="bell-n" id="bellN"></span></button>
           <button class="themebtn" id="refreshBtn" title="Refresh — load the latest data and app version" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
           <button class="themebtn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme"></button>
           <div class="userchip" id="userChip" role="button" tabindex="0" title="My profile" aria-label="Open my profile">
@@ -431,7 +435,7 @@
 </div>
 
 <script>
-const ICP={"more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","plus":"<path d=\"M12 5v14\"/><path d=\"M5 12h14\"/>","filter":"<path d=\"M3 6h18\"/><path d=\"M7 12h10\"/><path d=\"M10 18h4\"/>","chev":"<path d=\"m6 9 6 6 6-6\"/>","grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/><path d=\"M6 15h4\"/>", "clipboard": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "calclock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "user": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "note": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/>", "audit": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "trash": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "banknote": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "trend": "<path d=\"M22 7 13.5 15.5 8.5 10.5 2 17\"/><path d=\"M16 7h6v6\"/>", "pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "pause": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 15V9\"/><path d=\"M14 15V9\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/>", "phone": "<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>", "mobile": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "mail": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>", "keylock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>"};
+const ICP={"bell":"<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","plus":"<path d=\"M12 5v14\"/><path d=\"M5 12h14\"/>","filter":"<path d=\"M3 6h18\"/><path d=\"M7 12h10\"/><path d=\"M10 18h4\"/>","chev":"<path d=\"m6 9 6 6 6-6\"/>","grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/><path d=\"M6 15h4\"/>", "clipboard": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "calclock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "user": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "note": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/>", "audit": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "trash": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "banknote": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "trend": "<path d=\"M22 7 13.5 15.5 8.5 10.5 2 17\"/><path d=\"M16 7h6v6\"/>", "pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "pause": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 15V9\"/><path d=\"M14 15V9\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/>", "phone": "<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>", "mobile": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "mail": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>", "keylock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>"};
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICP[n]||'')+'</svg>'; }
 /* ===========================================================================
  * CONFIG — paste your Supabase values, and replace the dropdown options.
@@ -498,6 +502,35 @@ const PHONE_OK=d=>/^\d{8,12}$/.test(d);
 function maskPhone(v){ const d=phoneDigits(v); if(!d) return ''; return d.length<=3?d:'••• ••• '+d.slice(-3); }
 /* Region of a card: its Region field, or (older cards) the last part of the Address */
 function cardRegion(r){ return (r&&String(r.region||'').trim())||regionOf(r&&r.address); }
+/* Undelivered-card reminder — same rule as the database function card_overdue_list():
+   cards created on/after Start date, not Delivered/Activated, not External, older than N days
+   (N = Phnom Penh period or Other regions period; level 2 = 2×N or older). */
+let ODCFG=null, CD_GOTO=null, BELL=[];
+async function odCfg(force){ if(ODCFG&&!force) return ODCFG; try{ const {data}=await sb.from('app_settings').select('value').eq('key','card_reminder').maybeSingle(); ODCFG=(data&&data.value)||{}; }catch(e){ ODCFG={}; } return ODCFG; }
+const odToday=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);   /* Cambodia date */
+const odN=(cfg,region)=>String(region||'').trim().toLowerCase()==='phnom penh'?Number(cfg.n_pp||7):Number(cfg.n_other||14);
+function odList(cards,latest,cfg){ if(!cfg||!cfg.enabled) return []; const T=Date.parse(odToday()), out=[];
+  (cards||[]).forEach(c=>{ if(!c.create_date||c.assignee_external) return; const cd=String(c.create_date).slice(0,10); if(cfg.start_date&&cd<cfg.start_date) return;
+    const l=latest[String(c.id)], k=String(l&&l.delivery_card_status||'').trim().toLowerCase(); if(k==='delivered'||k==='activated') return;
+    const reg=cardRegion(c)||'', n=odN(cfg,reg), d=Math.round((T-Date.parse(cd))/864e5); if(d<n) return;
+    out.push({id:c.id,region:reg,days:d,hold:k==='on hold',level:d>=2*n?2:1}); });
+  return out; }
+function odSummary(list){ const m={}; (list||[]).forEach(x=>{ const k=x.region||''; const o=m[k]=m[k]||{region:k,n:0,hold:0,l2:0,oldest:0}; o.n++; if(x.hold)o.hold++; if(x.level===2)o.l2++; if(x.days>o.oldest)o.oldest=x.days; });
+  return Object.values(m).sort((a,b)=>(b.region.toLowerCase()==='phnom penh')-(a.region.toLowerCase()==='phnom penh')||b.n-a.n||a.region.localeCompare(b.region)); }
+async function bellLoad(){ const b=$('bellBtn'); if(!b||!sb||!ME) return;
+  const cfg=await odCfg(true); if(!cfg.enabled){ b.hidden=true; BELL=[]; return; }
+  const {data,error}=await sb.rpc('card_overdue_list'); if(error){ b.hidden=true; return; }
+  BELL=data||[]; b.hidden=false; b.innerHTML=ic('bell')+'<span class="bell-n" id="bellN">'+(BELL.length?(BELL.length>99?'99+':BELL.length):'')+'</span>'; }
+function bellOpen(){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length, l2=BELL.filter(x=>x.level===2).length;
+  const head='<div style="display:flex;gap:8px;margin:0 0 12px">'+
+    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">Not yet delivered</div><div style="font-size:22px;font-weight:800">'+tot+'</div></div>'+
+    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">Over 2×N days</div><div style="font-size:22px;font-weight:800;color:#dc2626">'+l2+'</div></div></div>'+
+    '<div style="font-size:12.5px;color:var(--hint);margin:0 0 8px">Phnom Penh: over '+Number(cfg.n_pp||7)+' days · Other regions: over '+Number(cfg.n_other||14)+' days'+(cfg.start_date?' · created from '+escHtml(fmtD(cfg.start_date)):'')+'</div>';
+  const body=S.length?'<table class="htable" style="width:100%"><thead><tr><th>Region</th><th style="text-align:right">Cards</th><th style="text-align:right">On Hold</th><th style="text-align:right">2×N</th><th style="text-align:right">Oldest</th></tr></thead><tbody>'+
+    S.map(o=>'<tr class="odrow" data-reg="'+escHtml(o.region)+'"><td><b>'+escHtml(o.region||'(no region)')+'</b></td><td style="text-align:right">'+o.n+'</td><td style="text-align:right">'+(o.hold||'—')+'</td><td style="text-align:right;color:'+(o.l2?'#dc2626':'inherit')+'">'+(o.l2||'—')+'</td><td style="text-align:right;white-space:nowrap">'+o.oldest+' days</td></tr>').join('')+'</tbody></table>'
+    :'<div class="empty">All cards are on track.</div>';
+  openDrawer('Cards not yet delivered',head+body,[{label:'Close',bg:'#6b7280',onClick:closeDrawer}]);
+  document.querySelectorAll('#drawerWrap .odrow').forEach(tr=>tr.onclick=()=>{ CD_GOTO={region:tr.getAttribute('data-reg')}; closeDrawer(); if(CUR_VIEW==='cards') go('cards'); else go('cards'); }); }
 const cardIsReissue=r=>!!(r&&r.reason_for_reissue&&String(r.reason_for_reissue).trim());
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function opts(list){ return list.map(o=>'<option>'+o+'</option>').join(''); }
@@ -676,7 +709,7 @@ function setupNav(){
   });
   mobileNav();
   const backLink=back&&[...document.querySelectorAll('#nav a')].find(a=>a.getAttribute('data-view')===back&&!a.classList.contains('hide'));
-  if(backLink) go(back); else if(first) go(first.getAttribute('data-view'));
+  if(backLink) go(back); else if(first) go(first.getAttribute('data-view')); bellLoad();
 }
 const PAGE_HERO={dashboard:[ic('grid'),'#1d5fb0','Card delivery performance at a glance'],submit:[ic('note'),'#0f9d63','Record a card delivery — one at a time or by file'],history:[ic('history'),'#6a52d9','Submit a delivery record, and browse every record with filters and Excel export'],onboarding:[ic('clipboard'),'#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
   cards:[ic('card'),'#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:[ic('coins'),'#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:[ic('calclock'),'#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:[ic('user'),'#d9822b','Your account details'],settings:[ic('gear'),'#64748b','Users, branches, units and card statuses']};
@@ -2630,7 +2663,8 @@ async function settingsAlerts(){
     '<div id="tgState" style="margin-top:14px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON — alerts are being sent':'● OFF — no alerts are sent')+'</div>'+
     (data&&data.updated_at?'<div class="hint" style="margin:6px 0 0">Last changed '+ea(fmtD(data.updated_at))+' '+ea(new Date(data.updated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+(who?' by '+ea(who):'')+'</div>':'')+
     '<div class="hint" style="margin:10px 0 0">While OFF, new records are not queued — turning it back ON only posts records submitted from then on.</div>'+
-  '</div>';
+  '</div><div id="odSet" style="margin-top:14px;max-width:640px"></div>';
+  settingsReminder();
   if(!admin) return;
   $('tgSw').onchange=function(){
     const want=this.checked, el=this; el.checked=!want;
@@ -2642,6 +2676,49 @@ async function settingsAlerts(){
       settingsAlerts();
     });
   };
+}
+/* Settings → Telegram Alert → Undelivered card reminder */
+async function settingsReminder(){
+  const box=$('odSet'); if(!box) return; const ea=escHtml, admin=IS_ADMIN();
+  const {data,error}=await sb.from('app_settings').select('value,updated_at').eq('key','card_reminder').maybeSingle();
+  if(error){ box.innerHTML='<div class="card" style="padding:18px"><div class="empty">'+ea(error.message)+'</div></div>'; return; }
+  const v=(data&&data.value)||{}, on=!!v.enabled, dis=admin?'':' disabled';
+  const lab=t=>'<label style="display:block;font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 4px">'+t+'</label>';
+  const hours=[6,7,8,9,10,11,12,13,14,15,16,17,18].map(h=>'<option value="'+h+'"'+(Number(v.hour??8)===h?' selected':'')+'>'+(h>12?h-12:h)+':30 '+(h>=12?'PM':'AM')+'</option>').join('');
+  box.innerHTML='<div class="card" style="padding:18px">'+
+    '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
+      '<div style="font-weight:800;font-size:16px">'+ic('bell')+' Undelivered card reminder</div>'+
+      '<label class="tgsw"><input type="checkbox" id="odOn"'+(on?' checked':'')+dis+'><span></span></label></div>'+
+    '<div style="margin-top:10px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON':'● OFF')+'</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px">'+
+      '<div>'+lab('Cards created from')+'<input type="date" id="odStart" value="'+ea(v.start_date||'')+'"'+dis+'></div>'+
+      '<div>'+lab('Send every day at')+'<select id="odHour"'+dis+'>'+hours+'</select></div>'+
+      '<div>'+lab('Phnom Penh — N days')+'<input id="odPP" inputmode="numeric" value="'+ea(String(v.n_pp??7))+'"'+dis+'></div>'+
+      '<div>'+lab('Other regions — N days')+'<input id="odOT" inputmode="numeric" value="'+ea(String(v.n_other??14))+'"'+dis+'></div>'+
+      '<div style="grid-column:1/-1">'+lab('2×N group — Telegram chat ID')+'<input id="odEsc" value="'+ea(v.escalation_chat_id||'')+'"'+dis+'></div>'+
+    '</div>'+
+    (admin?'<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn-sm" id="odSave" style="background:var(--accent);padding:9px 18px">Save</button>'+
+      '<button class="btn-sm" id="odTest" style="background:#6a52d9;padding:9px 14px">'+ic('megaphone')+' Send now</button></div>':'')+
+    (v.last_sent?'<div class="hint" style="margin:10px 0 0">Last sent '+ea(fmtD(v.last_sent))+'</div>':'')+
+  '</div>';
+  if(!admin) return;
+  const read=()=>{ const pp=String($('odPP').value).trim(), ot=String($('odOT').value).trim(), esc=String($('odEsc').value).trim();
+    if(!/^\d+$/.test(pp)||+pp<1) return 'Phnom Penh N must be a whole number of days (1 or more).';
+    if(!/^\d+$/.test(ot)||+ot<1) return 'Other regions N must be a whole number of days (1 or more).';
+    if(esc&&!/^-?\d{5,}$/.test(esc)) return '2×N group chat ID must be a number like -1001234567890.';
+    return Object.assign({},v,{enabled:$('odOn').checked,start_date:$('odStart').value||'',hour:Number($('odHour').value),n_pp:+pp,n_other:+ot,escalation_chat_id:esc}); };
+  const save=async(msg)=>{ const nv=read(); if(typeof nv==='string'){ popup(nv); return false; }
+    const {error}=await sb.from('app_settings').upsert({key:'card_reminder',value:nv}); if(error){ popup(error.message); return false; }
+    ODCFG=nv; bellLoad(); if(msg) popup(msg); return true; };
+  $('odOn').onchange=async function(){ if(!(await save(this.checked?'Reminder turned ON.':'Reminder turned OFF.'))) this.checked=!this.checked; settingsReminder(); };
+  $('odSave').onclick=async()=>{ if(await save('Reminder settings saved.')) settingsReminder(); };
+  $('odTest').onclick=function(){ confirmBox('Send the reminder to the Telegram group(s) now?','Send now',async()=>{
+    if(!(await save())) return;
+    if(DEMO) return popup('Demo mode — nothing is sent.');
+    try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
+      const r=await fetch(SUPABASE_URL+'/functions/v1/remind',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({force:true})});
+      const t=await r.text(); popup(r.ok?'Sent — '+t:'Could not send: '+t);
+    }catch(e){ popup('Could not send: '+e.message); } }); };
 }
 const REFCFG={branch:{table:'ref_branch',label:'Branch Code'},unit:{table:'ref_unit',label:'Delivery by (Unit)'},status:{table:'ref_card_status',label:'Credit Card Status'}};
 const REFSEL={};   // Settings lists: selected ids per list (kept while you move around)
@@ -2864,7 +2941,7 @@ function settingsHolder(){
   const extTag=r=>r.assignee_external?' <span class="pill" style="background:#ede9fe;color:#5b21b6;white-space:nowrap">'+escHtml(extLbl(r.assignee_external))+'</span>':'';
   const colHead=['Customer name','Type','Contact','Region','Create date','Assignee','Assigned date','Remark','Delivered by','Staff ID','Unit','Status','Delivery date','Delivery remark','Acceptance form'];
   const exportHead=['Customer name','Type','Contact','Region','Create date','Assignee','Assignee type','Assigned date','Remark','Delivered by','Staff ID','Unit','Delivery date','Status','Delivery remark','Acceptance form','Acceptance received on','Acceptance received by'];
-  let CARDS=[], LATEST={}; const CSEL=new Set();
+  let CARDS=[], LATEST={}, OD=new Map(), ODF=false; const CSEL=new Set();
   // Filter bar is built once, so the selected conditions survive a Search/refresh.
   const lab=t=>'<label class="hint" style="margin:0 0 2px">'+t+'</label>';
   $('cBar').innerHTML='<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
@@ -2887,8 +2964,9 @@ function settingsHolder(){
     (admin?'<button class="btn-sm" id="cHist" style="background:#6b7280;padding:9px 14px" title="Every add, edit, tick and remove on Customer Data">'+ic('audit')+' Audit Trail</button>':'')+'</div>';
   function matchRows(o){ o=o||{};
     const term=$('chSearch').value.trim().toLowerCase();
-    const pr=periodRange($('cRange').value,$('cFrom').value,$('cTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', st=o.st!==undefined?o.st:$('cStatus').value,rs=$('cReason').value,rg=$('cRegion').value,ac=o.ac!==undefined?o.ac:$('cAcc').value,ag=$('cAsg').value;
+    const pr=periodRange($('cRange').value,$('cFrom').value,$('cTo').value), f=pr.from?localISO(pr.from):'', t=pr.to?localISO(pr.to):'', st=o.st!==undefined?o.st:$('cStatus').value,od=o.od!==undefined?o.od:ODF,rs=$('cReason').value,rg=$('cRegion').value,ac=o.ac!==undefined?o.ac:$('cAcc').value,ag=$('cAsg').value;
     return CARDS.filter(r=>{
+      if(od&&!OD.has(String(r.id)))return false;
       if(ag==='ext'&&!r.assignee_external)return false; if(ag==='team'&&(r.assignee_external||!r.assigned_to))return false; if(ag==='none'&&r.assigned_to)return false;
       if(ag.startsWith('n:')&&String(r.assigned_to||'').trim().replace(/\s+/g,' ').toLowerCase()!==ag.slice(2).toLowerCase())return false;
       if(ac==='no'&&r.acceptance_received)return false; if(ac==='yes'&&!r.acceptance_received)return false;
@@ -2906,11 +2984,12 @@ function settingsHolder(){
       return true;
     });
   }
-  const Q_TABS=[['All','',''],['Not yet submitted','__none',''],['Delivered','Delivered',''],['On Hold','On Hold',''],['No acceptance form','','no']];
+  const Q_ALL=[['All','',''],['Not yet submitted','__none',''],['Delivered','Delivered',''],['On Hold','On Hold',''],['No acceptance form','','no'],['Overdue','','','od']];
+  let Q_TABS=Q_ALL.slice(0,5);
   function setSel(id,v){ const el=$(id); if(v&&![...el.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.value=o.textContent=v; el.appendChild(o); } el.value=v; }
   function drawTabs(){ const el=$('cTabs'); if(!el) return; const cur=$('cStatus').value, ca=$('cAcc').value;
-    el.innerHTML=Q_TABS.map((q,i)=>'<button type="button" class="qtab'+(cur===q[1]&&ca===q[2]?' on':'')+'" data-q="'+i+'">'+q[0]+' <span class="qn">'+matchRows({st:q[1],ac:q[2]}).length.toLocaleString()+'</span></button>').join('');
-    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=Q_TABS[+b.getAttribute('data-q')]; setSel('cStatus',q[1]); $('cAcc').value=q[2]; draw(); });
+    el.innerHTML=Q_TABS.map((q,i)=>'<button type="button" class="qtab'+(cur===q[1]&&ca===q[2]&&ODF===!!q[3]?' on':'')+'" data-q="'+i+'">'+(q[3]?'<span style="width:8px;height:8px;border-radius:50%;background:#dc2626"></span>':'')+q[0]+' <span class="qn">'+matchRows({st:q[1],ac:q[2],od:!!q[3]}).length.toLocaleString()+'</span></button>').join('');
+    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=Q_TABS[+b.getAttribute('data-q')]; setSel('cStatus',q[1]); $('cAcc').value=q[2]; ODF=!!q[3]; draw(); });
     const n=['cRegion','cReason','cStatus','cAcc'].filter(id=>$(id).value).length, b=$('cMoreN'); if(b){ b.textContent=n; b.style.display=n?'':'none'; } }
   const stPill=l=>{ if(!l||!l.delivery_card_status) return '<span class="pill pend">Not yet submitted</span>'; const k=lc(l.delivery_card_status);
     return '<span class="pill '+(k==='delivered'||k==='activated'?'ok':k==='on hold'?'warn':(k==='not delivered'||k==='returned')?'bad':'')+'">'+escHtml(l.delivery_card_status)+'</span>'; };
@@ -2922,7 +3001,7 @@ function settingsHolder(){
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
         return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td><div style="font-weight:600">'+esc(r.cardholder_name)+' '+tag(r)+'</div><div class="cell2">'+esc(maskPhone(r.contact))+'</div></td><td>'+esc(cardRegion(r))+'</td><td style="white-space:nowrap">'+esc(fmtD(r.create_date))+'</td>'+
           '<td>'+(r.assigned_to?escHtml(r.assigned_to)+extTag(r)+'<div class="cell2">'+esc(fmtD(r.assigned_date))+'</div>':'<span class="cell2">Not assigned</span>')+'</td>'+
-          '<td>'+stPill(l.delivery_card_status?l:null)+(l.delivery_date?'<div class="cell2">'+escHtml(fmtD(l.delivery_date))+'</div>':'')+'</td>'+
+          '<td>'+stPill(l.delivery_card_status?l:null)+(OD.has(String(r.id))?(o=>' <span class="pill" style="background:color-mix(in srgb,'+(o.level===2?'#dc2626':'#d97706')+' 15%,transparent);color:'+(o.level===2?'#dc2626':'#d97706')+';white-space:nowrap">'+o.days+' days</span>')(OD.get(String(r.id))):'')+(l.delivery_date?'<div class="cell2">'+escHtml(fmtD(l.delivery_date))+'</div>':'')+'</td>'+
           '<td>'+(l.delivery_name?escHtml(l.delivery_name)+(l.staff_id?'<div class="cell2">ID '+escHtml(l.staff_id)+'</div>':''):'—')+'</td>'+
           '<td style="text-align:center"><input type="checkbox" class="accbox" data-acc="'+idx+'"'+(r.acceptance_received?' checked':'')+((r.acceptance_received&&!IS_ADMIN())||(PROFILE&&PROFILE.role==='visitor')?' disabled':'')+' title="'+(r.acceptance_received?escHtml('Received '+fmtStamp(r.acceptance_received_at)+(r.acceptance_received_by?' by '+r.acceptance_received_by:'')+(IS_ADMIN()?'':' — only an admin can untick')):'Tick when the acceptance form is received from the delivery team')+'" style="width:18px;height:18px;cursor:pointer;accent-color:var(--ok)"></td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No cards match.</div>';
     tipCells($('chList'));
@@ -3020,7 +3099,7 @@ function settingsHolder(){
     ]);
     if(cd.data) cd.data.sort((a,b)=>String(a.cardholder_name).localeCompare(String(b.cardholder_name)));
     if(cd.error){$('chList').innerHTML='<div class="empty">'+escHtml(cd.error.message)+'</div>';return;}
-    CARDS=cd.data||[]; LATEST=latestByRef(su.data); { const live=new Set(CARDS.map(x=>String(x.id))); [...CSEL].forEach(id=>{ if(!live.has(id)) CSEL.delete(id); }); }
+    CARDS=cd.data||[]; LATEST=latestByRef(su.data); await odCfg(true); OD=new Map(odList(CARDS,LATEST,ODCFG).map(x=>[String(x.id),x])); Q_TABS=ODCFG&&ODCFG.enabled?Q_ALL:Q_ALL.slice(0,5); if(!ODCFG||!ODCFG.enabled) ODF=false; { const live=new Set(CARDS.map(x=>String(x.id))); [...CSEL].forEach(id=>{ if(!live.has(id)) CSEL.delete(id); }); }
     { const gsel=$('cRegion'), keep=gsel.value, regs=[...new Set(CARDS.map(c=>cardRegion(c)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
       gsel.innerHTML='<option value="">All</option>'+regs.map(x=>'<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>').join('')+(CARDS.some(c=>!cardRegion(c))?'<option value="__none">(no region)</option>':'');
       gsel.value=[...gsel.options].some(o=>o.value===keep)?keep:'';
@@ -3036,6 +3115,8 @@ function settingsHolder(){
       asel.value=[...asel.options].some(o=>o.value===keep)?keep:''; }
     const sel=$('cStatus'), have=new Set([...sel.options].map(o=>o.value));
     (su.data||[]).map(s=>s.delivery_card_status).filter(x=>x&&!have.has(x)).forEach(x=>{have.add(x);const o=document.createElement('option');o.textContent=x;sel.appendChild(o);});
+    if(CD_GOTO){ const g=CD_GOTO; CD_GOTO=null; ['chSearch','cReason','cFrom','cTo','cStatus','cAcc','cAsg'].forEach(id=>$(id).value=''); $('cRange').value='all'; $('cCustom').style.display='none';
+      setSel('cRegion',g.region||'__none'); ODF=!!(ODCFG&&ODCFG.enabled); }
     draw();
   }
   // Conditions are applied when Search is clicked (Search also reloads the latest data).
@@ -3045,7 +3126,7 @@ function settingsHolder(){
   { let _t; $('chSearch').addEventListener('input',()=>{ clearTimeout(_t); _t=setTimeout(draw,250); }); }
   ['cFrom','cTo'].forEach(id=>$(id).addEventListener('change',draw));
   $('cMoreB').onclick=()=>{ const m=$('cMore'); m.style.display=m.style.display==='none'?'flex':'none'; };
-  $('cClear').onclick=()=>{['chSearch','cReason','cRegion','cFrom','cTo','cStatus','cAcc','cAsg'].forEach(id=>$(id).value=''); $('cRange').value='all'; $('cCustom').style.display='none'; load();};
+  $('cClear').onclick=()=>{ODF=false;['chSearch','cReason','cRegion','cFrom','cTo','cStatus','cAcc','cAsg'].forEach(id=>$(id).value=''); $('cRange').value='all'; $('cCustom').style.display='none'; load();};
   $('cRange').onchange=()=>{ const c=$('cRange').value==='custom'; $('cCustom').style.display=c?'flex':'none'; if(!c) draw(); };
   $('cExport').onclick=()=>{const rows=matchRows().map(r=>{const l=LATEST[String(r.id)]||{};return [r.cardholder_name,cardIsReissue(r)?'Reissue':'New',maskPhone(r.contact),cardRegion(r),fmtD(r.create_date),r.assigned_to||'',r.assignee_external?extLbl(r.assignee_external):(r.assigned_to?'Our team':''),fmtD(r.assigned_date),r.card_remark||'',l.delivery_name,l.staff_id,l.delivery_unit,fmtD(l.delivery_date),l.delivery_card_status,l.remark||'',r.acceptance_received?'Yes':'No',r.acceptance_received?fmtStamp(r.acceptance_received_at):'',r.acceptance_received_by||''];});
     if(!rows.length)return popup('Nothing to export for the current filters.');exportXlsx('customer_data.xlsx',exportHead,rows);};
@@ -3806,10 +3887,11 @@ function makeMockClient(){
     let id=0; for(let m=1;m<=11;m++) for(let i=0;i<4+m;i++){ const k=(m*7+i*3)%nm.length;
       onboarding.push({id:++id,customer_name:nm[k],merchant_name:nm[k].split(' ')[0]+' MART',address:'#'+(10+k)+' St. '+(50+k)+', Phnom Penh',twcms_date:'2026-'+String(m).padStart(2,'0')+'-'+String(1+(i*4)%27).padStart(2,'0'),
         two_status:st[(i+m)%st.length],reason_for_reissue:i%4===3?'Lost card':'',staff_name:sf[(i+m*2)%sf.length],department:dp[(i+m)%dp.length],created_at:new Date().toISOString()}); } }
-  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, staff_info:[['1001','Dara','Team A'],['1002','Sophea','Team A'],['1003','Sokha','Team B'],['1004','Vanna','Team B']].map(a=>({staff_id:a[0],full_name:a[1],position:'Officer',branch_code:'101',unit:a[2],active:true,updated_at:new Date().toISOString()}))};
+  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, app_settings:[{key:'tg_notify',value:{enabled:true}},{key:'card_reminder',value:{enabled:true,start_date:'',hour:8,n_pp:7,n_other:14,escalation_chat_id:''}}], staff_info:[['1001','Dara','Team A'],['1002','Sophea','Team A'],['1003','Sokha','Team B'],['1004','Vanna','Team B']].map(a=>({staff_id:a[0],full_name:a[1],position:'Officer',branch_code:'101',unit:a[2],active:true,updated_at:new Date().toISOString()}))};
   function run(st){
     try{
       if(st.op==='delete'){ const a=db[st.table]; if(a){for(let i=a.length-1;i>=0;i--){if(st.filters.every(([c,v])=>String(a[i][c])===String(v))&&(st.ins||[]).every(([c,vs])=>vs.includes(String(a[i][c]))))a.splice(i,1);}} return {error:null}; }
+      if(st.op==='upsert'&&st.table==='app_settings'){ (Array.isArray(st.payload)?st.payload:[st.payload]).forEach(p=>{ const a=db.app_settings, i=a.findIndex(x=>x.key===p.key); const row=Object.assign({updated_at:new Date().toISOString()},p); if(i>=0)a[i]=row; else a.push(row); }); return {error:null}; }
       if(st.op==='upsert'){
         const arr=Array.isArray(st.payload)?st.payload:[st.payload];
         if(st.table==='merchant_card_detail') arr.forEach(row=>{const i=row.id!=null?cards.findIndex(c=>String(c.id)===String(row.id)):-1;if(i>=0)Object.assign(cards[i],row);else cards.push(Object.assign({id:'x'+Date.now()+Math.floor(Math.random()*1000)},row));});
@@ -3848,7 +3930,7 @@ function makeMockClient(){
     const api={select(){return api;},insert(p){st.op='insert';st.payload=p;return api;},upsert(p){st.op='upsert';st.payload=p;return api;},
       update(p){st.op='update';st.payload=p;return api;},delete(){st.op='delete';return api;},eq(c,v){st.filters.push([c,v]);return api;},
       ilike(c,v){st.ilikes.push([c,v]);return api;},order(){return api;},range(){return api;},in(c,v){st.ins=(st.ins||[]).concat([[c,(v||[]).map(String)]]);return api;},limit(n){st.limitN=n;return api;},
-      single(){st.single=true;return api;},then(res){res(run(st));}};
+      single(){st.single=true;return api;},maybeSingle(){st.single=true;return api;},then(res){res(run(st));}};
     return api;
   }
   let _session=null,_cb=null;
@@ -3862,13 +3944,16 @@ function makeMockClient(){
     signInWithOtp:async()=>({error:null}),
     verifyOtp:async({email})=>{_session={user:{id:'demo-admin',email:email||'demo@admin'}};if(_cb)_cb('SIGNED_IN',_session);return {error:null};},
     updateUser:async()=>({error:null})
-  }, rpc:async(name)=>({data:(name==='email_for_staff'?'demo@admin':null),error:null}) };
+  }, rpc:async(name)=>{ if(name==='card_overdue_list'){ const c=(db.app_settings.find(x=>x.key==='card_reminder')||{}).value||{}; return {data:odList(db.merchant_card_detail,latestByRef(db.submissions),c),error:null}; }
+    return {data:(name==='email_for_staff'?'demo@admin':null),error:null}; } };
 }
 
 /* theme toggle */
 function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); const b=$('themeBtn'); if(b)b.innerHTML=ic(t==='dark'?'sun':'moon'); }
 (function(){ let t='light'; try{t=localStorage.getItem('cc_theme')||'light';}catch(e){} applyTheme(t); })();
 // Refresh: reload the page (newest app version + fresh data) and come back to the same page
+if($('bellBtn')) $('bellBtn').onclick=bellOpen;
+setInterval(()=>{ if(ME&&!document.hidden) bellLoad(); },10*60*1000);
 if($('refreshBtn')) $('refreshBtn').onclick=function(){ this.classList.add('spin');
   try{ if(CUR_VIEW) sessionStorage.setItem('cc_back_view',CUR_VIEW); }catch(e){}
   const u=new URL(location.href); u.searchParams.set('r',Date.now()); location.replace(u.toString()); };
