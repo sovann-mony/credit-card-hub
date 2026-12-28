@@ -619,7 +619,8 @@ function actAgo(t){ const d=(Date.now()-Date.parse(t))/1000; if(d<60) return 'ju
 function actText(a){ const m=ACT_AREA[a.area]||['','note',String(a.area||'').toLowerCase(),String(a.area||'').toLowerCase()], n=Number(a.n||1);
   const verb=a.action==='add'?(n>1?'uploaded':'added'):a.action==='remove'?'removed':'updated';
   return '<b>'+escHtml(a.actor_name||ACT_ROLE[a.actor_role]||'Someone')+'</b> '+verb+' '+(n>1?n.toLocaleString()+' '+m[3]:m[2]+(a.label?' <b>'+escHtml(a.label)+'</b>':'')); }
-function bellOpen(tab){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length, nw=BELL.filter(bellIsNew).length;
+let BELL_TAB='';
+function bellOpen(tab,inPlace){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length, nw=BELL.filter(bellIsNew).length;
   const staff=actFeed(), anw=ACT.filter(actIsNew).length;
   if(typeof tab!=='string') tab=''; if(!tab) tab=staff&&(anw||!BELL_OD||!nw)?'act':'od'; if(!BELL_OD) tab='act'; if(!staff) tab='od';
   const seg=(staff&&BELL_OD)?'<div class="rgsegs">'+
@@ -640,9 +641,15 @@ function bellOpen(tab){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length,
         S.map(o=>'<tr class="odrow" data-reg="'+escHtml(o.region)+'"><td><b>'+escHtml(o.region||'(no region)')+'</b></td><td style="text-align:right">'+o.n+'</td><td style="text-align:right;color:'+(o.nw?'#dc2626':'inherit')+';font-weight:'+(o.nw?'700':'400')+'">'+(o.nw||'—')+'</td><td style="text-align:right">'+(o.hold||'—')+'</td><td style="text-align:right;white-space:nowrap">'+o.oldest+' days</td></tr>').join('')+'</tbody></table></div>'
         :'<div class="empty">All cards are on track.</div>');
   }
-  const anyNew=nw||anw;
-  openDrawer('Notifications',seg+html,(anyNew?[{label:'Mark all as read',bg:'var(--accent)',onClick:()=>bellMarkRead(tab)}]:[]).concat([{label:'Close',bg:'#6b7280',onClick:closeDrawer}]));
-  document.querySelectorAll('#drawerWrap [data-bt]').forEach(x=>x.onclick=()=>bellOpen(x.getAttribute('data-bt')));
+  const anyNew=nw||anw, W0=$('drawerWrap'); BELL_TAB=tab;
+  if(inPlace&&W0&&W0.dataset.bell){   /* switch tab / refresh inside the open panel — no re-open */
+    W0.querySelector('.dw-body').innerHTML=seg+html;
+    if(!anyNew) W0.querySelectorAll('.dw-foot button').forEach(b=>{ if(/Mark all as read/.test(b.textContent)) b.remove(); });
+  } else {
+    openDrawer('Notifications',seg+html,(anyNew?[{label:'Mark all as read',bg:'var(--accent)',onClick:()=>bellMarkRead(BELL_TAB)}]:[]).concat([{label:'Close',bg:'#6b7280',onClick:closeDrawer}]));
+    $('drawerWrap').dataset.bell='1';
+  }
+  document.querySelectorAll('#drawerWrap [data-bt]').forEach(x=>x.onclick=()=>bellOpen(x.getAttribute('data-bt'),true));
   document.querySelectorAll('#drawerWrap .odrow').forEach(tr=>tr.onclick=()=>{ CD_GOTO={region:tr.getAttribute('data-reg')}; closeDrawer(); go('cards'); });
   document.querySelectorAll('#drawerWrap .actrow').forEach(r=>r.onclick=()=>{ const v=r.getAttribute('data-go'); if(!v) return; closeDrawer(); go(v); }); }
 async function bellMarkRead(tab){ const t=new Date().toISOString(), upd={bell_read_at:t};
@@ -650,7 +657,7 @@ async function bellMarkRead(tab){ const t=new Date().toISOString(), upd={bell_re
   let {error}=await sb.from('profiles').update(upd).eq('id',ME.id);
   if(error&&upd.activity_read_at){ delete upd.activity_read_at; ({error}=await sb.from('profiles').update(upd).eq('id',ME.id)); }
   if(error) return popup(error.message);
-  Object.assign(PROFILE,upd); await bellLoad(); bellOpen(tab); }
+  Object.assign(PROFILE,upd); await bellLoad(); bellOpen(tab,true); }
 const cardIsReissue=r=>!!(r&&r.reason_for_reissue&&String(r.reason_for_reissue).trim());
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function opts(list){ return list.map(o=>'<option>'+o+'</option>').join(''); }
