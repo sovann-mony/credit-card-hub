@@ -1516,17 +1516,24 @@ async function viewLate(){
 
 /* ---------- ONBOARDING ---------- */
 /* Cards created in TWCMS for Department MSD & MADD.
-   TWO Status: C-Declared = not activated · 9-Closed = closed · anything else = activated.
-   Reason for reissue blank = new card. Same customer name + address = same person:
+   Status: C-Declared = not activated · 9-Closed = closed · anything else = activated.
+   Type: New card (reason blank) or Re-issue. Same customer name + region = same person:
    a person's new card is counted once — only the latest one (re-issues are all counted). */
 const ONB_DEPTS=['MSD','MADD'];
+let ONB_REGS=[];
 const ONB_STATES=['Activated','Not activated','Closed'];
 const ONB_COLOR={'Activated':'#0ca30c','Not activated':'#d97706','Closed':'#64748b'};
 const onbDept=v=>{ const t=String(v??'').trim().toUpperCase().replace(/[^A-Z]/g,''); return ONB_DEPTS.includes(t)?t:''; };
 const onbIsNew=r=>!String(r.reason_for_reissue??'').trim();
 const onbState=s=>{ const t=String(s??'').trim().toLowerCase().replace(/\s+/g,''); if(/^c-?declared/.test(t)) return 'Not activated'; if(/^9\b|^9-|closed/.test(t)) return 'Closed'; return 'Activated'; };
 const onbPill=st=>'<span class="pill" style="background:color-mix(in srgb,'+ONB_COLOR[st]+' 15%,transparent);color:'+ONB_COLOR[st]+';white-space:nowrap">'+escHtml(st)+'</span>';
-const onbKey=r=>normTxt(r.customer_name).toLowerCase()+'|'+normTxt(r.address).toLowerCase();
+const onbRegion=r=>normTxt(r.region)||regionOf(r.address)||'';
+const onbKey=r=>normTxt(r.customer_name).toLowerCase()+'|'+onbRegion(r).toLowerCase();
+/* Delivery status from Customer Data: same customer name + Create date (= Creating in TWCMS) */
+const onbDelKey=(name,date)=>normTxt(name).toLowerCase()+'|'+String(date||'').slice(0,10);
+const onbDelPill=d=>{ if(!d) return '<span class="cell2">Not in Customer Data</span>'; if(!d.st) return '<span class="pill pend">Not yet submitted</span>';
+  const k=String(d.st).trim().toLowerCase(); return '<span class="pill '+(k==='delivered'||k==='activated'?'ok':k==='on hold'?'warn':'bad')+'">'+escHtml(d.st)+'</span>'; };
+const onbDelText=d=>!d?'Not in Customer Data':(d.st||'Not yet submitted');
 const onbExact=r=>onbKey(r)+'|'+String(r.twcms_date||'').slice(0,10)+'|'+normTxt(r.reason_for_reissue).toLowerCase();
 /* which rows count: MSD/MADD only; every re-issue; for new cards only the latest per person. Returns {set, newer} */
 function onbCount(rows){
@@ -1548,10 +1555,11 @@ async function viewOnboarding(){
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
         col('Customer name (card holder) *','<input id="obName" placeholder="Card holder name">')+
         col('Merchant name','<input id="obMer" placeholder="Merchant / business name">')+
-        col('Address *','<input id="obAddr" placeholder="Address">')+
+        col('Contact','<input id="obContact" inputmode="tel">')+
+        col('Region *','<input id="obRegion" list="obRegionList" autocomplete="off"><datalist id="obRegionList"></datalist>')+
         col('Creating in TWCMS *','<input type="date" id="obDate">')+
-        col('TWO Status *','<input id="obTwo" list="obTwoList" placeholder="e.g. C-Declared, 9-Closed"><datalist id="obTwoList"></datalist>')+
-        col('Reason for reissue','<input id="obReason" placeholder="Leave blank for a new card">')+
+        col('Status *','<input id="obTwo" list="obTwoList" placeholder="e.g. C-Declared, 9-Closed"><datalist id="obTwoList"></datalist>')+
+        col('Type *','<select id="obReason"><option value="">New card</option><option value="Re-issue">Re-issue</option></select>')+
         col('Staff name','<input id="obStaff" list="obStaffList" placeholder="Onboarding staff"><datalist id="obStaffList"></datalist>')+
         col('Department *',deptSel('obDept'))+
       '</div>'+
@@ -1563,12 +1571,13 @@ async function viewOnboarding(){
       '<button class="btn-sm" id="obTpl" style="background:#6b7280;padding:9px 14px">'+ic('download')+' Template</button><span class="hint" id="obUpInfo" style="margin:0"></span></div></div></div>'+
     '<div id="obTabs" class="qtabs"></div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'+
-      col('Search','<input id="obQ" placeholder="Customer, merchant or address…">',';flex:1;min-width:200px')+
+      col('Search','<input id="obQ" placeholder="Customer, merchant or contact…">',';flex:1;min-width:200px')+
       col('Department','<select id="obFD" style="width:120px"><option value="">All</option>'+ONB_DEPTS.map(d=>'<option>'+d+'</option>').join('')+'</select>')+
-      col('Card type','<select id="obFT" style="width:130px"><option value="">All</option><option value="new">New card</option><option value="re">Re-issue</option></select>')+
-      col('Activation','<select id="obFS" style="width:150px"><option value="">All</option>'+ONB_STATES.map(s=>'<option>'+s+'</option>').join('')+'</select>')+
+      col('Type','<select id="obFT" style="width:130px"><option value="">All</option><option value="new">New card</option><option value="re">Re-issue</option></select>')+
+      col('Status','<select id="obFS" style="width:150px"><option value="">All</option>'+ONB_STATES.map(s=>'<option>'+s+'</option>').join('')+'</select>')+
       col('TWCMS month','<input type="month" id="obFM" style="width:160px">')+
-      col('Counted','<select id="obFC" style="width:150px"><option value="">All rows</option><option value="y">Counted only</option><option value="n">Not counted</option></select>')+
+      col('Region','<select id="obFR" style="width:150px"><option value="">All</option></select>')+
+      col('Delivery','<select id="obFC" style="width:170px"><option value="">All</option><option value="Delivered">Delivered</option><option value="On Hold">On Hold</option><option value="__none">Not yet submitted</option><option value="__nocard">Not in Customer Data</option></select>')+
       col('Staff','<select id="obFP" style="width:160px"><option value="">All</option></select>')+
       '<button class="btn-sm" id="obClear" style="background:#6b7280;padding:9px 14px">Clear</button>'+
       '<button class="btn-sm" id="obSearch" style="background:var(--ok);padding:9px 14px">'+ic('search')+' Search</button>'+
@@ -1576,25 +1585,30 @@ async function viewOnboarding(){
     '<div id="obSel" style="display:none;position:sticky;top:0;z-index:5;margin-bottom:8px;padding:9px 12px;border-radius:10px;background:linear-gradient(120deg,#7f1d1d,#b91c1c);color:#fff;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 12px rgba(185,28,28,.25)"></div>'+
     '<div id="obList"><div class="empty ldg">Loading…</div></div>';
 
-  { const bar=$('obSearch').closest('.card'); moreFilters(bar,['obFS','obFM','obFC','obFP']); modernBar(bar,'obSearch','obExport');
+  { const bar=$('obSearch').closest('.card'); moreFilters(bar,['obFS','obFM','obFR','obFC','obFP']); modernBar(bar,'obSearch','obExport');
     tbAction('Upload file','upload',()=>{ zoneDrawer('Upload file','oZone'); const t=document.querySelector('#drawerWrap [data-ot="up"]'); if(t) t.click(); });
     const a=$('tbActions'), pri=a.querySelector(':scope > .tb-btn.pri'); if(pri) a.appendChild(pri); }
   $('main').querySelectorAll('[data-ot]').forEach(b=>b.onclick=()=>{ $('main').querySelectorAll('[data-ot]').forEach(x=>x.classList.toggle('active',x===b));
     $('otAdd').style.display=b.getAttribute('data-ot')==='add'?'':'none'; $('otUp').style.display=b.getAttribute('data-ot')==='up'?'':'none'; });
-  const showHint=()=>{ const s=$('obTwo').value.trim(); $('obHint').innerHTML=(s?'Activation: '+onbPill(onbState(s))+' ':'')+($('obReason').value.trim()?'· <b>Re-issued card</b>':(s?'· <b>New card</b>':'')); };
-  $('obTwo').oninput=showHint; $('obReason').oninput=showHint;
+  const showHint=()=>{ const s=$('obTwo').value.trim(); $('obHint').innerHTML=s?onbPill(onbState(s)):''; };
+  $('obTwo').oninput=showHint;
 
-  let ROWS=[], CNT=onbCount([]); const SEL=new Set();
+  let ROWS=[], CNT=onbCount([]), DEL=new Map(); const SEL=new Set();
+  const delOf=r=>DEL.get(onbDelKey(r.customer_name,r.twcms_date))||null;
   const LIMIT=500;
-  const cur=o=>{ o=o||{}; const q=normTxt($('obQ').value).toLowerCase(), d=$('obFD').value, t=$('obFT').value, s=o.s!==undefined?o.s:$('obFS').value, m=$('obFM').value, c=o.c!==undefined?o.c:$('obFC').value, p=$('obFP').value;
-    return ROWS.filter(r=>(!q||[r.customer_name,r.merchant_name,r.address].some(x=>normTxt(x).toLowerCase().includes(q)))&&(!d||onbDept(r.department)===d)&&
+  const cur=o=>{ o=o||{}; const q=normTxt($('obQ').value).toLowerCase(), d=$('obFD').value, t=$('obFT').value, s=o.s!==undefined?o.s:$('obFS').value, m=$('obFM').value, c=$('obFC').value, g=$('obFR').value, p=$('obFP').value, qd=phoneDigits(q);
+    const delOk=r=>{ if(!c) return true; const d=delOf(r); if(c==='__nocard') return !d; if(c==='__none') return !!d&&!d.st; return !!d&&String(d.st||'').toLowerCase()===c.toLowerCase(); };
+    return ROWS.filter(r=>(!q||[r.customer_name,r.merchant_name,onbRegion(r)].some(x=>normTxt(x).toLowerCase().includes(q))||(qd.length>=3&&/^[\d\s\-+]+$/.test(q)&&phoneDigits(r.contact).includes(qd)))&&(!g||onbRegion(r)===g)&&delOk(r)&&(!d||onbDept(r.department)===d)&&
       (!t||(t==='new')===onbIsNew(r))&&(!s||onbState(r.two_status)===s)&&(!m||String(r.twcms_date||'').slice(0,7)===m)&&
-      (!c||(c==='y')===CNT.set.has(String(r.id)))&&(!p||(p==='__none'?!normTxt(r.staff_name):normTxt(r.staff_name).toLowerCase()===p.toLowerCase()))); };
+      (!p||(p==='__none'?!normTxt(r.staff_name):normTxt(r.staff_name).toLowerCase()===p.toLowerCase()))); };
   function lists(){
     const uniq=f=>{ const m=new Map(); ROWS.forEach(r=>{ const t=normTxt(f(r)); if(t&&!m.has(t.toLowerCase())) m.set(t.toLowerCase(),t); }); return [...m.values()].sort((a,b)=>a.localeCompare(b)); };
     const staff=uniq(r=>r.staff_name), sel=$('obFP'), keep=sel.value;
     sel.innerHTML='<option value="">All</option>'+staff.map(n=>'<option'+(n===keep?' selected':'')+'>'+escHtml(n)+'</option>').join('')+'<option value="__none"'+(keep==='__none'?' selected':'')+'>(no staff name)</option>';
     $('obStaffList').innerHTML=staff.map(n=>'<option value="'+escHtml(n)+'">').join('');
+    { const regs=uniq(r=>onbRegion(r)).concat(ONB_REGS).filter((x,i,a)=>a.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i).sort((a,b)=>a.localeCompare(b)), rs=$('obFR'), kr=rs.value;
+      rs.innerHTML='<option value="">All</option>'+uniq(r=>onbRegion(r)).map(n=>'<option'+(n===kr?' selected':'')+'>'+escHtml(n)+'</option>').join('');
+      $('obRegionList').innerHTML=regs.map(n=>'<option value="'+escHtml(n)+'">').join(''); }
     $('obTwoList').innerHTML=[...new Set(['C-Declared','9-Closed'].concat(uniq(r=>r.two_status)))].map(n=>'<option value="'+escHtml(n)+'">').join('');
   }
   function selBar(){ const rows=cur(), n=SEL.size, allSel=rows.length&&rows.every(r=>SEL.has(String(r.id)));
@@ -1612,23 +1626,22 @@ async function viewOnboarding(){
           const {error}=await sb.from('onboarding').delete().in('id',chunk); if(error) errs.push(error.message); else done+=chunk.length; }
         SEL.clear(); popup(errs.length?'Deleted '+done+' of '+k+'. Error: '+errs[0]:'Deleted '+done.toLocaleString()+' card'+(done>1?'s':'')+'.'); load(); }); };
   }
-  const OB_TABS=[['All','',''],['Counted','','y'],['Activated','Activated',''],['Not activated','Not activated',''],['Closed','Closed','']];
-  function obTabs(){ const el=$('obTabs'); if(!el) return; const sv=$('obFS').value, cv=$('obFC').value;
-    el.innerHTML=OB_TABS.map((q,i)=>'<button type="button" class="qtab'+(sv===q[1]&&cv===q[2]?' on':'')+'" data-q="'+i+'">'+q[0]+' <span class="qn">'+cur({s:q[1],c:q[2]}).length.toLocaleString()+'</span></button>').join('');
-    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=OB_TABS[+b.getAttribute('data-q')]; $('obFS').value=q[1]; $('obFC').value=q[2]; $('obFS').dispatchEvent(new Event('change',{bubbles:true})); render(); }); }
+  const OB_TABS=[['All',''],['Activated','Activated'],['Not activated','Not activated'],['Closed','Closed']];
+  function obTabs(){ const el=$('obTabs'); if(!el) return; const sv=$('obFS').value;
+    el.innerHTML=OB_TABS.map((q,i)=>'<button type="button" class="qtab'+(sv===q[1]?' on':'')+'" data-q="'+i+'">'+q[0]+' <span class="qn">'+cur({s:q[1]}).length.toLocaleString()+'</span></button>').join('');
+    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=OB_TABS[+b.getAttribute('data-q')]; $('obFS').value=q[1]; $('obFS').dispatchEvent(new Event('change',{bubbles:true})); render(); }); }
   function render(){
     obTabs(); const rows=cur(); selBar();
     if(!rows.length){ $('obList').innerHTML='<div class="empty">'+(ROWS.length?'No cards match the filter.':'No onboarding cards yet — add one or upload the TWCMS file.')+'</div>'; return; }
-    const cnt=rows.filter(r=>CNT.set.has(String(r.id))).length;
-    $('obList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length.toLocaleString()+' row'+(rows.length>1?'s':'')+' · <b>'+cnt.toLocaleString()+'</b> counted</div>'+
-      '<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr><th style="width:34px"><input type="checkbox" id="obAll" title="Select all rows matching the filter" style="width:17px;height:17px"'+(rows.every(r=>SEL.has(String(r.id)))?' checked':'')+'></th><th style="min-width:200px">Customer</th><th>Creating in TWCMS</th><th>TWO Status</th><th>Reason for reissue</th><th>Staff name</th><th>Department</th><th>Counted</th><th>Actions</th></tr></thead><tbody>'+
-      rows.map(r=>{ const st=onbState(r.two_status), dep=onbDept(r.department), nb=CNT.newer(r), counted=CNT.set.has(String(r.id));
+    $('obList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length.toLocaleString()+' row'+(rows.length>1?'s':'')+'</div>'+
+      '<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr><th style="width:34px"><input type="checkbox" id="obAll" title="Select all rows matching the filter" style="width:17px;height:17px"'+(rows.every(r=>SEL.has(String(r.id)))?' checked':'')+'></th><th style="min-width:200px">Customer</th><th>Region</th><th>Creating in TWCMS</th><th>Status</th><th>Type</th><th>Staff name</th><th>Department</th><th>Delivery</th><th>Actions</th></tr></thead><tbody>'+
+      rows.map(r=>{ const st=onbState(r.two_status), dep=onbDept(r.department), dl=delOf(r);
         const on=SEL.has(String(r.id));
-        return '<tr style="'+(counted?'':'opacity:.62;')+(on?'background:color-mix(in srgb,#dc2626 9%,transparent)':'')+'"><td><input type="checkbox" data-obc="'+r.id+'" style="width:17px;height:17px"'+(on?' checked':'')+'></td><td><b>'+escHtml(r.customer_name)+'</b>'+((r.merchant_name||r.address)?'<div class="cell2">'+escHtml([r.merchant_name,r.address].filter(Boolean).join(' · '))+'</div>':'')+'</td>'+
+        return '<tr style="'+(on?'background:color-mix(in srgb,#dc2626 9%,transparent)':'')+'"><td><input type="checkbox" data-obc="'+r.id+'" style="width:17px;height:17px"'+(on?' checked':'')+'></td><td><b>'+escHtml(r.customer_name)+'</b>'+((r.merchant_name||r.contact)?'<div class="cell2">'+escHtml([r.merchant_name,maskPhone(r.contact)].filter(Boolean).join(' · '))+'</div>':'')+'</td><td>'+escHtml(onbRegion(r))+'</td>'+
         '<td style="white-space:nowrap">'+escHtml(fmtD(r.twcms_date)||'')+'</td><td><div style="white-space:nowrap">'+escHtml(r.two_status||'')+'</div>'+onbPill(st)+'</td>'+
-        '<td>'+(onbIsNew(r)?'<span class="pill" style="background:color-mix(in srgb,#2a78d6 14%,transparent);color:#2a78d6">New card</span>':escHtml(r.reason_for_reissue))+'</td>'+
+        '<td>'+(onbIsNew(r)?'<span class="pill" style="background:color-mix(in srgb,#2a78d6 14%,transparent);color:#2a78d6">New card</span>':'<span class="pill" style="background:color-mix(in srgb,#7c3aed 14%,transparent);color:#7c3aed">Re-issue</span>')+'</td>'+
         '<td>'+escHtml(r.staff_name||'')+'</td><td><b>'+escHtml(dep||r.department||'')+'</b></td>'+
-        '<td style="white-space:normal;min-width:120px">'+(counted?'<span style="color:var(--ok);font-weight:700">✓ Counted</span>':'<span style="color:var(--hint);font-size:12px">Not counted — newer card '+escHtml(nb?fmtD(nb.twcms_date):'')+'</span>')+'</td>'+
+        '<td style="white-space:nowrap">'+onbDelPill(dl)+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-obe="'+r.id+'">Edit</button>'+
         ' <button class="btn-xs" style="background:var(--danger)" data-obd="'+r.id+'">Remove</button></td></tr>'; }).join('')+'</tbody></table></div>';
     actionsToDrawer($('obList'),{titleCol:'Customer'});
@@ -1638,24 +1651,26 @@ async function viewOnboarding(){
       this.closest('tr').style.background=this.checked?'color-mix(in srgb,#dc2626 9%,transparent)':''; const all=rows.every(r=>SEL.has(String(r.id))); $('obAll').checked=all; selBar(); });
     $('obList').querySelectorAll('[data-obe]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-obe')); if(!r) return;
       editModal('Edit card — '+(r.customer_name||''),[
-        {key:'two_status',label:'TWO Status',value:r.two_status,hint:'C-Declared = not activated · 9-Closed = closed · anything else = activated.'},
+        {key:'two_status',label:'Status',value:r.two_status},
         {key:'customer_name',label:'Customer name',value:r.customer_name},
         {key:'merchant_name',label:'Merchant name',value:r.merchant_name},
-        {key:'address',label:'Address',value:r.address},
+        {key:'contact',label:'Contact',value:r.contact||''},
+        {key:'region',label:'Region',value:onbRegion(r),list:ONB_REGS.map(x=>({value:x}))},
         {key:'twcms_date',label:'Creating in TWCMS',value:String(r.twcms_date||'').slice(0,10),type:'date'},
-        {key:'reason_for_reissue',label:'Reason for reissue',value:r.reason_for_reissue,hint:'Blank = new card.'},
+        {key:'type',label:'Type',value:onbIsNew(r)?'New card':'Re-issue',type:'select',options:['New card','Re-issue']},
         {key:'staff_name',label:'Staff name',value:r.staff_name},
         {key:'department',label:'Department',value:onbDept(r.department)||'',type:'select',options:ONB_DEPTS}],async v=>{
           if(!normTxt(v.customer_name)) return 'Customer name is required.';
-          if(!normTxt(v.address)) return 'Address is required.';
+          if(!normTxt(v.region)) return 'Region is required.';
+          const cd=phoneDigits(v.contact); if(cd&&!PHONE_OK(cd)) return 'Contact must be 8–12 digits.';
           if(!isISO(v.twcms_date)) return 'Creating in TWCMS must be a valid date.';
           if(v.twcms_date>localISO(new Date())) return 'Creating in TWCMS cannot be in the future.';
-          if(!normTxt(v.two_status)) return 'TWO Status is required.';
+          if(!normTxt(v.two_status)) return 'Status is required.';
           if(!onbDept(v.department)) return 'Department must be MSD or MADD.';
-          const row={customer_name:normTxt(v.customer_name),merchant_name:normTxt(v.merchant_name)||null,address:normTxt(v.address),twcms_date:v.twcms_date,two_status:normTxt(v.two_status),
-            reason_for_reissue:normTxt(v.reason_for_reissue)||null,staff_name:normTxt(v.staff_name)||null,department:onbDept(v.department)};
+          const row={customer_name:normTxt(v.customer_name),merchant_name:normTxt(v.merchant_name)||null,contact:cd||null,region:normTxt(v.region),twcms_date:v.twcms_date,two_status:normTxt(v.two_status),
+            reason_for_reissue:v.type==='Re-issue'?(onbIsNew(r)?'Re-issue':r.reason_for_reissue):null,staff_name:normTxt(v.staff_name)||null,department:onbDept(v.department)};
           const dup=ROWS.find(x=>String(x.id)!==String(r.id)&&onbExact(x)===onbExact(row));
-          if(dup) return 'Another row already has the same customer, address, TWCMS date and reason.';
+          if(dup) return 'Another row already has the same customer, region, TWCMS date and type.';
           const {error}=await sb.from('onboarding').update(row).eq('id',r.id);
           if(error) return error.message; popup('Card updated.'); load(); });
     });
@@ -1664,52 +1679,59 @@ async function viewOnboarding(){
         const {error}=await sb.from('onboarding').delete().eq('id',r.id); if(error) popup(error.message); else load(); }); });
   }
   async function load(){
-    const {data,error}=await fetchAll('onboarding','id,customer_name,merchant_name,address,twcms_date,two_status,reason_for_reissue,staff_name,department,created_at,updated_at');
+    const [{data,error},cd,su]=await Promise.all([fetchAll('onboarding','id,customer_name,merchant_name,address,contact,region,twcms_date,two_status,reason_for_reissue,staff_name,department,created_at,updated_at'),
+      fetchAll('merchant_card_detail','id,cardholder_name,create_date,region,address'),fetchAll('submissions','card_ref,delivery_card_status,created_at')]);
+    { const L=latestByRef(su.data); DEL=new Map(); ONB_REGS=[...new Set((cd.data||[]).map(c=>cardRegion(c)).filter(Boolean))];
+      (cd.data||[]).forEach(c=>{ const k=onbDelKey(c.cardholder_name,c.create_date), l=L[String(c.id)], st=l&&l.delivery_card_status||'';
+        const prev=DEL.get(k); if(!prev||(!prev.st&&st)) DEL.set(k,{st}); }); }
     if(error){ $('obList').innerHTML='<div class="empty">'+escHtml(/onboarding|does not exist|schema cache/i.test(error.message)?'The Onboarding table is not set up yet — run supabase_migration_onboarding.sql in Supabase.':error.message)+'</div>'; return; }
     ROWS=(data||[]).slice().sort((a,b)=>String(b.twcms_date).localeCompare(String(a.twcms_date))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
     CNT=onbCount(ROWS); const have=new Set(ROWS.map(r=>String(r.id))); [...SEL].forEach(id=>{ if(!have.has(id)) SEL.delete(id); }); lists(); render();
   }
   const reRender=()=>{ SEL.clear(); render(); };   // a new filter starts a new selection
-  $('obSearch').onclick=reRender; ['obFD','obFT','obFS','obFM','obFC','obFP'].forEach(id=>$(id).onchange=reRender);
+  $('obSearch').onclick=reRender; ['obFD','obFT','obFS','obFM','obFR','obFC','obFP'].forEach(id=>$(id).onchange=reRender);
   $('obQ').addEventListener('keydown',e=>{if(e.key==='Enter')reRender();});
-  $('obClear').onclick=()=>{ ['obQ','obFD','obFT','obFS','obFM','obFC','obFP'].forEach(id=>$(id).value=''); reRender(); };
+  $('obClear').onclick=()=>{ ['obQ','obFD','obFT','obFS','obFM','obFR','obFC','obFP'].forEach(id=>$(id).value=''); reRender(); };
 
   // add one card
   $('obSave').onclick=async function(){
-    const row={customer_name:normTxt($('obName').value),merchant_name:normTxt($('obMer').value)||null,address:normTxt($('obAddr').value),twcms_date:$('obDate').value,
-      two_status:normTxt($('obTwo').value),reason_for_reissue:normTxt($('obReason').value)||null,staff_name:normTxt($('obStaff').value)||null,department:onbDept($('obDept').value)};
+    const cd=phoneDigits($('obContact').value);
+    const row={customer_name:normTxt($('obName').value),merchant_name:normTxt($('obMer').value)||null,contact:cd||null,region:normTxt($('obRegion').value),twcms_date:$('obDate').value,
+      two_status:normTxt($('obTwo').value),reason_for_reissue:$('obReason').value||null,staff_name:normTxt($('obStaff').value)||null,department:onbDept($('obDept').value)};
     if(!row.customer_name) return popup('Customer name is required.');
-    if(!row.address) return popup('Address is required — it identifies the same person.');
+    if(!row.region) return popup('Region is required.');
+    if(cd&&!PHONE_OK(cd)) return popup('Contact must be 8–12 digits.');
     if(!isISO(row.twcms_date)) return popup('Creating in TWCMS date is required.');
     if(row.twcms_date>localISO(new Date())) return popup('Creating in TWCMS cannot be in the future.');
-    if(!row.two_status) return popup('TWO Status is required.');
+    if(!row.two_status) return popup('Status is required.');
     if(!row.department) return popup('Department must be MSD or MADD.');
     const dup=ROWS.find(x=>onbExact(x)===onbExact(row));
     if(dup) return popup('This card is already recorded ('+escHtml(dup.customer_name)+', '+fmtD(dup.twcms_date)+'). Use Edit on that row instead.');
-    const prev=onbIsNew(row)&&ROWS.find(x=>onbIsNew(x)&&onbDept(x.department)&&onbKey(x)===onbKey(row));
     this.disabled=true; const {error}=await sb.from('onboarding').insert(row); this.disabled=false;
     if(error) return popup(error.message);
-    popup('Card saved.'+(prev?' This person already had a new card ('+fmtD(prev.twcms_date)+') — only the latest new card is counted.':''));
-    ['obName','obMer','obAddr','obDate','obTwo','obReason','obStaff'].forEach(id=>$(id).value=''); $('obDept').value=''; showHint(); load();
+    popup('Card saved.');
+    ['obName','obMer','obContact','obRegion','obDate','obTwo','obReason','obStaff'].forEach(id=>$(id).value=''); $('obDept').value=''; showHint(); load();
   };
 
   // upload
   const HMAP={customername:'customer_name',cardholdername:'customer_name',cardholder:'customer_name',customer:'customer_name',name:'customer_name',
     merchantname:'merchant_name',merchant:'merchant_name',businessname:'merchant_name',address:'address',location:'address',
+    contact:'contact',phone:'contact',phonenumber:'contact',contactnumber:'contact',region:'region',province:'region',type:'type',cardtype:'type',
     creatingintwcms:'twcms_date',createdintwcms:'twcms_date',twcmsdate:'twcms_date',createdate:'twcms_date',createddate:'twcms_date',creationdate:'twcms_date',twcms:'twcms_date',
-    twostatus:'two_status',status:'two_status',cardstatus:'two_status',reasonforreissue:'reason_for_reissue',reissuereason:'reason_for_reissue',reason:'reason_for_reissue',
+    twostatus:'two_status',status:'two_status',activation:'two_status',cardstatus:'two_status',reasonforreissue:'reason_for_reissue',reissuereason:'reason_for_reissue',reason:'reason_for_reissue',
     staffname:'staff_name',staff:'staff_name',onboardingstaff:'staff_name',onboardingby:'staff_name',department:'department',dept:'department'};
   const hkey=h=>HMAP[String(h).toLowerCase().replace(/[^a-z0-9]/g,'')];
   let PARSED=null;
-  $('obTpl').onclick=()=>exportXlsx('onboarding_template.xlsx',['Customer Name','Merchant Name','Address','Creating in TWCMS','TWO Status','Reason for Reissue','Staff Name','Department'],
-    [['SOK DARA','DARA MART','#12 St. 51, Phnom Penh','17-Nov-26','C-Declared','','Sokha','MSD'],['CHAN THIDA','THIDA SHOP','#88 St. 271, Phnom Penh','18-Nov-26','A-Active','Lost card','Vanna','MADD']]);
+  $('obTpl').onclick=()=>exportXlsx('onboarding_template.xlsx',['Customer Name','Merchant Name','Contact','Region','Creating in TWCMS','Status','Type','Staff Name','Department'],
+    [['SOK DARA','DARA MART','012345678','Phnom Penh','17-Nov-26','C-Declared','New card','Sokha','MSD'],['CHAN THIDA','THIDA SHOP','','Siem Reap','18-Nov-26','A-Active','Re-issue','Vanna','MADD']]);
   $('obFile').onchange=function(){ PARSED=null; $('obUpBtn').disabled=true; $('obUpInfo').textContent=''; const f=this.files[0]; if(!f) return;
     const rd=new FileReader(); rd.onload=e=>{ try{
       const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
       const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
       if(!raw.length){ $('obUpInfo').textContent='The file is empty.'; return; }
       const keys=Object.keys(raw[0]).map(hkey);
-      const need=[['customer_name','Customer Name'],['address','Address'],['twcms_date','Creating in TWCMS'],['two_status','TWO Status'],['department','Department']].filter(k=>!keys.includes(k[0]));
+      const need=[['customer_name','Customer Name'],['twcms_date','Creating in TWCMS'],['two_status','Status'],['department','Department']].filter(k=>!keys.includes(k[0]));
+      if(!keys.includes('region')&&!keys.includes('address')) need.push(['region','Region']);
       if(need.length){ this.value=''; return popup('This file is missing required column(s): '+need.map(k=>k[1]).join(', ')+'. Nothing was uploaded.'); }
       PARSED=raw.map((r,i)=>{ const o={_row:i+2}; Object.keys(r).forEach(h=>{ const k=hkey(h); if(k&&o[k]==null) o[k]=r[h]; }); return o; })
         .filter(o=>Object.keys(HMAP).map(k=>HMAP[k]).some(k=>String(o[k]??'').trim()!==''));
@@ -1720,18 +1742,20 @@ async function viewOnboarding(){
     await load(); const byExact=new Map(ROWS.map(r=>[onbExact(r),r])), seen=new Set(), rejects=[], ins=[], upd=[];
     let ignored=0, same=0; const today=localISO(new Date());
     for(const p of PARSED){
-      const row={customer_name:normTxt(p.customer_name),merchant_name:normTxt(p.merchant_name)||null,address:normTxt(p.address),twcms_date:toISO(p.twcms_date),
-        two_status:normTxt(p.two_status),reason_for_reissue:normTxt(p.reason_for_reissue)||null,staff_name:normTxt(p.staff_name)||null,department:onbDept(p.department)};
+      const ty=normTxt(p.type).toLowerCase(), rs=normTxt(p.reason_for_reissue), cdg=phoneDigits(p.contact);
+      const row={customer_name:normTxt(p.customer_name),merchant_name:normTxt(p.merchant_name)||null,contact:cdg||null,region:normTxt(p.region)||regionOf(p.address)||'',twcms_date:toISO(p.twcms_date),
+        two_status:normTxt(p.two_status),reason_for_reissue:ty?(/re|issue/.test(ty)?(rs||'Re-issue'):null):(rs||null),staff_name:normTxt(p.staff_name)||null,department:onbDept(p.department)};
       const F=msg=>rejects.push([p._row,row.customer_name||'(blank)',msg]);
       if(!row.department){ ignored++; continue; }
       if(!row.customer_name){ F('Customer Name is missing'); continue; }
-      if(!row.address){ F('Address is missing'); continue; }
+      if(!row.region){ F('Region is missing'); continue; }
+      if(cdg&&!PHONE_OK(cdg)){ F('Contact must be 8–12 digits'); continue; }
       if(!isISO(row.twcms_date)){ F('Creating in TWCMS is missing or not a date ("'+normTxt(p.twcms_date)+'")'); continue; }
       if(row.twcms_date>today){ F('Creating in TWCMS is in the future'); continue; }
-      if(!row.two_status){ F('TWO Status is missing'); continue; }
+      if(!row.two_status){ F('Status is missing'); continue; }
       const k=onbExact(row); if(seen.has(k)){ F('Same card appears more than once in this file'); continue; } seen.add(k);
       const ex=byExact.get(k);
-      if(ex){ const ch=['merchant_name','two_status','staff_name','department'].some(f=>normTxt(ex[f])!==normTxt(row[f])||(f==='department'&&onbDept(ex.department)!==row.department));
+      if(ex){ const ch=['merchant_name','contact','region','two_status','staff_name','department'].some(f=>normTxt(ex[f])!==normTxt(row[f])||(f==='department'&&onbDept(ex.department)!==row.department));
         if(ch) upd.push([ex.id,row,p._row]); else same++; }
       else ins.push([row,p._row]);
     }
@@ -1748,9 +1772,9 @@ async function viewOnboarding(){
     load(); };
 
   $('obExport').onclick=()=>{ const rows=cur(); if(!rows.length) return popup('Nothing to export.');
-    exportXlsx('onboarding_cards.xlsx',['Customer Name','Merchant Name','Address','Creating in TWCMS','TWO Status','Activation','Reason for Reissue','Card type','Staff Name','Department','Counted'],
-      rows.map(r=>[r.customer_name,r.merchant_name||'',r.address||'',fmtD(r.twcms_date),r.two_status||'',onbState(r.two_status),r.reason_for_reissue||'',onbIsNew(r)?'New card':'Re-issue',r.staff_name||'',onbDept(r.department)||r.department||'',
-        CNT.set.has(String(r.id))?'Yes':'No — newer new card for same person'])); };
+    exportXlsx('onboarding_cards.xlsx',['Customer Name','Merchant Name','Contact','Region','Creating in TWCMS','Status','Activation','Type','Staff Name','Department','Delivery'],
+      rows.map(r=>[r.customer_name,r.merchant_name||'',maskPhone(r.contact),onbRegion(r),fmtD(r.twcms_date),r.two_status||'',onbState(r.two_status),onbIsNew(r)?'New card':'Re-issue',r.staff_name||'',onbDept(r.department)||r.department||'',
+        onbDelText(delOf(r))])); };
   load();
 }
 
@@ -1835,7 +1859,7 @@ async function dashLoad(){
     fetchAll('submissions','id,card_ref,delivery_card_status,delivery_name,staff_id,branch_code,delivery_unit,delivery_date,created_at')]);
   if(c.error||s.error){ $('dKpi').innerHTML='<div class="empty">'+escHtml((c.error||s.error).message)+'</div>'; return; }
   const [fz,lz,oz]=await Promise.all([fetchAll('fee_monthly','id,month,interest_fee,late_fee'),fetchAll('late_payment','id,credit_name,late_count,late_months,min_due,full_amount,status,repayment_date,person_in_charge,onboarding_by,action_log,updated_at'),
-    fetchAll('onboarding','id,customer_name,address,twcms_date,two_status,reason_for_reissue,staff_name,department,created_at')]);
+    fetchAll('onboarding','id,customer_name,address,region,twcms_date,two_status,reason_for_reissue,staff_name,department,created_at')]);
   DASH.state={cards:c.data||[],subs:s.data||[],fees:fz.error?null:(fz.data||[]),late:lz.error?null:(lz.data||[]).map(lpLive),onb:oz.error?null:(oz.data||[]),range:dashRange()};
   dashRender();
 }
@@ -2138,7 +2162,7 @@ function dashRender(){
       .map(r=>{ const d=dParse(String(r.twcms_date)); return Object.assign({},r,{_age:d?Math.max(0,Math.round((today-d)/864e5)):0}); }).sort((a,b)=>b._age-a._age);
     const BK=[['0–30 days',0,30,P.warn],['31–60 days',31,60,P.serious],['61–90 days',61,90,P.crit],['90+ days',91,1e9,'#7f1d1d']];
     const cnt=BK.map(b=>NA.filter(r=>r._age>=b[1]&&r._age<=b[2]).length);
-    EXP.o5={h:['Customer name','Merchant name','Department','Staff name','Creating in TWCMS','Days not activated','Age group','TWO Status'],
+    EXP.o5={h:['Customer name','Merchant name','Department','Staff name','Creating in TWCMS','Days not activated','Age group','Status'],
       r:NA.map(r=>[r.customer_name,r.merchant_name||'',onbDept(r.department),r.staff_name||'',fmtD(r.twcms_date),r._age,(BK.find(b=>r._age>=b[1]&&r._age<=b[2])||[''])[0],r.two_status||''])};
     if(st.onb===null) empty('o5','The Onboarding table is not set up yet.');
     else if(!NA.length) empty('o5','No C-Declared (not activated) cards in '+scopeP+(DEP?' · '+DEP:'')+' 🎉');
