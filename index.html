@@ -49,9 +49,9 @@
   .tb-brand{display:none;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--text)}
   .tb-right{display:flex;align-items:center;gap:14px;margin-left:auto}
   .tb-right .themebtn+.themebtn{margin-left:-4px}
-  #refreshBtn svg{transition:transform .5s ease}
-  #refreshBtn:hover svg{transform:rotate(90deg)}
-  #refreshBtn.spin svg{animation:rfSpin .7s linear infinite}
+  #tgBtn svg{transition:transform .5s ease}
+  #tgBtn{color:#229ED9}
+  #tgBtn.spin svg{animation:rfSpin .7s linear infinite}
   @keyframes rfSpin{to{transform:rotate(360deg)}}
   .dw-wrap{position:fixed;inset:0;z-index:900}
   .hi-item{padding:9px 0;border-bottom:1px dashed var(--line)} .hi-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -468,7 +468,7 @@
         <div class="tb-actions" id="tbActions"></div>
         <div class="tb-right">
           <button class="themebtn bellbtn" id="bellBtn" title="Cards not yet delivered" aria-label="Cards not yet delivered" hidden><span class="bell-n" id="bellN"></span></button>
-          <button class="themebtn" id="refreshBtn" title="Refresh — load the latest data and app version" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+          <button class="themebtn" id="tgBtn" hidden title="Telegram Alert" aria-label="Telegram Alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.5 4.8 3.5c.7.5 1.7.1 1.9-.8L23 5.9c.2-1-.7-1.8-1.5-1.4Z"/><path d="m7.5 15 10-7.2-7.6 8.6"/></svg></button>
           <button class="themebtn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme"></button>
           <div class="userchip" id="userChip" role="button" tabindex="0" title="My profile" aria-label="Open my profile">
             <img class="avatar" id="tbAvatar" alt="">
@@ -567,7 +567,7 @@ const bellReadDay=()=>{ const t=PROFILE&&PROFILE.bell_read_at; return t?new Date
 const bellIsNew=x=>{ const r=bellReadDay(); return !r||String(x.since||'')>r; };
 function odSummary(list){ const m={}; (list||[]).forEach(x=>{ const k=x.region||''; const o=m[k]=m[k]||{region:k,n:0,hold:0,nw:0,oldest:0}; o.n++; if(x.hold)o.hold++; if(bellIsNew(x))o.nw++; if(x.days>o.oldest)o.oldest=x.days; });
   return Object.values(m).sort((a,b)=>(b.region.toLowerCase()==='phnom penh')-(a.region.toLowerCase()==='phnom penh')||b.n-a.n||a.region.localeCompare(b.region)); }
-async function bellLoad(){ const b=$('bellBtn'); if(!b||!sb||!ME) return;
+async function bellLoad(){ if($('tgBtn')) $('tgBtn').hidden=!(ME&&IS_ADMIN()); const b=$('bellBtn'); if(!b||!sb||!ME) return;
   const cfg=await odCfg(true); if(!cfg.enabled){ b.hidden=true; BELL=[]; return; }
   if(PROFILE&&PROFILE.role==='visitor'&&!(PROFILE.regions||[]).length){ b.hidden=true; BELL=[]; return; }   /* no region assigned yet */
   const {data,error}=await sb.rpc('card_overdue_list'); if(error){ b.hidden=true; return; }
@@ -2731,7 +2731,7 @@ async function settingsAlerts(){
   const lab=t=>'<label style="display:block;font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 4px">'+t+'</label>';
   body.innerHTML=setHead('megaphone','Telegram Alert','Messages the app sends to your Telegram groups.')+'<div class="setgrid"><div class="card" style="padding:18px">'+
     '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
-      '<div style="font-weight:800;font-size:16px">'+ic('megaphone')+' Telegram group alert</div>'+
+      '<div style="font-weight:800;font-size:16px">'+ic('megaphone')+' Delivery Alert</div>'+
       '<label class="tgsw"><input type="checkbox" id="tgSw"'+(on?' checked':'')+dis+'><span></span></label></div>'+
     '<div style="margin-top:10px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON':'● OFF')+'</div>'+
     '<div style="margin-top:14px">'+lab('Group chat ID')+'<input id="tgChat" value="'+ea(v.chat_id||'')+'"'+dis+'></div>'+
@@ -2744,7 +2744,7 @@ async function settingsAlerts(){
   const put=async nv=>{ const {error}=await sb.from('app_settings').upsert({key:'tg_notify',value:nv}); if(error){ popup(error.message); return false; } return true; };
   $('tgSw').onchange=function(){
     const want=this.checked, el=this; el.checked=!want;
-    confirmBox((want?'Turn ON':'Turn OFF')+' the Telegram group alert?', want?'Turn ON':'Turn OFF', async()=>{
+    confirmBox((want?'Turn ON':'Turn OFF')+' the Delivery Alert?', want?'Turn ON':'Turn OFF', async()=>{
       el.disabled=true; const ok=await put(Object.assign({},v,{enabled:want})); el.disabled=false; if(ok) settingsAlerts(); });
   };
   const readChat=()=>{ const c=String($('tgChat').value).trim().replace(/\s+/g,''); if(c&&!/^-?\d{5,}$/.test(c)){ popup('Group chat ID must be a number like -1001234567890.'); return null; } return c; };
@@ -2772,7 +2772,7 @@ async function settingsReminder(){
   const hours=[6,7,8,9,10,11,12,13,14,15,16,17,18].map(h=>'<option value="'+h+'"'+(Number(v.hour??8)===h?' selected':'')+'>'+(h>12?h-12:h)+':30 '+(h>=12?'PM':'AM')+'</option>').join('');
   box.innerHTML='<div class="card" style="padding:18px">'+
     '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
-      '<div style="font-weight:800;font-size:16px">'+ic('bell')+' Undelivered card reminder</div>'+
+      '<div style="font-weight:800;font-size:16px">'+ic('bell')+' Undelivered Alert</div>'+
       '<label class="tgsw"><input type="checkbox" id="odOn"'+(on?' checked':'')+dis+'><span></span></label></div>'+
     '<div style="margin-top:10px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON':'● OFF')+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px">'+
@@ -2798,7 +2798,7 @@ async function settingsReminder(){
     ODCFG=nv; bellLoad(); if(msg) popup(msg); return true; };
   $('odOn').onchange=async function(){ if(!(await save(this.checked?'Reminder turned ON.':'Reminder turned OFF.'))) this.checked=!this.checked; settingsReminder(); };
   $('odSave').onclick=async()=>{ if(await save('Reminder settings saved.')) settingsReminder(); };
-  $('odTest').onclick=function(){ confirmBox('Send the reminder (Phnom Penh and Other regions) to the Telegram group now?','Send now',async()=>{
+  $('odTest').onclick=function(){ confirmBox('Send the Undelivered Alert (Phnom Penh and Other regions) to the Telegram group now?','Send now',async()=>{
     if(!(await save())) return;
     if(DEMO) return popup('Demo mode — nothing is sent.');
     try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
@@ -4089,9 +4089,7 @@ function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); cons
 // Refresh: reload the page (newest app version + fresh data) and come back to the same page
 if($('bellBtn')) $('bellBtn').onclick=bellOpen;
 setInterval(()=>{ if(ME&&!document.hidden) bellLoad(); },10*60*1000);
-if($('refreshBtn')) $('refreshBtn').onclick=function(){ this.classList.add('spin');
-  try{ if(CUR_VIEW) sessionStorage.setItem('cc_back_view',CUR_VIEW); }catch(e){}
-  const u=new URL(location.href); u.searchParams.set('r',Date.now()); location.replace(u.toString()); };
+if($('tgBtn')) $('tgBtn').onclick=function(){ if(!IS_ADMIN()) return; go('settings'); setTimeout(()=>{ const t=document.querySelector('#setTabs .setTab[data-s="alerts"]'); if(t) t.click(); },0); };
 if($('userChip')){ const uc=$('userChip'); uc.onclick=()=>{ if(PROFILE) go('profile'); }; uc.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); uc.click(); } }; }
 if($('themeBtn')) $('themeBtn').onclick=function(){ const dark=!document.body.classList.contains('dark'); const t=dark?'dark':'light'; try{localStorage.setItem('cc_theme',t);}catch(e){} applyTheme(t); if(DASH.state&&$('dGrid')) dashRender(); };
 /* expand / collapse sidebar */
