@@ -78,6 +78,15 @@
   .bell-n:empty{display:none}
   .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;align-items:start}
   .odrow{cursor:pointer}
+  .bt-n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:18px}
+  .actlist{display:flex;flex-direction:column;gap:6px}
+  .actrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:11px;cursor:pointer;position:relative}
+  .actrow:hover{border-color:var(--accent)}.actrow.new{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+  .act-i{width:32px;height:32px;flex:none;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}.act-i .ico{width:16px;height:16px}
+  .act-t{flex:1;min-width:0;font-size:13px;line-height:1.4}.act-m{font-size:11.5px;color:var(--hint);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .act-r{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+  .act-r.r-visitor{background:color-mix(in srgb,#7c3aed 12%,transparent);color:#7c3aed}.act-r.r-miniapp{background:color-mix(in srgb,#229ED9 14%,transparent);color:#1b84b8}.act-r.r-admin{background:color-mix(in srgb,#dc2626 10%,transparent);color:#dc2626}
+  .act-dot{width:8px;height:8px;border-radius:50%;background:#dc2626;flex:none;margin-top:6px}
   details.permbox summary .ico{width:18px;height:18px;color:var(--accent)}
   .pm-sum{font-size:12px;font-weight:500;color:var(--hint);margin-left:4px}
   .pm-wrap{overflow:auto;max-height:70vh;border-top:1px solid var(--line)}
@@ -587,25 +596,61 @@ const bellReadDay=()=>{ const t=PROFILE&&PROFILE.bell_read_at; return t?new Date
 const bellIsNew=x=>{ const r=bellReadDay(); return !r||String(x.since||'')>r; };
 function odSummary(list){ const m={}; (list||[]).forEach(x=>{ const k=x.region||''; const o=m[k]=m[k]||{region:k,n:0,hold:0,nw:0,oldest:0}; o.n++; if(x.hold)o.hold++; if(bellIsNew(x))o.nw++; if(x.days>o.oldest)o.oldest=x.days; });
   return Object.values(m).sort((a,b)=>(b.region.toLowerCase()==='phnom penh')-(a.region.toLowerCase()==='phnom penh')||b.n-a.n||a.region.localeCompare(b.region)); }
+let ACT=[], BELL_OD=false;
+const actReadMs=()=>{ const t=PROFILE&&PROFILE.activity_read_at; return t?Date.parse(t):0; };
+const actIsNew=a=>Date.parse(a.at)>actReadMs();
+const actFeed=()=>{ const r=PROFILE&&PROFILE.role; return r==='admin'||r==='officer'||(r==='visitor'&&!!((PROFILE.regions)||[]).length); };
 async function bellLoad(){ if($('tgBtn')) $('tgBtn').hidden=!(ME&&IS_ADMIN()); const b=$('bellBtn'); if(!b||!sb||!ME) return;
-  const cfg=await odCfg(true); if(!cfg.enabled){ b.hidden=true; BELL=[]; return; }
-  if(PROFILE&&PROFILE.role==='visitor'&&!(PROFILE.regions||[]).length){ b.hidden=true; BELL=[]; return; }   /* no region assigned yet */
-  const {data,error}=await sb.rpc('card_overdue_list'); if(error){ b.hidden=true; return; }
-  BELL=data||[]; b.hidden=false; const nw=BELL.filter(bellIsNew).length;
+  const role=PROFILE&&PROFILE.role, staff=actFeed(); BELL=[]; ACT=[];
+  const cfg=await odCfg(true);
+  BELL_OD=!!cfg.enabled&&!(role==='visitor'&&!((PROFILE&&PROFILE.regions)||[]).length);   /* visitor without a region: no overdue list */
+  if(BELL_OD){ const {data,error}=await sb.rpc('card_overdue_list'); if(error) BELL_OD=false; else BELL=data||[]; }
+  if(staff){ const {data,error}=await sb.from('app_activity').select('id,at,actor_role,actor_name,area,action,n,label,regions').order('at',{ascending:false}).limit(60); if(!error) ACT=data||[]; }
+  if(!BELL_OD&&!staff){ b.hidden=true; return; }
+  b.hidden=false; const nw=BELL.filter(bellIsNew).length+ACT.filter(actIsNew).length;
   b.innerHTML=ic('bell')+'<span class="bell-n" id="bellN">'+(nw?(nw>99?'99+':nw):'')+'</span>'; }
-function bellOpen(){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length, nw=BELL.filter(bellIsNew).length;
-  const head='<div style="display:flex;gap:8px;margin:0 0 12px">'+
-    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">Not yet delivered</div><div style="font-size:22px;font-weight:800">'+tot+'</div></div>'+
-    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">New</div><div style="font-size:22px;font-weight:800;color:'+(nw?'#dc2626':'inherit')+'">'+nw+'</div></div></div>'+
-    '<div style="font-size:12.5px;color:var(--hint);margin:0 0 8px">Phnom Penh: over '+Number(cfg.n_pp||7)+' days · Other regions: over '+Number(cfg.n_other||14)+' days'+(cfg.start_date?' · created from '+escHtml(fmtD(cfg.start_date)):'')+'</div>';
-  const body=S.length?'<table class="htable" style="width:100%"><thead><tr><th>Region</th><th style="text-align:right">Cards</th><th style="text-align:right">New</th><th style="text-align:right">On Hold</th><th style="text-align:right">Oldest</th></tr></thead><tbody>'+
-    S.map(o=>'<tr class="odrow" data-reg="'+escHtml(o.region)+'"><td><b>'+escHtml(o.region||'(no region)')+'</b></td><td style="text-align:right">'+o.n+'</td><td style="text-align:right;color:'+(o.nw?'#dc2626':'inherit')+';font-weight:'+(o.nw?'700':'400')+'">'+(o.nw||'—')+'</td><td style="text-align:right">'+(o.hold||'—')+'</td><td style="text-align:right;white-space:nowrap">'+o.oldest+' days</td></tr>').join('')+'</tbody></table>'
-    :'<div class="empty">All cards are on track.</div>';
-  openDrawer('Cards not yet delivered',head+body,(nw?[{label:'Mark as read',bg:'var(--accent)',onClick:bellMarkRead}]:[]).concat([{label:'Close',bg:'#6b7280',onClick:closeDrawer}]));
-  document.querySelectorAll('#drawerWrap .odrow').forEach(tr=>tr.onclick=()=>{ CD_GOTO={region:tr.getAttribute('data-reg')}; closeDrawer(); if(CUR_VIEW==='cards') go('cards'); else go('cards'); }); }
-async function bellMarkRead(){ const t=new Date().toISOString();
-  const {error}=await sb.from('profiles').update({bell_read_at:t}).eq('id',ME.id); if(error) return popup(error.message);
-  PROFILE.bell_read_at=t; await bellLoad(); closeDrawer(); bellOpen(); }
+const ACT_AREA={'Delivery record':['history','note','delivery record','delivery records'],'Customer':['cards','card','customer','customers'],
+  'Late Payment':['late','hourglass','late payment case','late payment cases'],'Onboarding':['onboarding','clipboard','onboarding record','onboarding records'],
+  'Interest Earn':['fees','coins','interest earn month','interest earn months'],'Staff':['settings','user','staff','staff'],
+  'Branch Code':['settings','pin','branch code','branch codes'],'Unit':['settings','truck','unit','units'],'Status':['settings','card','status','statuses']};
+const ACT_ROLE={admin:'Admin',officer:'Operator',visitor:'Visitor',miniapp:'Mini App'};
+function actAgo(t){ const d=(Date.now()-Date.parse(t))/1000; if(d<60) return 'just now'; if(d<3600) return Math.floor(d/60)+' min ago'; if(d<86400) return Math.floor(d/3600)+' h ago';
+  const x=new Date(Date.parse(t)+7*3600e3).toISOString(); return fmtD(x.slice(0,10))+' '+x.slice(11,16); }
+function actText(a){ const m=ACT_AREA[a.area]||['','note',String(a.area||'').toLowerCase(),String(a.area||'').toLowerCase()], n=Number(a.n||1);
+  const verb=a.action==='add'?(n>1?'uploaded':'added'):a.action==='remove'?'removed':'updated';
+  return '<b>'+escHtml(a.actor_name||ACT_ROLE[a.actor_role]||'Someone')+'</b> '+verb+' '+(n>1?n.toLocaleString()+' '+m[3]:m[2]+(a.label?' <b>'+escHtml(a.label)+'</b>':'')); }
+function bellOpen(tab){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length, nw=BELL.filter(bellIsNew).length;
+  const staff=actFeed(), anw=ACT.filter(actIsNew).length;
+  if(typeof tab!=='string') tab=''; if(!tab) tab=staff&&(anw||!BELL_OD||!nw)?'act':'od'; if(!BELL_OD) tab='act'; if(!staff) tab='od';
+  const seg=(staff&&BELL_OD)?'<div class="rgsegs">'+
+      '<button type="button" class="rgseg'+(tab==='act'?' on':'')+'" data-bt="act">Activity'+(anw?' <span class="bt-n">'+anw+'</span>':'')+'</button>'+
+      '<button type="button" class="rgseg'+(tab==='od'?' on':'')+'" data-bt="od">Not yet delivered'+(nw?' <span class="bt-n">'+nw+'</span>':'')+'</button></div>':'';
+  let html='';
+  if(tab==='act'){
+    html=ACT.length?'<div class="actlist">'+ACT.map(a=>{ const m=ACT_AREA[a.area]||['','note'];
+        return '<div class="actrow'+(actIsNew(a)?' new':'')+'" data-go="'+m[0]+'"><div class="act-i">'+ic(m[1])+'</div><div class="act-t"><div>'+actText(a)+'</div>'+
+          '<div class="act-m"><span class="act-r r-'+escHtml(a.actor_role)+'">'+escHtml(ACT_ROLE[a.actor_role]||a.actor_role)+'</span>'+escHtml(a.area)+((a.regions||[]).filter(Boolean).length?' · '+escHtml(a.regions.filter(Boolean).join(', ')):'')+' · '+actAgo(a.at)+'</div></div>'+(actIsNew(a)?'<span class="act-dot"></span>':'')+'</div>'; }).join('')+'</div>'
+      :'<div class="empty">No activity yet.</div>';
+  } else {
+    html='<div style="display:flex;gap:8px;margin:0 0 12px">'+
+      '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">Not yet delivered</div><div style="font-size:22px;font-weight:800">'+tot+'</div></div>'+
+      '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">New</div><div style="font-size:22px;font-weight:800;color:'+(nw?'#dc2626':'inherit')+'">'+nw+'</div></div></div>'+
+      '<div style="font-size:12.5px;color:var(--hint);margin:0 0 8px">Phnom Penh: over '+Number(cfg.n_pp||7)+' days · Other regions: over '+Number(cfg.n_other||14)+' days'+(cfg.start_date?' · created from '+escHtml(fmtD(cfg.start_date)):'')+'</div>'+
+      (S.length?'<div style="overflow-x:auto"><table class="htable" style="width:100%"><thead><tr><th>Region</th><th style="text-align:right">Customers</th><th style="text-align:right">New</th><th style="text-align:right">On Hold</th><th style="text-align:right">Oldest</th></tr></thead><tbody>'+
+        S.map(o=>'<tr class="odrow" data-reg="'+escHtml(o.region)+'"><td><b>'+escHtml(o.region||'(no region)')+'</b></td><td style="text-align:right">'+o.n+'</td><td style="text-align:right;color:'+(o.nw?'#dc2626':'inherit')+';font-weight:'+(o.nw?'700':'400')+'">'+(o.nw||'—')+'</td><td style="text-align:right">'+(o.hold||'—')+'</td><td style="text-align:right;white-space:nowrap">'+o.oldest+' days</td></tr>').join('')+'</tbody></table></div>'
+        :'<div class="empty">All cards are on track.</div>');
+  }
+  const anyNew=nw||anw;
+  openDrawer('Notifications',seg+html,(anyNew?[{label:'Mark all as read',bg:'var(--accent)',onClick:()=>bellMarkRead(tab)}]:[]).concat([{label:'Close',bg:'#6b7280',onClick:closeDrawer}]));
+  document.querySelectorAll('#drawerWrap [data-bt]').forEach(x=>x.onclick=()=>bellOpen(x.getAttribute('data-bt')));
+  document.querySelectorAll('#drawerWrap .odrow').forEach(tr=>tr.onclick=()=>{ CD_GOTO={region:tr.getAttribute('data-reg')}; closeDrawer(); go('cards'); });
+  document.querySelectorAll('#drawerWrap .actrow').forEach(r=>r.onclick=()=>{ const v=r.getAttribute('data-go'); if(!v) return; closeDrawer(); go(v); }); }
+async function bellMarkRead(tab){ const t=new Date().toISOString(), upd={bell_read_at:t};
+  if(actFeed()) upd.activity_read_at=t;
+  let {error}=await sb.from('profiles').update(upd).eq('id',ME.id);
+  if(error&&upd.activity_read_at){ delete upd.activity_read_at; ({error}=await sb.from('profiles').update(upd).eq('id',ME.id)); }
+  if(error) return popup(error.message);
+  Object.assign(PROFILE,upd); await bellLoad(); bellOpen(tab); }
 const cardIsReissue=r=>!!(r&&r.reason_for_reissue&&String(r.reason_for_reissue).trim());
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function opts(list){ return list.map(o=>'<option>'+o+'</option>').join(''); }
@@ -2961,11 +3006,11 @@ async function settingsUsers(){
   // columns: Operator, Visitor, Admin
   const PERMS=[
     ['Submit delivery record (single / upload file)',Y,Y,Y],
-    ['History — view, filter, search, export',Y,Y,Y],
+    ['History — view, filter, search, export',Y,'<td class="y">Own regions only</td>',Y],
     ['History — edit a delivery record',Y,N,Y],
     ['History — change the Submission Date',N,N,Y],
     ['History — remove a delivery record',N,N,Y],
-    ['Customer Data — view, filter, export',Y,Y,Y],
+    ['Customer Data — view, filter, export',Y,'<td class="y">Own regions only</td>',Y],
     ['Customer Data — add new, upload file',Y,N,Y],
     ['Customer Data — edit a card',Y,P_,Y],
     ['Customer Data — assign by file (Assignment template / upload)',Y,Y,Y],
@@ -3001,7 +3046,7 @@ async function settingsUsers(){
     '<select id="nu_role" style="margin-top:6px"><option value="visitor">Visitor</option><option value="officer" selected>Operator</option><option value="admin">Admin</option></select>'+
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div></div>'+
-    setHead('keylock','Users','Click a role to change it, or to set a Visitor’s regions.',(data||[]).length,'uAddB','Add user')+
+    setHead('keylock','Users','Click a role to change it, or to set a Visitor’s regions (Customer Data, History and bell).',(data||[]).length,'uAddB','Add user')+
     '<div class="tcard"><div style="overflow-x:auto"><table class="htable" id="uTbl"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role &amp; regions</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
   $('uAddB').onclick=()=>zoneDrawer('Add user','uZone');
@@ -3041,7 +3086,7 @@ async function settingsUsers(){
       '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Role</div>'+
       '<div class="rgsegs">'+ropt('visitor')+ropt('officer')+ropt('admin')+'</div>'+
       '<div id="rgSec" style="display:'+(p.role==='visitor'?'block':'none')+'">'+
-      '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Regions (bell)</div>'+
+      '<div style="font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 6px">Regions</div>'+
       '<div class="rgsegs">'+opt('','Choose')+opt('__NOT_PP__','All except Phnom Penh')+opt('__ALL__','All regions')+'</div>'+
       '<div id="rgBox" style="display:'+(mode?'none':'block')+'">'+
         '<input id="rgQ" placeholder="Search region" style="width:100%;margin:0 0 8px">'+
@@ -4047,7 +4092,12 @@ function makeMockClient(){
     let id=0; for(let m=1;m<=11;m++) for(let i=0;i<4+m;i++){ const k=(m*7+i*3)%nm.length;
       onboarding.push({id:++id,customer_name:nm[k],merchant_name:nm[k].split(' ')[0]+' MART',address:'#'+(10+k)+' St. '+(50+k)+', Phnom Penh',twcms_date:'2026-'+String(m).padStart(2,'0')+'-'+String(1+(i*4)%27).padStart(2,'0'),
         two_status:st[(i+m)%st.length],reason_for_reissue:i%4===3?'Lost card':'',staff_name:sf[(i+m*2)%sf.length],department:dp[(i+m)%dp.length],created_at:new Date().toISOString()}); } }
-  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, app_settings:[{key:'tg_notify',value:{enabled:true}},{key:'card_reminder',value:{enabled:true,start_date:'',hour:8,n_pp:7,n_other:14,escalation_chat_id:''}}], staff_info:[['1001','Dara','Team A'],['1002','Sophea','Team A'],['1003','Sokha','Team B'],['1004','Vanna','Team B']].map(a=>({staff_id:a[0],full_name:a[1],position:'Officer',branch_code:'101',unit:a[2],active:true,updated_at:new Date().toISOString()}))};
+  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, app_activity:[
+    {id:1,at:new Date(Date.now()-4*60e3).toISOString(),actor_role:'miniapp',actor_name:'SOKHA',area:'Delivery record',action:'add',n:1,label:'SOK DARA',regions:['Kandal']},
+    {id:2,at:new Date(Date.now()-50*60e3).toISOString(),actor_role:'visitor',actor_name:'Vis Kandal',area:'Customer',action:'edit',n:12,label:null},
+    {id:3,at:new Date(Date.now()-3*3600e3).toISOString(),actor_role:'officer',actor_name:'Officer Two',area:'Late Payment',action:'add',n:1,label:'CHAN THIDA'},
+    {id:4,at:new Date(Date.now()-30*3600e3).toISOString(),actor_role:'officer',actor_name:'Officer One',area:'Onboarding',action:'add',n:240,label:null}],
+    app_settings:[{key:'tg_notify',value:{enabled:true}},{key:'card_reminder',value:{enabled:true,start_date:'',hour:8,n_pp:7,n_other:14,escalation_chat_id:''}}], staff_info:[['1001','Dara','Team A'],['1002','Sophea','Team A'],['1003','Sokha','Team B'],['1004','Vanna','Team B']].map(a=>({staff_id:a[0],full_name:a[1],position:'Officer',branch_code:'101',unit:a[2],active:true,updated_at:new Date().toISOString()}))};
   function run(st){
     try{
       if(st.op==='delete'){ const a=db[st.table]; if(a){for(let i=a.length-1;i>=0;i--){if(st.filters.every(([c,v])=>String(a[i][c])===String(v))&&(st.ins||[]).every(([c,vs])=>vs.includes(String(a[i][c]))))a.splice(i,1);}} return {error:null}; }
@@ -4112,7 +4162,7 @@ function makeMockClient(){
 function applyTheme(t){ document.body.classList.toggle('dark', t==='dark'); const b=$('themeBtn'); if(b)b.innerHTML=ic(t==='dark'?'sun':'moon'); }
 (function(){ let t='light'; try{t=localStorage.getItem('cc_theme')||'light';}catch(e){} applyTheme(t); })();
 // Refresh: reload the page (newest app version + fresh data) and come back to the same page
-if($('bellBtn')) $('bellBtn').onclick=bellOpen;
+if($('bellBtn')) $('bellBtn').onclick=()=>bellOpen();
 setInterval(()=>{ if(ME&&!document.hidden) bellLoad(); },10*60*1000);
 if($('tgBtn')) $('tgBtn').onclick=function(){ if(!IS_ADMIN()) return; go('settings'); setTimeout(()=>{ const t=document.querySelector('#setTabs .setTab[data-s="alerts"]'); if(t) t.click(); },0); };
 if($('userChip')){ const uc=$('userChip'); uc.onclick=()=>{ if(PROFILE) go('profile'); }; uc.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); uc.click(); } }; }
