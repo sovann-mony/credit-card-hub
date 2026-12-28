@@ -505,7 +505,7 @@ function maskPhone(v){ const d=phoneDigits(v); if(!d) return ''; return d.length
 function cardRegion(r){ return (r&&String(r.region||'').trim())||regionOf(r&&r.address); }
 /* Undelivered-card reminder — same rule as the database function card_overdue_list():
    cards created on/after Start date, not Delivered/Activated, not External, older than N days
-   (N = Phnom Penh period or Other regions period; level 2 = 2×N or older). */
+   (N = Phnom Penh period or Other regions period; since = the day it became overdue). */
 let ODCFG=null, CD_GOTO=null, BELL=[];
 async function odCfg(force){ if(ODCFG&&!force) return ODCFG; try{ const {data}=await sb.from('app_settings').select('value').eq('key','card_reminder').maybeSingle(); ODCFG=(data&&data.value)||{}; }catch(e){ ODCFG={}; } return ODCFG; }
 const odToday=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);   /* Cambodia date */
@@ -514,23 +514,31 @@ function odList(cards,latest,cfg){ if(!cfg||!cfg.enabled) return []; const T=Dat
   (cards||[]).forEach(c=>{ if(!c.create_date||c.assignee_external) return; const cd=String(c.create_date).slice(0,10); if(cfg.start_date&&cd<cfg.start_date) return;
     const l=latest[String(c.id)], k=String(l&&l.delivery_card_status||'').trim().toLowerCase(); if(k==='delivered'||k==='activated') return;
     const reg=cardRegion(c)||'', n=odN(cfg,reg), d=Math.round((T-Date.parse(cd))/864e5); if(d<n) return;
-    out.push({id:c.id,region:reg,days:d,hold:k==='on hold',level:d>=2*n?2:1}); });
+    out.push({id:c.id,region:reg,days:d,hold:k==='on hold',since:new Date(Date.parse(cd)+n*864e5).toISOString().slice(0,10)}); });
   return out; }
-function odSummary(list){ const m={}; (list||[]).forEach(x=>{ const k=x.region||''; const o=m[k]=m[k]||{region:k,n:0,hold:0,l2:0,oldest:0}; o.n++; if(x.hold)o.hold++; if(x.level===2)o.l2++; if(x.days>o.oldest)o.oldest=x.days; });
+const bellReadDay=()=>{ const t=PROFILE&&PROFILE.bell_read_at; return t?new Date(Date.parse(t)+7*3600e3).toISOString().slice(0,10):''; };
+const bellIsNew=x=>{ const r=bellReadDay(); return !r||String(x.since||'')>r; };
+function odSummary(list){ const m={}; (list||[]).forEach(x=>{ const k=x.region||''; const o=m[k]=m[k]||{region:k,n:0,hold:0,nw:0,oldest:0}; o.n++; if(x.hold)o.hold++; if(bellIsNew(x))o.nw++; if(x.days>o.oldest)o.oldest=x.days; });
   return Object.values(m).sort((a,b)=>(b.region.toLowerCase()==='phnom penh')-(a.region.toLowerCase()==='phnom penh')||b.n-a.n||a.region.localeCompare(b.region)); }
 async function bellLoad(){ const b=$('bellBtn'); if(!b||!sb||!ME) return;
   const cfg=await odCfg(true); if(!cfg.enabled){ b.hidden=true; BELL=[]; return; }
+  if(PROFILE&&PROFILE.role==='visitor'&&!(PROFILE.regions||[]).length){ b.hidden=true; BELL=[]; return; }   /* no region assigned yet */
   const {data,error}=await sb.rpc('card_overdue_list'); if(error){ b.hidden=true; return; }
-  BELL=data||[]; b.hidden=false; b.innerHTML=ic('bell')+'<span class="bell-n" id="bellN">'+(BELL.length?(BELL.length>99?'99+':BELL.length):'')+'</span>'; }
-function bellOpen(){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length;
+  BELL=data||[]; b.hidden=false; const nw=BELL.filter(bellIsNew).length;
+  b.innerHTML=ic('bell')+'<span class="bell-n" id="bellN">'+(nw?(nw>99?'99+':nw):'')+'</span>'; }
+function bellOpen(){ const cfg=ODCFG||{}, S=odSummary(BELL), tot=BELL.length, nw=BELL.filter(bellIsNew).length;
   const head='<div style="display:flex;gap:8px;margin:0 0 12px">'+
-    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">Not yet delivered</div><div style="font-size:22px;font-weight:800">'+tot+'</div></div></div>'+
+    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">Not yet delivered</div><div style="font-size:22px;font-weight:800">'+tot+'</div></div>'+
+    '<div style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px"><div style="font-size:12px;color:var(--hint)">New</div><div style="font-size:22px;font-weight:800;color:'+(nw?'#dc2626':'inherit')+'">'+nw+'</div></div></div>'+
     '<div style="font-size:12.5px;color:var(--hint);margin:0 0 8px">Phnom Penh: over '+Number(cfg.n_pp||7)+' days · Other regions: over '+Number(cfg.n_other||14)+' days'+(cfg.start_date?' · created from '+escHtml(fmtD(cfg.start_date)):'')+'</div>';
-  const body=S.length?'<table class="htable" style="width:100%"><thead><tr><th>Region</th><th style="text-align:right">Cards</th><th style="text-align:right">On Hold</th><th style="text-align:right">Oldest</th></tr></thead><tbody>'+
-    S.map(o=>'<tr class="odrow" data-reg="'+escHtml(o.region)+'"><td><b>'+escHtml(o.region||'(no region)')+'</b></td><td style="text-align:right">'+o.n+'</td><td style="text-align:right">'+(o.hold||'—')+'</td><td style="text-align:right;white-space:nowrap">'+o.oldest+' days</td></tr>').join('')+'</tbody></table>'
+  const body=S.length?'<table class="htable" style="width:100%"><thead><tr><th>Region</th><th style="text-align:right">Cards</th><th style="text-align:right">New</th><th style="text-align:right">On Hold</th><th style="text-align:right">Oldest</th></tr></thead><tbody>'+
+    S.map(o=>'<tr class="odrow" data-reg="'+escHtml(o.region)+'"><td><b>'+escHtml(o.region||'(no region)')+'</b></td><td style="text-align:right">'+o.n+'</td><td style="text-align:right;color:'+(o.nw?'#dc2626':'inherit')+';font-weight:'+(o.nw?'700':'400')+'">'+(o.nw||'—')+'</td><td style="text-align:right">'+(o.hold||'—')+'</td><td style="text-align:right;white-space:nowrap">'+o.oldest+' days</td></tr>').join('')+'</tbody></table>'
     :'<div class="empty">All cards are on track.</div>';
-  openDrawer('Cards not yet delivered',head+body,[{label:'Close',bg:'#6b7280',onClick:closeDrawer}]);
+  openDrawer('Cards not yet delivered',head+body,(nw?[{label:'Mark as read',bg:'var(--accent)',onClick:bellMarkRead}]:[]).concat([{label:'Close',bg:'#6b7280',onClick:closeDrawer}]));
   document.querySelectorAll('#drawerWrap .odrow').forEach(tr=>tr.onclick=()=>{ CD_GOTO={region:tr.getAttribute('data-reg')}; closeDrawer(); if(CUR_VIEW==='cards') go('cards'); else go('cards'); }); }
+async function bellMarkRead(){ const t=new Date().toISOString();
+  const {error}=await sb.from('profiles').update({bell_read_at:t}).eq('id',ME.id); if(error) return popup(error.message);
+  PROFILE.bell_read_at=t; await bellLoad(); closeDrawer(); bellOpen(); }
 const cardIsReissue=r=>!!(r&&r.reason_for_reissue&&String(r.reason_for_reissue).trim());
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function opts(list){ return list.map(o=>'<option>'+o+'</option>').join(''); }
@@ -2692,6 +2700,8 @@ async function settingsReminder(){
   if(error){ box.innerHTML='<div class="card" style="padding:18px"><div class="empty">'+ea(error.message)+'</div></div>'; return; }
   const v=(data&&data.value)||{}, on=!!v.enabled, dis=admin?'':' disabled';
   const lab=t=>'<label style="display:block;font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 4px">'+t+'</label>';
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const days=DAYS.map((d,i)=>'<option value="'+i+'"'+(Number(v.day??5)===i?' selected':'')+'>'+d+'</option>').join('');
   const hours=[6,7,8,9,10,11,12,13,14,15,16,17,18].map(h=>'<option value="'+h+'"'+(Number(v.hour??8)===h?' selected':'')+'>'+(h>12?h-12:h)+':30 '+(h>=12?'PM':'AM')+'</option>').join('');
   box.innerHTML='<div class="card" style="padding:18px">'+
     '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
@@ -2700,7 +2710,8 @@ async function settingsReminder(){
     '<div style="margin-top:10px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON':'● OFF')+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px">'+
       '<div>'+lab('Cards created from')+'<input type="date" id="odStart" value="'+ea(v.start_date||'')+'"'+dis+'></div>'+
-      '<div>'+lab('Send every day at')+'<select id="odHour"'+dis+'>'+hours+'</select></div>'+
+      '<div>'+lab('Send day')+'<select id="odDay"'+dis+'>'+days+'</select></div>'+
+      '<div>'+lab('Send time')+'<select id="odHour"'+dis+'>'+hours+'</select></div>'+
       '<div>'+lab('Phnom Penh — N days')+'<input id="odPP" inputmode="numeric" value="'+ea(String(v.n_pp??7))+'"'+dis+'></div>'+
       '<div>'+lab('Other regions — N days')+'<input id="odOT" inputmode="numeric" value="'+ea(String(v.n_other??14))+'"'+dis+'></div>'+
       '<div style="grid-column:1/-1">'+lab('Group chat ID')+'<input id="odEsc" value="'+ea(v.escalation_chat_id||'-1003334177043')+'"'+dis+'></div>'+
@@ -2714,13 +2725,13 @@ async function settingsReminder(){
     if(!/^\d+$/.test(pp)||+pp<1) return 'Phnom Penh N must be a whole number of days (1 or more).';
     if(!/^\d+$/.test(ot)||+ot<1) return 'Other regions N must be a whole number of days (1 or more).';
     if(!/^-?\d{5,}$/.test(esc)) return 'Group chat ID must be a number like -1001234567890.';
-    return Object.assign({},v,{enabled:$('odOn').checked,start_date:$('odStart').value||'',hour:Number($('odHour').value),n_pp:+pp,n_other:+ot,escalation_chat_id:esc}); };
+    return Object.assign({},v,{enabled:$('odOn').checked,start_date:$('odStart').value||'',day:Number($('odDay').value),hour:Number($('odHour').value),n_pp:+pp,n_other:+ot,escalation_chat_id:esc}); };
   const save=async(msg)=>{ const nv=read(); if(typeof nv==='string'){ popup(nv); return false; }
     const {error}=await sb.from('app_settings').upsert({key:'card_reminder',value:nv}); if(error){ popup(error.message); return false; }
     ODCFG=nv; bellLoad(); if(msg) popup(msg); return true; };
   $('odOn').onchange=async function(){ if(!(await save(this.checked?'Reminder turned ON.':'Reminder turned OFF.'))) this.checked=!this.checked; settingsReminder(); };
   $('odSave').onclick=async()=>{ if(await save('Reminder settings saved.')) settingsReminder(); };
-  $('odTest').onclick=function(){ confirmBox('Send the reminder to the Telegram group now?','Send now',async()=>{
+  $('odTest').onclick=function(){ confirmBox('Send the reminder (Phnom Penh and Other regions) to the Telegram group now?','Send now',async()=>{
     if(!(await save())) return;
     if(DEMO) return popup('Demo mode — nothing is sent.');
     try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
@@ -2874,7 +2885,8 @@ async function settingsUsers(){
     ['Settings — Staff Information (add, edit, upload, remove)',Y,N,Y],
     ['Settings — Branch Code, Unit, Card Status lists',N,N,Y],
     ['Settings — add users, change role, reset password',N,N,Y],
-    ['Settings — activate / deactivate any user',N,N,Y]
+    ['Settings — activate / deactivate any user',N,N,Y],
+    ['Bell — cards not yet delivered','<td class="y" style="font-size:12px;font-weight:600">All regions</td>','<td class="y" style="font-size:12px;font-weight:600">Own regions only</td>','<td class="y" style="font-size:12px;font-weight:600">All regions</td>']
   ];
   const permHtml='<div class="card"><div class="k" style="font-weight:700;margin-bottom:6px">Role permissions</div>'+
     '<div style="overflow-x:auto"><table class="htable perm"><thead><tr><th>Feature</th><th>Operator</th><th>Visitor</th><th>Admin</th></tr></thead><tbody>'+
@@ -2886,15 +2898,16 @@ async function settingsUsers(){
     '<button class="btn-sm" style="background:var(--accent);margin-top:8px;padding:9px 14px" id="nu_add">Add user</button>'+
     '<div class="hint">A password is generated automatically and shown once, so you can copy it to the new user.</div></div></div>'+
     '<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><b style="font-size:15px;flex:1">Users</b><button type="button" class="tb-btn pri" id="uAddB">'+ic('plus')+'Add user</button></div>'+
-    '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
+    '<div style="overflow-x:auto"><table class="htable"><thead><tr><th>Name</th><th>Email</th><th>Staff ID</th><th>Role</th><th>Regions</th><th>Status</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div>'+
     '<div style="margin-top:16px">'+permHtml+'</div>';
   $('uAddB').onclick=()=>zoneDrawer('Add user','uZone');
   $('uBody').innerHTML=(data||[]).map(p=>{const active=p.active!==false,self=ME&&ME.id===p.id;return '<tr>'+
     '<td>'+esc(p.full_name||'—')+'</td><td>'+esc(p.email||'—')+'</td><td>'+esc(p.staff_id||'—')+'</td>'+
     '<td><select data-role="'+p.id+'">'+['officer','visitor','admin'].map(r=>'<option value="'+r+'" '+(r===p.role?'selected':'')+'>'+ROLE_LABEL(r)+'</option>').join('')+'</select></td>'+
+    '<td>'+(p.role==='visitor'?((p.regions||[]).length?(p.regions||[]).map(x=>'<span class="pill" style="margin:0 4px 4px 0">'+esc(x)+'</span>').join(''):'<span class="pill bad">Not set</span>')+' <button class="btn-xs" style="background:var(--accent)" data-regions="'+p.id+'">Set</button>':'<span class="cell2">All</span>')+'</td>'+
     '<td>'+(active?'<span class="pill ok">Active</span>':'<span class="pill bad">Inactive</span>')+'</td>'+
     '<td style="white-space:nowrap"><button class="btn-xs" style="background:#6b7280;margin-right:6px" data-reset="'+p.id+'" data-email="'+esc(p.email)+'" data-name="'+esc(p.full_name||p.email||'this user')+'">Reset password</button>'+
-      '<button class="btn-xs" style="background:'+(active?'var(--danger)':'var(--ok)')+'" data-toggle="'+p.id+'" data-self="'+(self?'1':'0')+'" data-name="'+esc(p.full_name||p.email||'this user')+'" data-active="'+(active?'1':'0')+'">'+(active?'Deactivate':'Activate')+'</button></td></tr>';}).join('')||'<tr><td colspan="6" class="empty">No users.</td></tr>';
+      '<button class="btn-xs" style="background:'+(active?'var(--danger)':'var(--ok)')+'" data-toggle="'+p.id+'" data-self="'+(self?'1':'0')+'" data-name="'+esc(p.full_name||p.email||'this user')+'" data-active="'+(active?'1':'0')+'">'+(active?'Deactivate':'Activate')+'</button></td></tr>';}).join('')||'<tr><td colspan="7" class="empty">No users.</td></tr>';
   actionsToDrawer($('uBody').closest('div'),{titleCol:'Name'});
   $('nu_add').onclick=async function(){const name=$('nu_name').value.trim(),email=$('nu_email').value.trim();
     if(!name||!$('nu_staff').value.trim()||!email)return popup('Enter the full name, Staff ID and email.');
@@ -2913,7 +2926,16 @@ async function settingsUsers(){
     settingsUsers();
     credBox('User created',res.full_name||name,res.staff_id,res.email||email,res.password,'Copy these sign-in details and send them to the new user. They will be asked to create their own password when they sign in.');
   };
-  $('uBody').querySelectorAll('[data-role]').forEach(s=>s.onchange=async()=>{const {error}=await sb.from('profiles').update({role:s.value}).eq('id',s.getAttribute('data-role'));popup(error?error.message:'Role updated.');});
+  $('uBody').querySelectorAll('[data-role]').forEach(s=>s.onchange=async()=>{const {error}=await sb.from('profiles').update({role:s.value}).eq('id',s.getAttribute('data-role'));popup(error?error.message:'Role updated.'); if(!error) settingsUsers();});
+  $('uBody').querySelectorAll('[data-regions]').forEach(b=>b.onclick=async()=>{ const p=(data||[]).find(x=>x.id===b.getAttribute('data-regions')); if(!p) return;
+    const {data:cs}=await fetchAll('merchant_card_detail','region,address');
+    const have=new Set((p.regions||[]).map(x=>String(x).toLowerCase()));
+    const regs=[...new Set((cs||[]).map(c=>cardRegion(c)).filter(Boolean).concat(p.regions||[]))].sort((a,c)=>a.localeCompare(c));
+    openDrawer('Regions — '+(p.full_name||p.email||''),
+      '<div style="display:flex;flex-direction:column;gap:6px">'+regs.map((r,i)=>'<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer"><input type="checkbox" data-rg="'+i+'"'+(have.has(r.toLowerCase())?' checked':'')+' style="width:18px;height:18px">'+esc(r)+'</label>').join('')+'</div>',
+      [{label:'Save',bg:'var(--accent)',onClick:async()=>{ const pick=regs.filter((r,i)=>{ const c=document.querySelector('#drawerWrap [data-rg="'+i+'"]'); return c&&c.checked; });
+         const {error}=await sb.from('profiles').update({regions:pick}).eq('id',p.id); if(error) return popup(error.message); closeDrawer(); popup('Regions saved.'); settingsUsers(); }},
+       {label:'Close',bg:'#6b7280',onClick:closeDrawer}]); });
   $('uBody').querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-reset'),who=b.getAttribute('data-name');
     confirmBox('Reset the password for '+who+'? Their current password will stop working and a new one will be generated.','Reset password',async()=>{
       const res=await adminUsersCall({action:'reset',user_id:id});
