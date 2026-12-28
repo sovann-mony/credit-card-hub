@@ -1207,6 +1207,23 @@ const lpMonKey=t=>{ const m=String(t).match(/([A-Za-z]{3})[A-Za-z]*[\s\-\/]*(\d{
 const lpParseMonths=txt=>[...new Set(String(txt||'').split(/[,;\n]+/).map(lpMonKey).filter(Boolean))].sort();
 const lpMonthsText=keys=>keys.map(k=>monLbl(k+'-01')).join(', ');
 const lpMonthVal=v=>{ const t=String(v||'').trim(); if(/^\d{4}-\d{2}$/.test(t)) return monLbl(t+'-01'); const k=lpParseMonths(t)[0]; return k?monLbl(k+'-01'):(normTxt(t)||null); };
+const lpNowKey=()=>localISO(new Date()).slice(0,7);
+const lpCalc=(monthsTxt,upto)=>{ const t=String(monthsTxt||'').trim(), k=/^\d{4}-\d{2}$/.test(t)?t:lpParseMonths(t)[0]; if(!k) return null; const u=upto||lpNowKey();
+  const d=(Number(u.slice(0,4))-Number(k.slice(0,4)))*12+(Number(u.slice(5,7))-Number(k.slice(5,7)))+1; return d<1?1:d; };   /* the late month itself is month 1 */
+const lpCount=r=>{ if(!lpOpen(r.status)) return Number(r.late_count||0); const c=lpCalc(r.late_months); return c==null?Number(r.late_count||0):c; };
+const lpLive=r=>{ const n=lpCount(r); return Object.assign({},r,{late_count:n,status:r.status==='In Processing'&&n>=3?'Loan Recovery':r.status}); };   /* open cases: count runs until today */
+async function lpAutoSync(rows){   /* Operator/Admin: save the running count (and In Processing -> Loan Recovery at 3+) */
+  const role=PROFILE&&PROFILE.role; if(role!=='admin'&&role!=='officer') return false; let ch=false;
+  for(const r of rows||[]){ if(!lpOpen(r.status)) continue; const L=lpLive(r);
+    if(Number(L.late_count)!==Number(r.late_count||0)||L.status!==r.status){ const {error}=await sb.from('late_payment').update({late_count:L.late_count,status:L.status}).eq('id',r.id); if(!error) ch=true; } }
+  return ch; }
+let LP_STAFF=null;
+async function lpStaffLoad(){ if(LP_STAFF) return LP_STAFF; const {data}=await fetchAll('staff_info','staff_id,full_name,unit,active','staff_id');
+  LP_STAFF=(data||[]).filter(x=>x.full_name&&x.active!==false); return LP_STAFF; }
+const lpStaffFind=v=>{ const t=normTxt(v); if(!t) return ''; const L=LP_STAFF||[]; if(!L.length) return t;   /* staff list missing: don't block */
+  const byId=L.find(x=>String(x.staff_id).trim()===t); if(byId) return byId.full_name;
+  const byName=L.find(x=>normTxt(x.full_name).toLowerCase()===t.toLowerCase()); return byName?byName.full_name:null; };
+const lpStaffOpts=()=>(LP_STAFF||[]).map(x=>({value:x.full_name,label:x.staff_id+(x.unit?' · '+x.unit:'')}));
 const lpFull=n=>Number(n)>=3;   /* 3+ late months: record the full amount, not the 20% minimum */
 const lpAmt=r=>lpFull(r.late_count)?Number(r.full_amount||0):Number(r.min_due||0);
 const lpPill=s=>'<span class="pill" style="background:color-mix(in srgb,'+(LP_COLOR[s]||'#6b7280')+' 15%,transparent);color:'+(LP_COLOR[s]||'#6b7280')+';white-space:nowrap">'+escHtml(s||'')+'</span>';
@@ -1221,19 +1238,19 @@ async function viewLate(){
     '<div id="lZone" class="form-zone" hidden><div style="display:flex;gap:8px;margin-bottom:10px"><button class="setTab active" data-lt="add">Add case</button><button class="setTab" data-lt="up">Upload file</button></div>'+
     '<div class="card" id="ltAdd" style="padding:14px;margin-bottom:12px">'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">'+
-        col('Credit name *','<input id="lpName" placeholder="Merchant / credit name">')+
-        col('Late payment charge (months) *','<input id="lpCount" inputmode="numeric" placeholder="e.g. 1">')+
-        '<div id="lpMinWrap" style="display:flex;flex-direction:column">'+lab('Minimum due 20% (USD) *')+'<input id="lpMin" inputmode="decimal" placeholder="0.00"></div>'+
-        '<div id="lpFullWrap" style="display:none;flex-direction:column">'+lab('Full amount (USD) *')+'<input id="lpFullAmt" inputmode="decimal" placeholder="0.00"></div>'+
-        col('Months late','<input type="month" id="lpMonths">')+
-        col('Onboarding by','<input id="lpOnb" placeholder="Staff / team">')+
-        col('Person in charge','<input id="lpPic" list="lpPicList" placeholder="Who follows up this case"><datalist id="lpPicList"></datalist>')+
-        col('Status','<select id="lpStatus"><option value="">Auto (by late months)</option>'+LP_STATUS.map(x=>'<option>'+x+'</option>').join('')+'</select>')+
+        col('Credit name *','<input id="lpName">')+
+        col('Months late *','<input type="month" id="lpMonths">')+
+        col('Late payment charge (months)','<input id="lpCount" readonly tabindex="-1" style="background:var(--soft,#f3f4f6)">')+
+        '<div id="lpMinWrap" style="display:flex;flex-direction:column">'+lab('Minimum due 20% (USD) *')+'<input id="lpMin" inputmode="decimal"></div>'+
+        '<div id="lpFullWrap" style="display:none;flex-direction:column">'+lab('Full amount (USD) *')+'<input id="lpFullAmt" inputmode="decimal"></div>'+
+        col('Onboarding by','<input id="lpOnb" list="lpStaffList" autocomplete="off">')+
+        col('Person in charge','<input id="lpPic" list="lpStaffList" autocomplete="off"><datalist id="lpStaffList"></datalist>')+
+        col('Status','<select id="lpStatus"><option value="">Auto</option>'+LP_STATUS.map(x=>'<option>'+x+'</option>').join('')+'</select>')+
       '</div>'+
       '<div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px">'+
-        col('Remark','<textarea id="lpRemark" rows="2" placeholder="Optional"></textarea>')+'</div>'+
+        col('Remark','<textarea id="lpRemark" rows="2"></textarea>')+'</div>'+
       '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn-sm" id="lpSave" style="background:var(--accent);padding:9px 18px">Save case</button>'+
-      '<span class="hint" id="lpAutoHint" style="margin:0"></span></div></div>'+
+      '</div></div>'+
     '<div class="card" id="ltUp" style="padding:14px;margin-bottom:12px;display:none">'+
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><input type="file" id="lpFile" accept=".xlsx,.xls,.csv" style="max-width:320px">'+
       '<button class="btn-sm" id="lpUpBtn" style="background:var(--accent);padding:9px 16px" disabled>Upload</button>'+
@@ -1257,9 +1274,10 @@ async function viewLate(){
     const a=$('tbActions'); if($('lpAllHist')) a.insertBefore($('lpAllHist'),a.firstChild); const pri=a.querySelector(':scope > .tb-btn.pri'); if(pri) a.appendChild(pri); }
   $('main').querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{ $('main').querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('active',x===b));
     $('ltAdd').style.display=b.getAttribute('data-lt')==='add'?'':'none'; $('ltUp').style.display=b.getAttribute('data-lt')==='up'?'':'none'; });
-  const showAuto=()=>{ const n=parseInt($('lpCount').value,10); $('lpAutoHint').innerHTML=$('lpStatus').value||isNaN(n)?'':'Status will be: '+lpPill(lpAuto(n));
-    const full=!isNaN(n)&&lpFull(n); $('lpMinWrap').style.display=full?'none':'flex'; $('lpFullWrap').style.display=full?'flex':'none'; };
-  $('lpCount').oninput=showAuto; $('lpStatus').onchange=showAuto;
+  const showAuto=()=>{ const n=lpCalc($('lpMonths').value); $('lpCount').value=n==null?'':n;
+    const full=n!=null&&lpFull(n); $('lpMinWrap').style.display=full?'none':'flex'; $('lpFullWrap').style.display=full?'flex':'none'; };
+  $('lpMonths').oninput=showAuto; $('lpMonths').onchange=showAuto;
+  lpStaffLoad().then(()=>{ if($('lpStaffList')) $('lpStaffList').innerHTML=lpStaffOpts().map(o=>'<option value="'+escHtml(o.value)+'">'+escHtml(o.label)+'</option>').join(''); });
 
   let ROWS=[];
   const cur=()=>{ const q=normTxt($('lpQ').value).toLowerCase(), f=$('lpFS').value, pp=$('lpFP').value, fm=$('lpFM').value;
@@ -1268,7 +1286,7 @@ async function viewLate(){
   function picOptions(){ const m=new Map(); ROWS.forEach(r=>{const t=normTxt(r.person_in_charge); if(t&&!m.has(t.toLowerCase())) m.set(t.toLowerCase(),t);});
     const names=[...m.values()].sort((a,b)=>a.localeCompare(b)), sel=$('lpFP'), keep=sel.value;
     sel.innerHTML='<option value="">All</option>'+names.map(n=>'<option'+(n===keep?' selected':'')+'>'+escHtml(n)+'</option>').join('')+'<option value="__none"'+(keep==='__none'?' selected':'')+'>(not assigned)</option>';
-    $('lpPicList').innerHTML=names.map(n=>'<option value="'+escHtml(n)+'">').join(''); }
+  }
   function chips(){ const c={}; ROWS.forEach(r=>c[r.status]=(c[r.status]||0)+1); const v=$('lpFS').value;
     $('lpChips').className='qtabs'; $('lpChips').removeAttribute('style');
     $('lpChips').innerHTML='<button type="button" class="qtab'+(v?'':' on')+'" data-chip="">All <span class="qn">'+ROWS.length.toLocaleString()+'</span></button>'+
@@ -1277,13 +1295,13 @@ async function viewLate(){
   function render(){
     chips(); const rows=cur();
     if(!rows.length){ $('lpList').innerHTML='<div class="empty">'+(ROWS.length?'No cases match the filter.':'No late payment cases yet.')+'</div>'; return; }
-    $('lpList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length+' case'+(rows.length>1?'s':'')+' · minimum due (under 3 months) <b>'+money(rows.filter(r=>!lpFull(r.late_count)).reduce((a,r)=>a+Number(r.min_due||0),0))+'</b> · full amount (3+ months) <b>'+money(rows.filter(r=>lpFull(r.late_count)).reduce((a,r)=>a+Number(r.full_amount||0),0))+'</b></div>'+
+    $('lpList').innerHTML='<div class="hint" style="margin:0 0 6px">'+rows.length+' case'+(rows.length>1?'s':'')+' · minimum due (under 3 months) <b>'+money(rows.filter(r=>!lpFull(lpCount(r))).reduce((a,r)=>a+Number(r.min_due||0),0))+'</b> · full amount (3+ months) <b>'+money(rows.filter(r=>lpFull(lpCount(r))).reduce((a,r)=>a+Number(r.full_amount||0),0))+'</b></div>'+
       '<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr><th>Credit name</th><th>Late (months)</th><th style="text-align:right">Amount due</th><th style="min-width:130px">Months late</th><th>Onboarding by</th><th>Person in charge</th><th>Status</th><th>Repayment date</th><th style="min-width:180px">Remark</th><th>Last update</th><th>Actions</th></tr></thead><tbody>'+
-      rows.map(r=>{ const n=Number(r.late_count||0), nc=n>=3?'#dc2626':n>=2?'#d97706':'#2a78d6';
+      rows.map(r=>{ const n=lpCount(r), nc=n>=3?'#dc2626':n>=2?'#d97706':'#2a78d6';
         const full=lpFull(n), amt=full?r.full_amount:r.min_due;
         return '<tr><td><b>'+escHtml(r.credit_name)+'</b></td>'+
         '<td style="text-align:center"><span class="pill" style="background:color-mix(in srgb,'+nc+' 15%,transparent);color:'+nc+'">'+n+'</span></td>'+
-        '<td style="text-align:right;white-space:nowrap">'+(amt==null||amt===''?'<span style="color:var(--danger)">—</span>':'<b>'+money(amt)+'</b>')+'<div class="hint" style="margin:0;font-size:11px">'+(full?'Full amount':'Min. due 20%')+'</div></td>'+
+        '<td style="text-align:right;white-space:nowrap">'+(amt==null||amt===''?(full&&lpOpen(r.status)?'<span class="pill" style="background:color-mix(in srgb,#dc2626 15%,transparent);color:#dc2626;white-space:nowrap">Full amount needed</span>':'<span style="color:var(--danger)">—</span>'):'<b>'+money(amt)+'</b>')+'<div class="hint" style="margin:0;font-size:11px">'+(full?'Full amount':'Min. due 20%')+'</div></td>'+
         '<td>'+escHtml(r.late_months||'')+'</td><td>'+escHtml(r.onboarding_by||'')+'</td><td>'+escHtml(r.person_in_charge||'')+'</td><td>'+lpPill(r.status)+'</td><td style="white-space:nowrap">'+escHtml(r.status==='Done repayment'?(fmtD(r.repayment_date)||''):'')+'</td>'+
         '<td>'+escHtml(r.remark||'')+'</td><td style="white-space:nowrap">'+escHtml(fmtD(r.updated_at)||'')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn-xs" style="background:var(--ok)" data-lpe="'+r.id+'">Update</button> <button class="btn-xs" style="background:#6a52d9" data-lph="'+r.id+'">'+ic('audit')+' Audit Trail</button>'+
@@ -1295,36 +1313,44 @@ async function viewLate(){
         {key:'status',label:'Status',value:r.status,type:'select',options:LP_STATUS},
         {key:'repayment_date',label:'Repayment date',value:r.repayment_date||'',type:'date'},
       ].concat([
-        {key:'late_count',label:'Late payment charge (months)',value:String(r.late_count??'')},
-        {key:'late_months',label:'Months late',value:(lpParseMonths(r.late_months)[0]||''),type:'month'},
+        {key:'late_count',label:'Late payment charge (months)',value:String(lpCount(r)),readonly:true},
+        {key:'late_months',label:'Months late *',value:(lpParseMonths(r.late_months)[0]||''),type:'month'},
         {key:'min_due',label:'Minimum due 20% (USD)',value:r.min_due==null?'':String(r.min_due)},
         {key:'full_amount',label:'Full amount (USD)',value:r.full_amount==null?'':String(r.full_amount)},
-        {key:'person_in_charge',label:'Person in charge',value:r.person_in_charge},
+        {key:'person_in_charge',label:'Person in charge',value:r.person_in_charge,list:lpStaffOpts()},
         {key:'credit_name',label:'Credit name',value:r.credit_name},
-        {key:'onboarding_by',label:'Onboarding by',value:r.onboarding_by},
+        {key:'onboarding_by',label:'Onboarding by',value:r.onboarding_by,list:lpStaffOpts()},
         {key:'remark',label:'Remark',value:r.remark,type:'textarea'}]),async v=>{
-          const n=Number(String(v.late_count).trim()), m=parseMoney(v.min_due), fa=parseMoney(v.full_amount);
+          if(!v.late_months) return 'Months late is required.';
+          if(v.late_months>lpNowKey()) return 'Months late cannot be in the future.';
+          const upto=v.status==='Done repayment'?String(v.repayment_date||localISO(new Date())).slice(0,7):lpNowKey();
+          const n=v.status==='Write Off'&&r.status==='Write Off'?Number(r.late_count||0):lpCalc(v.late_months,upto), m=parseMoney(v.min_due), fa=parseMoney(v.full_amount);
+          const same=(a,b)=>normTxt(a).toLowerCase()===normTxt(b).toLowerCase();
+          const onb=same(v.onboarding_by,r.onboarding_by)?normTxt(r.onboarding_by):lpStaffFind(v.onboarding_by), pic=same(v.person_in_charge,r.person_in_charge)?normTxt(r.person_in_charge):lpStaffFind(v.person_in_charge);
+          if(onb===null) return 'Onboarding by must be a staff in Settings → Staff Information (type the name or Staff ID).';
+          if(pic===null) return 'Person in charge must be a staff in Settings → Staff Information (type the name or Staff ID).';
           if(v.status==='Done repayment'&&v.repayment_date&&v.repayment_date>localISO(new Date())) return 'Repayment date cannot be in the future.';
           if(!normTxt(v.credit_name)) return 'Credit name is required.';
           if(v.status!=='Done repayment'&&ROWS.some(x=>String(x.id)!==String(r.id)&&x.status!=='Done repayment'&&normTxt(x.credit_name).toLowerCase()===normTxt(v.credit_name).toLowerCase())) return 'Another open case already uses the credit name “'+normTxt(v.credit_name)+'”. A credit name can only have one open case at a time (cases that are Done repayment don’t count).';
-          if(!/^\d+$/.test(String(v.late_count).trim())) return 'Late payment charge must be a whole number of months.';
           if(isNaN(m)||isNaN(fa)) return 'Amounts must be numbers, e.g. 125.50';
           if(lpFull(n)&&fa==null) return 'At 3+ late months, enter the Full amount (the 20% minimum no longer applies).';
           if(!lpFull(n)&&m==null) return 'Under 3 late months, enter the Minimum due 20%.';
-          let st=v.status; if(st===r.status && lpIsAuto(st) && n!==Number(r.late_count)) st=lpAuto(n);
+          let st=v.status; if(st===r.status && lpIsAuto(st) && n!==Number(r.late_count)) st=lpAuto(n); if(st==='In Processing'&&n>=3) st='Loan Recovery';
           // In Processing → Loan Recovery: needs 3+ late months and the Minimum due 20%
           if(r.status==='In Processing'&&st==='Loan Recovery'){
             if(n<3) return 'To move to Loan Recovery, Late payment charge must be 3 months or more.';
             if(m==null) return 'To move to Loan Recovery, enter the Minimum due 20%.';
           }
           const {error}=await sb.from('late_payment').update({credit_name:normTxt(v.credit_name),min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal(v.late_months),
-            onboarding_by:normTxt(v.onboarding_by)||null,person_in_charge:normTxt(v.person_in_charge)||null,status:st,remark:(v.remark||'').trim()||null,
+            onboarding_by:onb||null,person_in_charge:pic||null,status:st,remark:(v.remark||'').trim()||null,
             repayment_date:st==='Done repayment'?(v.repayment_date||localISO(new Date())):null}).eq('id',r.id);
           if(error) return error.message; popup('Case updated'+(st!==v.status?' — status set to '+st+' (3-month rule).':'.')); load(); },
         {onOpen:o=>{ // Repayment date shows only when the status is Done repayment
           const stEl=o.querySelector('#em_0'), box=o.querySelector('#emf_1'), dt=o.querySelector('#em_1');
           const upd=()=>{ const done=stEl.value==='Done repayment'; box.style.display=done?'':'none'; if(done&&!dt.value) dt.value=localISO(new Date()); };
-          stEl.addEventListener('change',upd); upd(); }});
+          stEl.addEventListener('change',upd); upd();
+          const cnt=o.querySelector('#em_2'), mo=o.querySelector('#em_3'), rc=()=>{ const c=lpCalc(mo.value,stEl.value==='Done repayment'&&dt.value?dt.value.slice(0,7):lpNowKey()); cnt.value=c==null?'':c; };
+          mo.addEventListener('input',rc); mo.addEventListener('change',rc); stEl.addEventListener('change',rc); dt.addEventListener('change',rc); }});
  });
     $('lpList').querySelectorAll('[data-lph]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lph')); if(!r) return;
       const log=(Array.isArray(r.action_log)?r.action_log:[]).slice().reverse();
@@ -1341,7 +1367,9 @@ async function viewLate(){
     const {data,error}=await fetchAll('late_payment','id,credit_name,min_due,full_amount,late_count,late_months,onboarding_by,person_in_charge,status,repayment_date,remark,action_log,updated_at,created_at');
     if(error){ $('lpList').innerHTML='<div class="empty">'+escHtml(/late_payment|does not exist|schema cache/i.test(error.message)?'The Late Payment table is not set up yet — run supabase_migration_late_payment.sql in Supabase.':error.message)+'</div>'; return; }
     const rank=s=>({'Loan Recovery':0,'In Processing':1,'Write Off':2,'Done repayment':3})[s]??4;
-    ROWS=(data||[]).slice().sort((a,b)=>rank(a.status)-rank(b.status)||Number(b.late_count||0)-Number(a.late_count||0)||String(b.updated_at).localeCompare(String(a.updated_at)));
+    if(!load._synced){ load._synced=true; if(await lpAutoSync(data)) return load(); }
+    await lpStaffLoad();
+    ROWS=(data||[]).slice().sort((a,b)=>rank(a.status)-rank(b.status)||lpCount(b)-lpCount(a)||String(b.updated_at).localeCompare(String(a.updated_at)));
     picOptions(); render();
   }
   $('lpSearch').onclick=render; $('lpFS').onchange=render; $('lpFP').onchange=render; $('lpFM').onchange=render; $('lpQ').addEventListener('keydown',e=>{if(e.key==='Enter')render();});
@@ -1349,9 +1377,13 @@ async function viewLate(){
 
   // add one case
   $('lpSave').onclick=async function(){
-    const name=normTxt($('lpName').value), c=String($('lpCount').value).trim();
+    const name=normTxt($('lpName').value), mon=$('lpMonths').value, c=lpCalc(mon);
     if(!name) return popup('Credit name is required.');
-    if(!/^\d+$/.test(c)) return popup('Late payment charge must be a whole number of months, e.g. 1');
+    if(!mon||c==null) return popup('Months late is required.');
+    if(mon>lpNowKey()) return popup('Months late cannot be in the future.');
+    const onb=lpStaffFind($('lpOnb').value), pic=lpStaffFind($('lpPic').value);
+    if(onb===null) return popup('Onboarding by must be a staff in Settings → Staff Information (type the name or Staff ID).');
+    if(pic===null) return popup('Person in charge must be a staff in Settings → Staff Information (type the name or Staff ID).');
     const full=lpFull(c), m=full?null:parseMoney($('lpMin').value), fa=full?parseMoney($('lpFullAmt').value):null;
     if(full&&(fa==null||isNaN(fa))) return popup('At 3+ late months, enter the Full amount — a number like 1250.50');
     if(!full&&(m==null||isNaN(m))) return popup('Minimum due 20% is required — a number like 125.50');
@@ -1360,7 +1392,7 @@ async function viewLate(){
       return popup('“'+dup.credit_name+'” already exists (status: '+dup.status+'). A credit name can only have one open case — click Update on that case below to change its information. (Once it is Done repayment, a new case can be added.)'); }
     const n=Number(c), st=$('lpStatus').value||lpAuto(n);
     this.disabled=true;
-    const {error}=await sb.from('late_payment').insert({credit_name:name,min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal($('lpMonths').value),onboarding_by:normTxt($('lpOnb').value)||null,person_in_charge:normTxt($('lpPic').value)||null,
+    const {error}=await sb.from('late_payment').insert({credit_name:name,min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal(mon),onboarding_by:onb||null,person_in_charge:pic||null,
       status:st,remark:$('lpRemark').value.trim()||null});
     this.disabled=false;
     if(error) return popup(/duplicate|unique/i.test(error.message)?'“'+name+'” already has an open case — a credit name can only have one open case. Use Update on that case instead.':error.message);
@@ -1377,40 +1409,44 @@ async function viewLate(){
     onboardingby:'onboarding_by',onboardedby:'onboarding_by',status:'status',remark:'remark',remarks:'remark'};
   const hkey=h=>HMAP[String(h).toLowerCase().replace(/[^a-z0-9]/g,'')];
   let PARSED=null;
-  $('lpTpl').onclick=()=>exportXlsx('late_payment_template.xlsx',['Credit name','Late payment charge','Minimum due','Full amount','Months late','Onboarding by','Person in charge','Status','Remark'],
-    [['ABC TRADING CO.',1,125.5,'','Oct-26','Sokha','Dara','','Promised to pay 20% by 15th'],['XYZ MART',3,'',4200,'Oct-26','Vanna','Dara','','Account blocked']]);
+  $('lpTpl').onclick=()=>exportXlsx('late_payment_template.xlsx',['Credit name','Months late','Minimum due','Full amount','Onboarding by','Person in charge','Status','Remark'],
+    [['ABC TRADING CO.',monLbl(lpNowKey()+'-01'),125.5,'','Staff name or ID','Staff name or ID','','Promised to pay 20% by 15th'],['XYZ MART','Oct-26','',4200,'Staff name or ID','Staff name or ID','','Account blocked']]);
   $('lpFile').onchange=function(){ PARSED=null; $('lpUpBtn').disabled=true; $('lpUpInfo').textContent=''; const f=this.files[0]; if(!f) return;
     const rd=new FileReader(); rd.onload=e=>{ try{
       const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
       const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
       if(!raw.length){ $('lpUpInfo').textContent='The file is empty.'; return; }
       const keys=Object.keys(raw[0]).map(hkey);
-      const need=['credit_name','late_count'].filter(k=>!keys.includes(k));
+      const need=['credit_name','late_months'].filter(k=>!keys.includes(k));
       if(!keys.includes('min_due')&&!keys.includes('full_amount')) need.push('amount');
-      if(need.length){ this.value=''; return popup('This file is missing required column(s): '+need.map(k=>({credit_name:'Credit name',late_count:'Late payment charge',amount:'Minimum due or Full amount'})[k]).join(', ')+'. Nothing was uploaded.'); }
+      if(need.length){ this.value=''; return popup('This file is missing required column(s): '+need.map(k=>({credit_name:'Credit name',late_months:'Months late',amount:'Minimum due or Full amount'})[k]).join(', ')+'. Nothing was uploaded.'); }
       PARSED=raw.map((r,i)=>{ const o={_row:i+2}; Object.keys(r).forEach(h=>{ const k=hkey(h); if(k&&o[k]==null){ let v=r[h]; if(v instanceof Date) v=monLbl(localISO(xlDay(v))); o[k]=v; } }); return o; })
         .filter(o=>['credit_name','min_due','full_amount','late_count','late_months','onboarding_by','person_in_charge','status','remark'].some(k=>String(o[k]??'').trim()!==''));
       $('lpUpInfo').textContent=PARSED.length+' row(s) ready.'; $('lpUpBtn').disabled=!PARSED.length;
     }catch(err){ popup('Could not read the file: '+err.message); } }; rd.readAsArrayBuffer(f); };
   $('lpUpBtn').onclick=async function(){ if(!PARSED) return; this.disabled=true; $('lpUpInfo').textContent='Uploading…';
-    await load(); const rejects=[]; let added=0, updated=0; const seen=new Set();
+    await load(); await lpStaffLoad(); const rejects=[]; let added=0, updated=0; const seen=new Set();
     for(const p of PARSED){
-      const name=normTxt(p.credit_name), m=parseMoney(p.min_due), fa=parseMoney(p.full_amount), c=String(p.late_count??'').trim(), key=name.toLowerCase();
+      const name=normTxt(p.credit_name), m=parseMoney(p.min_due), fa=parseMoney(p.full_amount), mk=lpParseMonths(lpMonthVal(p.late_months))[0], c=lpCalc(lpMonthVal(p.late_months)), key=name.toLowerCase();
       const F=msg=>rejects.push([p._row,name||'(blank)',msg]);
       if(!name){ F('Credit name is missing'); continue; }
-      if(!/^\d+(\.0+)?$/.test(c)){ F('Late payment charge must be a whole number of months'); continue; }
+      if(!mk||c==null){ F('Months late is missing or not a month, e.g. Oct-26'); continue; }
+      if(mk>lpNowKey()){ F('Months late cannot be in the future'); continue; }
+      const onb=lpStaffFind(p.onboarding_by), pic=lpStaffFind(p.person_in_charge);
+      if(onb===null){ F('Onboarding by "'+normTxt(p.onboarding_by)+'" is not in Staff Information'); continue; }
+      if(pic===null){ F('Person in charge "'+normTxt(p.person_in_charge)+'" is not in Staff Information'); continue; }
       if(isNaN(m)||isNaN(fa)){ F('Minimum due / Full amount must be numbers'); continue; }
       if(lpFull(c)&&fa==null){ F('3+ late months — Full amount is required (the 20% minimum no longer applies)'); continue; }
       if(!lpFull(c)&&m==null){ F('Under 3 late months — Minimum due 20% is required'); continue; }
       let st=''; if(String(p.status??'').trim()){ st=lpStatusFix(p.status); if(!st){ F('Unknown status "'+p.status+'" — use: '+LP_STATUS.join(', ')); continue; } }
       if(seen.has(key)){ F('Same credit name appears more than once in this file'); continue; } seen.add(key);
-      const n=Math.round(Number(c)), open=ROWS.find(r=>r.status!=='Done repayment'&&normTxt(r.credit_name).toLowerCase()===key);   // one OPEN case per credit name: update it; if only Done repayment cases exist, add a new case
+      const n=c, open=ROWS.find(r=>r.status!=='Done repayment'&&normTxt(r.credit_name).toLowerCase()===key);   // one OPEN case per credit name: update it; if only Done repayment cases exist, add a new case
       const row={late_count:n}; if(m!=null) row.min_due=m; if(fa!=null) row.full_amount=fa;
-      if(normTxt(p.person_in_charge)) row.person_in_charge=normTxt(p.person_in_charge);
-      if(normTxt(p.late_months)) row.late_months=lpMonthVal(p.late_months);
-      if(normTxt(p.onboarding_by)) row.onboarding_by=normTxt(p.onboarding_by);
+      if(pic) row.person_in_charge=pic;
+      row.late_months=lpMonthVal(p.late_months);
+      if(onb) row.onboarding_by=onb;
       if(String(p.remark??'').trim()) row.remark=String(p.remark).trim();
-      if(open){ row.status=st||(lpIsAuto(open.status)?lpAuto(n):open.status);
+      if(open){ row.status=st||(lpIsAuto(open.status)?lpAuto(n):open.status); if(row.status==='In Processing'&&n>=3) row.status='Loan Recovery';
         const {error}=await sb.from('late_payment').update(row).eq('id',open.id); if(error) F(error.message); else updated++; }
       else { row.credit_name=name; row.status=st||lpAuto(n);
         const {error}=await sb.from('late_payment').insert(row); if(error) F(/duplicate|unique/i.test(error.message)?'Credit name already has an open case — one open case per credit name':error.message); else added++; }
@@ -1433,7 +1469,7 @@ async function viewLate(){
     render(''); $('lpAhQ').oninput=e=>render(e.target.value); };
   $('lpExport').onclick=()=>{ const rows=cur(); if(!rows.length) return popup('Nothing to export.');
     exportXlsx('late_payment_cases.xlsx',['Credit name','Late payment charge (months)','Minimum due 20% (USD)','Full amount (USD)','Months late','Onboarding by','Person in charge','Status','Repayment date','Remark','Last update'],
-      rows.map(r=>[r.credit_name,Number(r.late_count||0),r.min_due==null?'':Number(r.min_due),r.full_amount==null?'':Number(r.full_amount),r.late_months||'',r.onboarding_by||'',r.person_in_charge||'',r.status,r.status==='Done repayment'?fmtD(r.repayment_date):'',r.remark||'',fmtD(r.updated_at)])); };
+      rows.map(r=>[r.credit_name,lpCount(r),r.min_due==null?'':Number(r.min_due),r.full_amount==null?'':Number(r.full_amount),r.late_months||'',r.onboarding_by||'',r.person_in_charge||'',r.status,r.status==='Done repayment'?fmtD(r.repayment_date):'',r.remark||'',fmtD(r.updated_at)])); };
   load();
 }
 
@@ -1759,7 +1795,7 @@ async function dashLoad(){
   if(c.error||s.error){ $('dKpi').innerHTML='<div class="empty">'+escHtml((c.error||s.error).message)+'</div>'; return; }
   const [fz,lz,oz]=await Promise.all([fetchAll('fee_monthly','id,month,interest_fee,late_fee'),fetchAll('late_payment','id,credit_name,late_count,late_months,min_due,full_amount,status,repayment_date,person_in_charge,onboarding_by,action_log,updated_at'),
     fetchAll('onboarding','id,customer_name,address,twcms_date,two_status,reason_for_reissue,staff_name,department,created_at')]);
-  DASH.state={cards:c.data||[],subs:s.data||[],fees:fz.error?null:(fz.data||[]),late:lz.error?null:(lz.data||[]),onb:oz.error?null:(oz.data||[]),range:dashRange()};
+  DASH.state={cards:c.data||[],subs:s.data||[],fees:fz.error?null:(fz.data||[]),late:lz.error?null:(lz.data||[]).map(lpLive),onb:oz.error?null:(oz.data||[]),range:dashRange()};
   dashRender();
 }
 /* month keys (yyyy-mm) for a year, or for every month between the earliest and latest data when Y is '' (All years) */
@@ -3770,7 +3806,7 @@ function makeMockClient(){
     let id=0; for(let m=1;m<=11;m++) for(let i=0;i<4+m;i++){ const k=(m*7+i*3)%nm.length;
       onboarding.push({id:++id,customer_name:nm[k],merchant_name:nm[k].split(' ')[0]+' MART',address:'#'+(10+k)+' St. '+(50+k)+', Phnom Penh',twcms_date:'2026-'+String(m).padStart(2,'0')+'-'+String(1+(i*4)%27).padStart(2,'0'),
         two_status:st[(i+m)%st.length],reason_for_reissue:i%4===3?'Lost card':'',staff_name:sf[(i+m*2)%sf.length],department:dp[(i+m)%dp.length],created_at:new Date().toISOString()}); } }
-  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment};
+  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, staff_info:[['1001','Dara','Team A'],['1002','Sophea','Team A'],['1003','Sokha','Team B'],['1004','Vanna','Team B']].map(a=>({staff_id:a[0],full_name:a[1],position:'Officer',branch_code:'101',unit:a[2],active:true,updated_at:new Date().toISOString()}))};
   function run(st){
     try{
       if(st.op==='delete'){ const a=db[st.table]; if(a){for(let i=a.length-1;i>=0;i--){if(st.filters.every(([c,v])=>String(a[i][c])===String(v))&&(st.ins||[]).every(([c,vs])=>vs.includes(String(a[i][c]))))a.splice(i,1);}} return {error:null}; }
