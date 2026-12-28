@@ -2475,7 +2475,7 @@ function viewCards(){
   settingsHolder();
 }
 function viewSettings(){
-  const ALLSUBS=[['users','User Role & Permission','keylock'],['staff','Staff Information','user'],['branch','Branch Code','pin'],['unit','Delivery by (Unit)','truck'],['status','Credit Card Status','card'],['alerts','Telegram Alert','megaphone']];
+  const ALLSUBS=[['users','User Role & Permission','keylock'],['staff','Staff Information','user'],['branch','Branch Code','pin'],['unit','Delivery by (Unit)','truck'],['status','Status','card'],['alerts','Telegram Alert','megaphone']];
   const subs=IS_ADMIN()?ALLSUBS:ALLSUBS.filter(x=>x[0]==='staff');   // Operator: Staff Information only
   $('main').innerHTML='<h2>Settings</h2><div id="setTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+
     subs.map(s=>'<button class="setTab" data-s="'+s[0]+'">'+ic(s[2])+'<span>'+s[1]+'</span></button>').join('')+'</div><div id="setBody"></div>';
@@ -2806,7 +2806,7 @@ async function settingsReminder(){
       const t=await r.text(); popup(r.ok?'Sent — '+t:'Could not send: '+t);
     }catch(e){ popup('Could not send: '+e.message); } }); };
 }
-const REFCFG={branch:{table:'ref_branch',label:'Branch Code'},unit:{table:'ref_unit',label:'Delivery by (Unit)'},status:{table:'ref_card_status',label:'Credit Card Status'}};
+const REFCFG={branch:{table:'ref_branch',label:'Branch Code'},unit:{table:'ref_unit',label:'Delivery by (Unit)'},status:{table:'ref_card_status',label:'Status'}};
 const REFSEL={};   // Settings lists: selected ids per list (kept while you move around)
 async function settingsRef(key){
   const c=REFCFG[key], body=$('setBody'), ea=escHtml, isBr=key==='branch';
@@ -2817,7 +2817,7 @@ async function settingsRef(key){
   const data=(raw||[]).slice();
   if(isBr) data.sort((a,b)=>(Number(branchCode(a.label))||1e9)-(Number(branchCode(b.label))||1e9)||String(a.label).localeCompare(String(b.label)));
   { const live=new Set(data.map(r=>String(r.id))); [...SEL].forEach(id=>{ if(!live.has(id)) SEL.delete(id); }); }
-  const noun=isBr?'branch':key==='unit'?'unit':'card status', plural=isBr?'branches':key==='unit'?'units':'card statuses';
+  const noun=isBr?'branch':key==='unit'?'unit':'status', plural=isBr?'branches':key==='unit'?'units':'statuses';
   const btn=(id,txt,bg)=>'<button class="btn-sm" id="'+id+'" style="background:'+bg+';padding:9px 14px">'+txt+'</button>';
   body.innerHTML=
     setHead(key==='branch'?'pin':key==='unit'?'truck':'card',c.label,isBr?'Branch codes used on delivery records.':key==='unit'?'Delivery units used in Staff Information and delivery records.':'Card statuses used in Customer Data.',data.length,'addRef','Add '+noun)+
