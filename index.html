@@ -2704,16 +2704,18 @@ async function settingsReminder(){
       '<div>'+lab('Send every day at')+'<select id="odHour"'+dis+'>'+hours+'</select></div>'+
       '<div>'+lab('Phnom Penh — N days')+'<input id="odPP" inputmode="numeric" value="'+ea(String(v.n_pp??7))+'"'+dis+'></div>'+
       '<div>'+lab('Other regions — N days')+'<input id="odOT" inputmode="numeric" value="'+ea(String(v.n_other??14))+'"'+dis+'></div>'+
+      '<div style="grid-column:1/-1">'+lab('Group chat ID')+'<input id="odEsc" value="'+ea(v.escalation_chat_id||'-1003334177043')+'"'+dis+'></div>'+
     '</div>'+
     (admin?'<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn-sm" id="odSave" style="background:var(--accent);padding:9px 18px">Save</button>'+
       '<button class="btn-sm" id="odTest" style="background:#6a52d9;padding:9px 14px">'+ic('megaphone')+' Send now</button></div>':'')+
     (v.last_sent?'<div class="hint" style="margin:10px 0 0">Last sent '+ea(fmtD(v.last_sent))+'</div>':'')+
   '</div>';
   if(!admin) return;
-  const read=()=>{ const pp=String($('odPP').value).trim(), ot=String($('odOT').value).trim();
+  const read=()=>{ const pp=String($('odPP').value).trim(), ot=String($('odOT').value).trim(), esc=String($('odEsc').value).trim().replace(/\s+/g,'');
     if(!/^\d+$/.test(pp)||+pp<1) return 'Phnom Penh N must be a whole number of days (1 or more).';
     if(!/^\d+$/.test(ot)||+ot<1) return 'Other regions N must be a whole number of days (1 or more).';
-    return Object.assign({},v,{enabled:$('odOn').checked,start_date:$('odStart').value||'',hour:Number($('odHour').value),n_pp:+pp,n_other:+ot}); };
+    if(!/^-?\d{5,}$/.test(esc)) return 'Group chat ID must be a number like -1001234567890.';
+    return Object.assign({},v,{enabled:$('odOn').checked,start_date:$('odStart').value||'',hour:Number($('odHour').value),n_pp:+pp,n_other:+ot,escalation_chat_id:esc}); };
   const save=async(msg)=>{ const nv=read(); if(typeof nv==='string'){ popup(nv); return false; }
     const {error}=await sb.from('app_settings').upsert({key:'card_reminder',value:nv}); if(error){ popup(error.message); return false; }
     ODCFG=nv; bellLoad(); if(msg) popup(msg); return true; };
