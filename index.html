@@ -552,7 +552,11 @@ if (SUPABASE_URL.startsWith('http') && !SUPABASE_ANON_KEY.startsWith('YOUR_')) {
 const $ = id => document.getElementById(id);
 const isHold=v=>String(v==null?'':v).trim().toLowerCase()==='on hold';
 const isPickup=v=>/pick\s*-?\s*up/i.test(String(v==null?'':v));   // "Pick up at branch": the remark must say which branch
-const dateOptional=v=>isHold(v)||isPickup(v);   // On Hold / Pick up at branch: Delivery Date not required
+const dateOptional=v=>isHold(v)||isPickup(v);   // On Hold / Pick up at branch: no Delivery Date (field locked)
+function lockDate(inp,status){ if(!inp) return; const off=dateOptional(status), box=inp.closest('.dmy')||inp, shown=box.querySelector&&box.querySelector('.dmy-show');
+  if(off) inp.value='';
+  inp.disabled=off; box.style.opacity=off?'.5':''; box.style.pointerEvents=off?'none':''; box.title=off?'Not needed when the status is '+status:'';
+  if(shown) shown.placeholder=off?'Not needed':'DD-MMM-YY'; }
 const normTxt=v=>String(v==null?'':v).trim().replace(/\s+/g,' ');
 const localISO=v=>{ if(!v) return ''; const d=new Date(v); if(isNaN(d)) return String(v).slice(0,10); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 /* date a delivery record is counted on: On Hold = the day it was submitted; otherwise the delivery date */
@@ -1010,7 +1014,7 @@ function submitSingle(host, onDone){
     staffT=setTimeout(()=>staffLookup(id),350);
   });
   try{ const last=localStorage.getItem('cc_last_staff'); if(last&&/^\d+$/.test(last)){ $('f_staff').value=last; staffLookup(last); } }catch(e){}
-  $('f_status').addEventListener('change',function(){ const h=dateOptional(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; $('f_date_opt').textContent='Optional when the status is '+(isPickup(this.value)?this.value:'On Hold');
+  $('f_status').addEventListener('change',function(){ const h=dateOptional(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; $('f_date_opt').textContent='Not needed when the status is '+this.value; lockDate($('f_date'),this.value);
     const p=isPickup(this.value); $('f_remark_req').style.display=p?'':'none'; $('f_remark').placeholder=p?'Which branch will the customer pick up?':'Optional'; if(p) $('f_remark').focus(); });
   if($('subHelp')) $('subHelp').onclick=contactSupport;
   $('subBtn').onclick=async function(){
@@ -1020,7 +1024,7 @@ function submitSingle(host, onDone){
     const payload={
       card_ref:String(selectedCard.id), card_holder_name:selectedCard.cardholder_name,
       branch_code:branch, delivery_name:$('f_dname').value.trim(), staff_id:$('f_staff').value.trim(),
-      delivery_unit:unit, delivery_date:$('f_date').value||null, delivery_card_status:$('f_status').value,
+      delivery_unit:unit, delivery_date:dateOptional($('f_status').value)?null:($('f_date').value||null), delivery_card_status:$('f_status').value,
       remark:$('f_remark').value.trim()||null
     };
     for(const k of ['branch_code','delivery_name','staff_id','delivery_unit','delivery_date','delivery_card_status']){
@@ -1134,7 +1138,7 @@ function submitUploader(host, onDone){
       const hold=dateOptional(p.delivery_card_status);
       const miss=reqd.filter(k=>!p[k]&&!(k==='delivery_date'&&hold)); if(miss.length){ F('Missing: '+miss.join(', ')); continue; }
       if(isPickup(p.delivery_card_status)&&String(p.remark||'').trim().length<3){ F('Status is "'+p.delivery_card_status+'" — Remark must say which branch the customer will pick up the card at'); continue; }
-      if(!p.delivery_date) p.delivery_date=null;
+      if(!p.delivery_date || hold) p.delivery_date=null;
       p.branch_code=branchCode(p.branch_code);
       if(!/^\d+$/.test(String(p.branch_code))){ F('Branch Code must start with the branch number (e.g. 100 or 100 - Head Office)'); continue; }
       p.delivery_name=String(p.delivery_name).trim().replace(/\s+/g,' ').toUpperCase();
@@ -1232,12 +1236,12 @@ async function viewHistory(){
         {key:'staff_id',label:'Staff ID (numbers only)',value:s.staff_id},
         {key:'delivery_unit',label:'Delivery by (Unit)',value:s.delivery_unit,type:'select',options:OPTIONS.unit},
         {key:'delivery_card_status',label:'Status',value:s.delivery_card_status,type:'select',options:OPTIONS.cardStatus},
-        {key:'delivery_date',label:'Delivery Date',value:s.delivery_date,type:'date',hint:'Optional when the status is On Hold or Pick up at branch.'},
+        {key:'delivery_date',label:'Delivery Date',value:dateOptional(s.delivery_card_status)?'':s.delivery_date,type:'date',hint:'Not needed (locked) when the status is On Hold or Pick up at branch.'},
         {key:'remark',label:'Remark',value:s.remark,type:'textarea',hint:'Required when the status is not "Delivered".'}
       ]),async v=>{
         for(const k of ['branch_code','delivery_name','staff_id','delivery_unit','delivery_date','delivery_card_status']){ if(k==='delivery_date'&&dateOptional(v.delivery_card_status)) continue; if(!v[k]) return 'Please fill in all required information.'; }
         if(v.delivery_date && v.delivery_date>localISO(new Date())) return 'Delivery Date cannot be later than today ('+fmtD(localISO(new Date()))+').';
-        if(!v.delivery_date) v.delivery_date=null;
+        if(!v.delivery_date || dateOptional(v.delivery_card_status)) v.delivery_date=null;
         if(!IS_ADMIN()) delete v.created_at;
         else if(!v.created_at) return 'Submission Date is required.';
         if(v.created_at && v.created_at>localISO(new Date())) return 'Submission Date cannot be in the future.';
@@ -1258,6 +1262,8 @@ async function viewHistory(){
         if(error) return subErr(error.message);
         popup('Delivery record updated.'); load();
       });
+      { const off=IS_ADMIN()?1:0, st=$('em_'+(off+4)), dt=$('em_'+(off+5));   // Status / Delivery Date fields
+        if(st&&dt){ lockDate(dt,st.value); st.addEventListener('change',()=>lockDate(dt,st.value)); } }
     });
     $('hist').querySelectorAll('[data-hdel]').forEach(b=>b.onclick=()=>{
       const s=ALL.find(x=>String(x.id)===b.getAttribute('data-hdel')); if(!s)return;
