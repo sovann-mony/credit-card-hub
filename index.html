@@ -552,10 +552,11 @@ if (SUPABASE_URL.startsWith('http') && !SUPABASE_ANON_KEY.startsWith('YOUR_')) {
 const $ = id => document.getElementById(id);
 const isHold=v=>String(v==null?'':v).trim().toLowerCase()==='on hold';
 const isPickup=v=>/pick\s*-?\s*up/i.test(String(v==null?'':v));   // "Pick up at branch": the remark must say which branch
+const dateOptional=v=>isHold(v)||isPickup(v);   // On Hold / Pick up at branch: Delivery Date not required
 const normTxt=v=>String(v==null?'':v).trim().replace(/\s+/g,' ');
 const localISO=v=>{ if(!v) return ''; const d=new Date(v); if(isNaN(d)) return String(v).slice(0,10); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 /* date a delivery record is counted on: On Hold = the day it was submitted; otherwise the delivery date */
-const recDate=r=>isHold(r.delivery_card_status)?localISO(r.created_at):(r.delivery_date||'');
+const recDate=r=>isHold(r.delivery_card_status)?localISO(r.created_at):(r.delivery_date||(isPickup(r.delivery_card_status)?localISO(r.created_at):''));
 /* Late Payment history: the fields whose every change is recorded (same list as the DB trigger) */
 const LP_LOG_FIELDS=[['credit_name','Credit name'],['status','Status'],['late_count','Months late'],['late_months','Late months'],
   ['min_due','Minimum due 20%'],['full_amount','Full amount'],['person_in_charge','Person in charge'],['onboarding_by','Onboarding by'],
@@ -1009,7 +1010,7 @@ function submitSingle(host, onDone){
     staffT=setTimeout(()=>staffLookup(id),350);
   });
   try{ const last=localStorage.getItem('cc_last_staff'); if(last&&/^\d+$/.test(last)){ $('f_staff').value=last; staffLookup(last); } }catch(e){}
-  $('f_status').addEventListener('change',function(){ const h=isHold(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none';
+  $('f_status').addEventListener('change',function(){ const h=dateOptional(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; $('f_date_opt').textContent='Optional when the status is '+(isPickup(this.value)?this.value:'On Hold');
     const p=isPickup(this.value); $('f_remark_req').style.display=p?'':'none'; $('f_remark').placeholder=p?'Which branch will the customer pick up the card at? e.g. 101 – Toul Kork':'Optional'; if(p) $('f_remark').focus(); });
   if($('subHelp')) $('subHelp').onclick=contactSupport;
   $('subBtn').onclick=async function(){
@@ -1023,7 +1024,7 @@ function submitSingle(host, onDone){
       remark:$('f_remark').value.trim()||null
     };
     for(const k of ['branch_code','delivery_name','staff_id','delivery_unit','delivery_date','delivery_card_status']){
-      if(k==='delivery_date' && isHold(payload.delivery_card_status)) continue;
+      if(k==='delivery_date' && dateOptional(payload.delivery_card_status)) continue;
       if(!payload[k]){ popup('Please fill in all required information before submitting.'); return; } }
     if(!/^\d+$/.test(payload.branch_code)){ popup('Branch Code must be a number.'); return; }
     if(isPickup(payload.delivery_card_status) && String(payload.remark||'').length<3){ popup('Status is "'+payload.delivery_card_status+'" — please write in Remark which branch the customer will pick up the card at.'); $('f_remark').focus(); return; }
@@ -1130,8 +1131,9 @@ function submitUploader(host, onDone){
       if(!prevInFile && lsub && String(lsub.delivery_card_status||'').trim().toLowerCase()!=='on hold'){
         F('Duplicate — this card was already submitted (only "On Hold" cards can be submitted again)',
           'Earlier submission: '+(lsub.delivery_card_status||'—')+' · by '+(lsub.delivery_name||'—')+' · delivery date '+(fmtD(lsub.delivery_date)||'—')+' · submitted '+fmtD(lsub.created_at)); continue; }
-      const hold=isHold(p.delivery_card_status);
+      const hold=dateOptional(p.delivery_card_status);
       const miss=reqd.filter(k=>!p[k]&&!(k==='delivery_date'&&hold)); if(miss.length){ F('Missing: '+miss.join(', ')); continue; }
+      if(isPickup(p.delivery_card_status)&&String(p.remark||'').trim().length<3){ F('Status is "'+p.delivery_card_status+'" — Remark must say which branch the customer will pick up the card at'); continue; }
       if(!p.delivery_date) p.delivery_date=null;
       p.branch_code=branchCode(p.branch_code);
       if(!/^\d+$/.test(String(p.branch_code))){ F('Branch Code must start with the branch number (e.g. 100 or 100 - Head Office)'); continue; }
@@ -1230,10 +1232,10 @@ async function viewHistory(){
         {key:'staff_id',label:'Staff ID (numbers only)',value:s.staff_id},
         {key:'delivery_unit',label:'Delivery by (Unit)',value:s.delivery_unit,type:'select',options:OPTIONS.unit},
         {key:'delivery_card_status',label:'Status',value:s.delivery_card_status,type:'select',options:OPTIONS.cardStatus},
-        {key:'delivery_date',label:'Delivery Date',value:s.delivery_date,type:'date',hint:'Optional when the status is On Hold.'},
+        {key:'delivery_date',label:'Delivery Date',value:s.delivery_date,type:'date',hint:'Optional when the status is On Hold or Pick up at branch.'},
         {key:'remark',label:'Remark',value:s.remark,type:'textarea',hint:'Required when the status is not "Delivered".'}
       ]),async v=>{
-        for(const k of ['branch_code','delivery_name','staff_id','delivery_unit','delivery_date','delivery_card_status']){ if(k==='delivery_date'&&isHold(v.delivery_card_status)) continue; if(!v[k]) return 'Please fill in all required information.'; }
+        for(const k of ['branch_code','delivery_name','staff_id','delivery_unit','delivery_date','delivery_card_status']){ if(k==='delivery_date'&&dateOptional(v.delivery_card_status)) continue; if(!v[k]) return 'Please fill in all required information.'; }
         if(v.delivery_date && v.delivery_date>localISO(new Date())) return 'Delivery Date cannot be later than today ('+fmtD(localISO(new Date()))+').';
         if(!v.delivery_date) v.delivery_date=null;
         if(!IS_ADMIN()) delete v.created_at;
