@@ -1170,7 +1170,7 @@ async function viewHistory(){
   $('histBar').innerHTML=filterBar('h',uniq(OPTIONS.unit),uniq(OPTIONS.cardStatus));
   const head=['Date','Customer name','Delivery name','Staff ID','Branch','Unit','Status','Delivery date','Remark','Submitted By'];
   let SUBNAMES={};   // profile id → name of the user who submitted on the web
-  const subBy=s=>s.submitted_by&&SUBNAMES[s.submitted_by]?SUBNAMES[s.submitted_by]:(s.tg_user_id||s.tg_username)?'Telegram mini app'+(s.tg_username?' (@'+s.tg_username+')':''):'—';
+  const subBy=s=>s.submitted_by&&SUBNAMES[s.submitted_by]?SUBNAMES[s.submitted_by]:(s.tg_user_id||s.tg_username)?'Mini App'+(s.tg_username?' (@'+s.tg_username+')':''):'—';
   const td=v=>'<td>'+(v==null||v===''?'—':escHtml(v))+'</td>';
   function addMissing(selId,vals){ const sel=$(selId); if(!sel) return;   // page was left while loading
     const have=new Set([...sel.options].map(o=>normTxt(o.value).toLowerCase()));
