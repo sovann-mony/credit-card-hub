@@ -551,6 +551,7 @@ if (SUPABASE_URL.startsWith('http') && !SUPABASE_ANON_KEY.startsWith('YOUR_')) {
 
 const $ = id => document.getElementById(id);
 const isHold=v=>String(v==null?'':v).trim().toLowerCase()==='on hold';
+const isPickup=v=>/pick\s*-?\s*up/i.test(String(v==null?'':v));   // "Pick up at branch": the remark must say which branch
 const normTxt=v=>String(v==null?'':v).trim().replace(/\s+/g,' ');
 const localISO=v=>{ if(!v) return ''; const d=new Date(v); if(isNaN(d)) return String(v).slice(0,10); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 /* date a delivery record is counted on: On Hold = the day it was submitted; otherwise the delivery date */
@@ -933,7 +934,7 @@ function submitSingle(host, onDone){
       '<div>'+lbl(F.unit)+'<select id="f_unit"><option value="">Select…</option>'+opts(OPTIONS.unit)+'<option value="__other">Other…</option></select><input id="f_unit_other" placeholder="Enter unit / team" style="display:none;margin-top:6px"></div>'+
       '<div>'+lbl(F.status)+'<select id="f_status"><option value="">Select…</option>'+opts(OPTIONS.cardStatus)+'</select></div>'+
       '<div><label id="f_date_lbl">'+F.date[0]+' <span class="req" id="f_date_req">*</span><span class="km">'+F.date[1]+'</span><span class="km" id="f_date_opt" style="display:none;color:var(--warn)">Optional when the status is On Hold</span></label><input id="f_date" type="date"></div>'+
-      '<div class="full"><label>Remark <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea></div>'+
+      '<div class="full"><label>Remark <span id="f_remark_req" style="display:none;color:var(--danger)">* which branch?</span> <span class="km">កំណត់សម្គាល់</span></label><textarea id="f_remark" rows="2" placeholder="Optional"></textarea></div>'+
     '</div>'+
     '<button class="primary" id="subBtn" style="margin-top:14px">Submit</button><div class="msg" id="subMsg"></div></div>'+
     (!ME?'<p class="hint" style="margin-top:16px;text-align:center;font-size:13px;line-height:1.5">If you have any concerns, please contact our <a id="subHelp" style="color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline">Credit Card Support Team</a></p>':'');
@@ -1008,7 +1009,8 @@ function submitSingle(host, onDone){
     staffT=setTimeout(()=>staffLookup(id),350);
   });
   try{ const last=localStorage.getItem('cc_last_staff'); if(last&&/^\d+$/.test(last)){ $('f_staff').value=last; staffLookup(last); } }catch(e){}
-  $('f_status').addEventListener('change',function(){ const h=isHold(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; });
+  $('f_status').addEventListener('change',function(){ const h=isHold(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none';
+    const p=isPickup(this.value); $('f_remark_req').style.display=p?'':'none'; $('f_remark').placeholder=p?'Which branch will the customer pick up the card at? e.g. 101 – Toul Kork':'Optional'; if(p) $('f_remark').focus(); });
   if($('subHelp')) $('subHelp').onclick=contactSupport;
   $('subBtn').onclick=async function(){
     if(!selectedCard){ popup('Customer name does not match the existing data. Please pick a valid customer from the list.'); return; }
@@ -1024,6 +1026,7 @@ function submitSingle(host, onDone){
       if(k==='delivery_date' && isHold(payload.delivery_card_status)) continue;
       if(!payload[k]){ popup('Please fill in all required information before submitting.'); return; } }
     if(!/^\d+$/.test(payload.branch_code)){ popup('Branch Code must be a number.'); return; }
+    if(isPickup(payload.delivery_card_status) && String(payload.remark||'').length<3){ popup('Status is "'+payload.delivery_card_status+'" — please write in Remark which branch the customer will pick up the card at.'); $('f_remark').focus(); return; }
     payload.delivery_name=capsName(payload.delivery_name).trim();
     if(!NAME_CAPS_RE.test(payload.delivery_name)){ popup('Delivery Name must be in CAPITAL letters only (A–Z and spaces).'); return; }
     if(!/^\d+$/.test(payload.staff_id)){ popup('Staff ID must be a number.'); return; }
@@ -1246,6 +1249,7 @@ async function viewHistory(){
         v.delivery_name=capsName(v.delivery_name).trim();
         if(!NAME_CAPS_RE.test(v.delivery_name)) return 'Delivery Name must be in CAPITAL letters only (A–Z and spaces).';
         if(!/^\d+$/.test(v.staff_id)) return 'Staff ID must be a number.';
+        if(isPickup(v.delivery_card_status) && String(v.remark||'').trim().length<3) return 'Status is "'+v.delivery_card_status+'" — write in Remark which branch the customer will pick up the card at.';
         if(v.delivery_card_status.toLowerCase()!=='delivered' && !v.remark) return 'Remark is required when the status is not "Delivered".';
         v.remark=v.remark||null;
         const {error}=await sb.from('submissions').update(v).eq('id',s.id);
