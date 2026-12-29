@@ -1011,7 +1011,7 @@ function submitSingle(host, onDone){
   });
   try{ const last=localStorage.getItem('cc_last_staff'); if(last&&/^\d+$/.test(last)){ $('f_staff').value=last; staffLookup(last); } }catch(e){}
   $('f_status').addEventListener('change',function(){ const h=dateOptional(this.value); $('f_date_req').style.display=h?'none':''; $('f_date_opt').style.display=h?'block':'none'; $('f_date_opt').textContent='Optional when the status is '+(isPickup(this.value)?this.value:'On Hold');
-    const p=isPickup(this.value); $('f_remark_req').style.display=p?'':'none'; $('f_remark').placeholder=p?'Which branch will the customer pick up the card at? e.g. 101 – Toul Kork':'Optional'; if(p) $('f_remark').focus(); });
+    const p=isPickup(this.value); $('f_remark_req').style.display=p?'':'none'; $('f_remark').placeholder=p?'Which branch will the customer pick up?':'Optional'; if(p) $('f_remark').focus(); });
   if($('subHelp')) $('subHelp').onclick=contactSupport;
   $('subBtn').onclick=async function(){
     if(!selectedCard){ popup('Customer name does not match the existing data. Please pick a valid customer from the list.'); return; }
