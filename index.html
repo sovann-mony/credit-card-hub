@@ -589,7 +589,7 @@ const odN=(cfg,region)=>String(region||'').trim().toLowerCase()==='phnom penh'?N
 function odList(cards,latest,cfg){ if(!cfg||!cfg.enabled) return []; const T=Date.parse(odToday()), out=[];
   (cards||[]).forEach(c=>{ if(!c.create_date||c.assignee_external) return; const cd=String(c.create_date).slice(0,10); if(cfg.start_date&&cd<cfg.start_date) return;
     const l=latest[String(c.id)], k=String(l&&l.delivery_card_status||'').trim().toLowerCase(); if(k==='delivered'||k==='activated') return;
-    const reg=cardRegion(c)||'', n=odN(cfg,reg), d=Math.round((T-Date.parse(cd))/864e5); if(d<n) return;
+    const reg=(c.deliver_region&&String(c.deliver_region).trim())||cardRegion(c)||'', n=odN(cfg,reg), d=Math.round((T-Date.parse(cd))/864e5); if(d<n) return;
     out.push({id:c.id,region:reg,days:d,hold:k==='on hold',since:new Date(Date.parse(cd)+n*864e5).toISOString().slice(0,10)}); });
   return out; }
 const bellReadDay=()=>{ const t=PROFILE&&PROFILE.bell_read_at; return t?new Date(Date.parse(t)+7*3600e3).toISOString().slice(0,10):''; };
@@ -612,11 +612,13 @@ async function bellLoad(){ if($('tgBtn')) $('tgBtn').hidden=!(ME&&IS_ADMIN()); c
 const ACT_AREA={'Delivery record':['history','note','delivery record','delivery records'],'Customer':['cards','card','customer','customers'],
   'Late Payment':['late','hourglass','late payment case','late payment cases'],'Onboarding':['onboarding','clipboard','onboarding record','onboarding records'],
   'Interest Earn':['fees','coins','interest earn month','interest earn months'],'Staff':['settings','user','staff','staff'],
-  'Branch Code':['settings','pin','branch code','branch codes'],'Unit':['settings','truck','unit','units'],'Status':['settings','card','status','statuses']};
+  'Branch Code':['settings','pin','branch code','branch codes'],'Transfer':['cards','pin','customer','customers'],'Unit':['settings','truck','unit','units'],'Status':['settings','card','status','statuses']};
 const ACT_ROLE={admin:'Admin',officer:'Operator',visitor:'Visitor',miniapp:'Mini App'};
 function actAgo(t){ const d=(Date.now()-Date.parse(t))/1000; if(d<60) return 'just now'; if(d<3600) return Math.floor(d/60)+' min ago'; if(d<86400) return Math.floor(d/3600)+' h ago';
   const x=new Date(Date.parse(t)+7*3600e3).toISOString(); return fmtD(x.slice(0,10))+' '+x.slice(11,16); }
-function actText(a){ const m=ACT_AREA[a.area]||['','note',String(a.area||'').toLowerCase(),String(a.area||'').toLowerCase()], n=Number(a.n||1);
+function actText(a){ if(a.area==='Transfer'){ const who='<b>'+escHtml(a.actor_name||ACT_ROLE[a.actor_role]||'Someone')+'</b>', nm=a.label?' <b>'+escHtml(a.label)+'</b>':'';
+    return a.action==='untransfer'?who+' cancelled the transfer of customer'+nm:who+' transferred customer'+nm+' to <b>'+escHtml((a.regions||[])[0]||'another region')+'</b>'; }
+  const m=ACT_AREA[a.area]||['','note',String(a.area||'').toLowerCase(),String(a.area||'').toLowerCase()], n=Number(a.n||1);
   const verb=a.action==='add'?(n>1?'uploaded':'added'):a.action==='remove'?'removed':'updated';
   return '<b>'+escHtml(a.actor_name||ACT_ROLE[a.actor_role]||'Someone')+'</b> '+verb+' '+(n>1?n.toLocaleString()+' '+m[3]:m[2]+(a.label?' <b>'+escHtml(a.label)+'</b>':'')); }
 let BELL_TAB='';
@@ -3185,7 +3187,7 @@ function settingsHolder(){
       if(term){ const dt=phoneDigits(term); const byName=String(r.cardholder_name).toLowerCase().includes(term)||String(r.assigned_to||'').toLowerCase().includes(term);
         const byContact=/^[\d\s\-+]+$/.test(term)&&dt.length>=3&&phoneDigits(r.contact).includes(dt);
         if(!byName&&!byContact)return false; }
-      if(rg && (cardRegion(r)||'__none')!==rg)return false;
+      if(rg && (cardRegion(r)||'__none')!==rg && String(r.deliver_region||'')!==rg)return false;
       const re=cardIsReissue(r);
       if(rs==='__new'&&re)return false; if(rs==='__re'&&!re)return false;
       const l=LATEST[String(r.id)];
@@ -3211,7 +3213,7 @@ function settingsHolder(){
     const rows=matchRows(); const esc=s=>(s==null||s===''?'—':escHtml(s));
     $('chList').innerHTML=rows.length?(admin?bulkBarHtml():'')+'<div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+(admin?bulkHead():'')+colHeadC.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       rows.map(r=>{const l=LATEST[String(r.id)]||{}; const idx=CARDS.indexOf(r);
-        return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td><div style="font-weight:600">'+esc(r.cardholder_name)+' '+tag(r)+'</div><div class="cell2">'+esc(maskPhone(r.contact))+'</div></td><td>'+esc(cardRegion(r))+'</td><td style="white-space:nowrap">'+esc(fmtD(r.create_date))+'</td>'+
+        return '<tr class="rowclick" data-row="'+idx+'" title="Click to see details">'+(admin?bulkCell(r.id,CSEL):'')+'<td><div style="font-weight:600">'+esc(r.cardholder_name)+' '+tag(r)+'</div><div class="cell2">'+esc(maskPhone(r.contact))+'</div></td><td>'+esc(cardRegion(r))+(r.deliver_region?'<div class="cell2" style="color:var(--accent);font-weight:600">→ Deliver in '+escHtml(r.deliver_region)+'</div>':'')+'</td><td style="white-space:nowrap">'+esc(fmtD(r.create_date))+'</td>'+
           '<td>'+(r.assigned_to?escHtml(r.assigned_to)+extTag(r)+'<div class="cell2">'+esc(fmtD(r.assigned_date))+'</div>':'<span class="cell2">Not assigned</span>')+'</td>'+
           '<td>'+stPill(l.delivery_card_status?l:null)+(OD.has(String(r.id))?(o=>' <span class="pill" style="background:color-mix(in srgb,#d97706 15%,transparent);color:#d97706;white-space:nowrap">'+o.days+' days</span>')(OD.get(String(r.id))):'')+(l.delivery_date?'<div class="cell2">'+escHtml(fmtD(l.delivery_date))+'</div>':'')+'</td>'+
           '<td>'+(l.delivery_name?escHtml(l.delivery_name)+(l.staff_id?'<div class="cell2">ID '+escHtml(l.staff_id)+'</div>':''):'—')+'</td>'+
@@ -3228,7 +3230,7 @@ function settingsHolder(){
     const sec=t=>'<div class="dw-sec">'+t+'</div>', row=(k,x)=>'<div class="dw-row"><div class="dw-k">'+k+'</div><div class="dw-v">'+x+'</div></div>';
     openDrawer(r.cardholder_name,
       sec('Customer')+
-      row('Customer name',v(r.cardholder_name))+row('Type',tag(r))+row('Contact',v(maskPhone(r.contact)))+row('Region',v(cardRegion(r)))+row('Create date',v(fmtD(r.create_date)))+
+      row('Customer name',v(r.cardholder_name))+row('Type',tag(r))+row('Contact',v(maskPhone(r.contact)))+row('Region',v(cardRegion(r)))+(r.deliver_region?row('Deliver in','<span class="pill" style="background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)">→ '+escHtml(r.deliver_region)+'</span>')+row('Transfer reason',v(r.transfer_reason)):'')+row('Create date',v(fmtD(r.create_date)))+
       sec('Assignment')+
       row('Assignee',r.assigned_to?escHtml(r.assigned_to)+extTag(r):v(r.assigned_to))+row('Assigned date',v(fmtD(r.assigned_date)))+
       (r.card_remark&&String(r.card_remark).trim()||r.assignee_external?row('Remark',v(r.card_remark)):'')+
@@ -3238,8 +3240,31 @@ function settingsHolder(){
       (l.remark&&String(l.remark).trim()?row('Delivery remark',v(l.remark)):'')+
       row('Acceptance form',r.acceptance_received?'<span class="pill ok">✓ Received</span><div class="hint" style="margin:4px 0 0">'+escHtml(fmtStamp(r.acceptance_received_at))+(r.acceptance_received_by?' · '+escHtml(r.acceptance_received_by):'')+'</div>':'<span class="pill warn">Not received</span>'),
       [{label:''+ic('pencil')+' Edit',bg:'var(--ok)',onClick:()=>{closeDrawer();editCard(r);}}]
+        .concat(canTransfer(r)?[{label:''+ic('pin')+' Transfer',bg:'var(--accent)',onClick:()=>{closeDrawer();transferCard(r);}}]:[])
         .concat(admin?[{label:''+ic('audit')+' Audit Trail',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:''+ic('trash')+' Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
   }
+  // Transfer: deliver in another region (home region stays). Operator/Admin: any customer; Visitor: own regions' customers
+  function canTransfer(r){ const role=PROFILE&&PROFILE.role; if(role==='admin'||role==='officer') return true; if(role!=='visitor') return false;
+    const regs=(PROFILE.regions||[]), home=String(cardRegion(r)||'');
+    return regs.some(x=>x==='__ALL__'||(x==='__NOT_PP__'&&home&&home.toLowerCase()!=='phnom penh')||String(x).trim().toLowerCase()===home.toLowerCase()); }
+  async function transferCard(r){
+    let regs=[]; try{ const rs=await sb.rpc('region_list'); regs=(rs&&rs.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]).filter(Boolean); }catch(e){}
+    if(!regs.length) regs=[...new Set(CARDS.map(c=>cardRegion(c)).filter(Boolean))];
+    const home=cardRegion(r)||'', NONE='— Not transferred ('+(home||'home region')+')';
+    const opts=[NONE].concat(regs.filter(x=>x.toLowerCase()!==home.toLowerCase()).sort((a,b)=>a.localeCompare(b)));
+    editModal('Transfer — '+(r.cardholder_name||''),[
+        {key:'home',label:'Region',value:home||'—',readonly:true},
+        {key:'to',label:'Deliver in',value:r.deliver_region||NONE,type:'select',options:opts},
+        {key:'why',label:'Reason *',value:'',type:'textarea',placeholder:'e.g. Customer asked to receive the card in Siem Reap (working there this month)'}],
+      async v=>{ const to=v.to===NONE?null:v.to, why=String(v.why||'').trim().replace(/\s+/g,' ');
+        if((to||null)===(r.deliver_region||null)) return 'Choose a different “Deliver in” region.';
+        if(to&&why.length<5) return 'Please write the reason for the transfer.';
+        const {error}=await sb.from('merchant_card_detail').update({deliver_region:to,transfer_reason:why||null}).eq('id',r.id);
+        if(error) return /row-level security/i.test(error.message)?'Only the '+(home||'home region')+' team or an Operator can change this transfer.':error.message;
+        // tell the Telegram group (Delivery Alert) so the other region's team sees it quickly
+        if(!DEMO) try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
+          if(tok) fetch(SUPABASE_URL+'/functions/v1/notify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({transfer:{id:r.id,cancel:!to}})}).catch(()=>{}); }catch(e){}
+        load(); },{side:true,okMsg:'✅ Transfer saved.'}); }
   async function setAcceptance(r,cb){
     const on=cb.checked;
     if(PROFILE&&PROFILE.role==='visitor'){ cb.checked=!on; return popup('Visitors cannot tick the Acceptance form.'); }
@@ -4103,7 +4128,8 @@ function makeMockClient(){
     {id:1,at:new Date(Date.now()-4*60e3).toISOString(),actor_role:'miniapp',actor_name:'SOKHA',area:'Delivery record',action:'add',n:1,label:'SOK DARA',regions:['Kandal']},
     {id:2,at:new Date(Date.now()-50*60e3).toISOString(),actor_role:'visitor',actor_name:'Vis Kandal',area:'Customer',action:'edit',n:12,label:null},
     {id:3,at:new Date(Date.now()-3*3600e3).toISOString(),actor_role:'officer',actor_name:'Officer Two',area:'Late Payment',action:'add',n:1,label:'CHAN THIDA'},
-    {id:4,at:new Date(Date.now()-30*3600e3).toISOString(),actor_role:'officer',actor_name:'Officer One',area:'Onboarding',action:'add',n:240,label:null}],
+    {id:4,at:new Date(Date.now()-30*3600e3).toISOString(),actor_role:'officer',actor_name:'Officer One',area:'Onboarding',action:'add',n:240,label:null},
+    {id:5,at:new Date(Date.now()-2*3600e3).toISOString(),actor_role:'visitor',actor_name:'Vis PP',area:'Transfer',action:'transfer',n:1,label:'SOK DARA',regions:['Siem Reap','Phnom Penh']}],
     app_settings:[{key:'tg_notify',value:{enabled:true}},{key:'card_reminder',value:{enabled:true,start_date:'',hour:8,n_pp:7,n_other:14,escalation_chat_id:''}}], staff_info:[['1001','Dara','Team A'],['1002','Sophea','Team A'],['1003','Sokha','Team B'],['1004','Vanna','Team B']].map(a=>({staff_id:a[0],full_name:a[1],position:'Officer',branch_code:'101',unit:a[2],active:true,updated_at:new Date().toISOString()}))};
   function run(st){
     try{
