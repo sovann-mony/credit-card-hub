@@ -3280,10 +3280,13 @@ function settingsHolder(){
         .concat(admin?[{label:''+ic('audit')+' Audit Trail',bg:'#6b7280',onClick:()=>showCardHistory(r.id,r.cardholder_name)},{label:''+ic('trash')+' Remove',bg:'var(--danger)',onClick:()=>{closeDrawer();removeCard(r);}}]:[]));
   }
   // Transfer: deliver in another region (home region stays). Operator/Admin: any customer; Visitor: own regions' customers
-  function canTransfer(r){ const role=PROFILE&&PROFILE.role; if(role==='admin'||role==='officer') return true; if(role!=='visitor') return false;
+  // only while Not yet submitted or On Hold (a delivered card cannot be transferred)
+  const trOpen=r=>{ const k=String((LATEST[String(r.id)]||{}).delivery_card_status||'').trim().toLowerCase(); return !k||k==='on hold'; };
+  function canTransfer(r){ if(!trOpen(r)) return false; const role=PROFILE&&PROFILE.role; if(role==='admin'||role==='officer') return true; if(role!=='visitor') return false;
     const regs=(PROFILE.regions||[]), home=String(cardRegion(r)||'');
     return regs.some(x=>x==='__ALL__'||(x==='__NOT_PP__'&&home&&home.toLowerCase()!=='phnom penh')||String(x).trim().toLowerCase()===home.toLowerCase()); }
   async function transferCard(r){
+    if(!trOpen(r)) return popup('Only customers that are Not yet submitted or On Hold can be transferred.');
     let regs=[]; try{ const rs=await sb.rpc('region_list'); regs=(rs&&rs.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]).filter(Boolean); }catch(e){}
     if(!regs.length) regs=[...new Set(CARDS.map(c=>cardRegion(c)).filter(Boolean))];
     const home=cardRegion(r)||'', NONE='— Not transferred ('+(home||'home region')+')';
@@ -3296,7 +3299,7 @@ function settingsHolder(){
         if((to||null)===(r.deliver_region||null)) return 'Choose a different “Deliver in” region.';
         if(to&&why.length<5) return 'Please write the reason for the transfer.';
         const {error}=await sb.from('merchant_card_detail').update({deliver_region:to,transfer_reason:why||null}).eq('id',r.id);
-        if(error) return /row-level security/i.test(error.message)?'Only the '+(home||'home region')+' team or an Operator can change this transfer.':error.message;
+        if(error) return /row-level security/i.test(error.message)?'Only the '+(home||'home region')+' team or an Operator can change this transfer.':/TRANSFER_CLOSED/.test(error.message)?'Only customers that are Not yet submitted or On Hold can be transferred.':error.message;
         // tell the Telegram group (Delivery Alert) so the other region's team sees it quickly
         if(!DEMO) try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
           if(tok) fetch(SUPABASE_URL+'/functions/v1/notify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({transfer:{id:r.id,cancel:!to}})}).catch(()=>{}); }catch(e){}
