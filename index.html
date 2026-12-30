@@ -711,6 +711,27 @@ function renderAuth(){
   if($('toSignin'))$('toSignin').onclick=()=>setMode('signin');
   if($('toPublic'))$('toPublic').onclick=()=>showPublic();
 }
+/* the real reason a sign-in failed (Settings → Users / login account checked by login_check) */
+async function loginWhy(id,err){
+  const msg=String(err&&err.message||''), code=String(err&&(err.code||err.error_code)||''), st=err&&err.status;
+  if(err&&(/failed to fetch|network|load failed/i.test(msg)||st===0)) return 'Cannot reach the server. Check the internet connection and try again.';
+  if(err&&(st===429||/rate|too many/i.test(msg+code))) return 'Too many sign-in attempts. Wait a few minutes, then try again.';
+  if(err&&/not.confirmed/i.test(msg+code)) return 'This account\'s email is not confirmed yet. Ask an Admin to check it in Settings → Users.';
+  if(err&&!/invalid.*credentials|invalid_credentials/i.test(msg+code)) return msg||'Sign-in failed.';
+  let r=null; try{ const {data,error}=await sb.rpc('login_check',{p_login:id}); if(!error) r=data; }catch(e){}
+  const staff=!String(id).includes('@'), em=r&&r.email?' ('+r.email+')':'';
+  switch(r&&r.reason){
+    case 'no_staff': return 'Staff ID '+id+' is not registered in Credit Card Hub. Check the number, or sign in with your email.';
+    case 'email_mismatch': return 'Staff ID '+id+' is linked to an email'+em+' that has no login account. Ask an Admin to correct the email in Settings → Users, or sign in with the email you were invited with.';
+    case 'no_account': return 'No account uses this email'+em+'. Check the spelling, or ask an Admin to add you in Settings → Users.';
+    case 'blocked': return 'This account'+em+' is blocked. Ask an Admin to unblock it.';
+    case 'not_confirmed': return 'This account\'s email'+em+' is not confirmed yet. Ask an Admin to check it in Settings → Users.';
+    case 'no_password': return 'This account'+em+' has no password yet. Tap “Forgot password?” to set one.';
+    case 'no_profile': return 'This account'+em+' is not set up in Credit Card Hub yet. Ask an Admin to add it in Settings → Users.';
+    case 'wrong_password': return 'Wrong password for '+(staff?'Staff ID '+id:'this account')+em+'. Check Caps Lock and try again, or tap “Forgot password?” to set a new one.';
+  }
+  return staff&&!err?'Staff ID '+id+' is not registered in Credit Card Hub.':'Email/Staff ID or password is wrong.';
+}
 async function resolveEmail(val){
   if(val.includes('@')) return val;
   const { data } = await sb.rpc('email_for_staff',{ p_staff_id: val });
@@ -752,11 +773,11 @@ $('authBtn').onclick = async ()=>{
   const pass=$('au_pass').value;
   if(!id||!pass){ setMsg('authMsg','bad','Enter your email/Staff ID and password.'); return; }
   $('authBtn').disabled=true;
-  const email=await resolveEmail(id);
-  if(!email){ $('authBtn').disabled=false; setMsg('authMsg','bad','Staff ID not found.'); return; }
-  const { error } = await sb.auth.signInWithPassword({ email, password:pass });
+  let email=null; try{ email=await resolveEmail(id); }catch(e){}
+  if(!email){ $('authBtn').disabled=false; setMsg('authMsg','bad',await loginWhy(id,null)); return; }
+  let error=null; try{ ({ error } = await sb.auth.signInWithPassword({ email, password:pass })); }catch(e){ error=e; }
+  if(error){ const m=await loginWhy(id,error); $('authBtn').disabled=false; setMsg('authMsg','bad',m); return; }
   $('authBtn').disabled=false;
-  if(error){ setMsg('authMsg','bad',error.message); return; }
   try{ localStorage.setItem('cardhub_login', id); }catch(e){}
 };
 try{ const _rl=localStorage.getItem('cardhub_login'); if(_rl) $('au_login').value=_rl; }catch(e){}
