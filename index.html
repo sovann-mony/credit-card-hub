@@ -487,6 +487,7 @@
         <a data-view="onboarding" data-roles="officer,admin"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span><span class="lb">Onboarding</span></a>
         <a data-view="fees"      data-roles="officer,admin"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg></span><span class="lb">Interest Earn</span></a>
         <a data-view="late"      data-roles="officer,admin"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/></svg></span><span class="lb">Late Payment</span></a>
+        <a data-view="tasks"     data-roles="officer,admin"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span><span class="lb">Tasks</span></a>
         <a data-view="profile"   data-roles="officer,admin,visitor"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg></span><span class="lb">Profile</span></a>
         <a data-view="settings"  data-roles="officer,admin"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="lb">Settings</span></a>
       </div>
@@ -514,6 +515,9 @@
 
 <script>
 const ICP={"bell":"<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","plus":"<path d=\"M12 5v14\"/><path d=\"M5 12h14\"/>","filter":"<path d=\"M3 6h18\"/><path d=\"M7 12h10\"/><path d=\"M10 18h4\"/>","chev":"<path d=\"m6 9 6 6 6-6\"/>","grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/><path d=\"M6 15h4\"/>", "clipboard": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "calclock": "<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>", "user": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "note": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/>", "audit": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "trash": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "banknote": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "trend": "<path d=\"M22 7 13.5 15.5 8.5 10.5 2 17\"/><path d=\"M16 7h6v6\"/>", "pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>", "hourglass": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "pause": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 15V9\"/><path d=\"M14 15V9\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/>", "phone": "<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>", "mobile": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "mail": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>", "keylock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>"};
+Object.assign(ICP,{task:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'});
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICP[n]||'')+'</svg>'; }
 /* ===========================================================================
  * CONFIG — paste your Supabase values, and replace the dropdown options.
@@ -619,7 +623,7 @@ async function bellLoad(){ if($('tgBtn')) $('tgBtn').hidden=!(ME&&IS_ADMIN()); c
 const ACT_AREA={'Delivery record':['history','note','delivery record','delivery records'],'Customer':['cards','card','customer','customers'],
   'Late Payment':['late','hourglass','late payment case','late payment cases'],'Onboarding':['onboarding','clipboard','onboarding record','onboarding records'],
   'Interest Earn':['fees','coins','interest earn month','interest earn months'],'Staff':['settings','user','staff','staff'],
-  'Branch Code':['settings','pin','branch code','branch codes'],'Transfer':['cards','pin','customer','customers'],'Unit':['settings','truck','unit','units'],'Status':['settings','card','status','statuses']};
+  'Branch Code':['settings','pin','branch code','branch codes'],'Transfer':['cards','pin','customer','customers'],'Task':['tasks','task','visit request','visit requests'],'Unit':['settings','truck','unit','units'],'Status':['settings','card','status','statuses']};
 const ACT_ROLE={admin:'Admin',officer:'Operator',visitor:'Visitor',miniapp:'Mini App'};
 function actAgo(t){ const d=(Date.now()-Date.parse(t))/1000; if(d<60) return 'just now'; if(d<3600) return Math.floor(d/60)+' min ago'; if(d<86400) return Math.floor(d/3600)+' h ago';
   const x=new Date(Date.parse(t)+7*3600e3).toISOString(); return fmtD(x.slice(0,10))+' '+x.slice(11,16); }
@@ -826,7 +830,7 @@ let CUR_VIEW=null;
 function mobileNav(){ const nav=$('nav'); if(!nav) return; nav.querySelectorAll('.nav-more').forEach(x=>x.remove()); document.querySelectorAll('.nav-sheet').forEach(x=>x.remove());
   const vis=[...nav.querySelectorAll('a[data-view]')].filter(a=>!a.classList.contains('hide')); vis.forEach(a=>a.classList.remove('mob-x'));
   if(vis.length<=5) return;
-  const pri=['dashboard','history','cards','late'], keep=vis.filter(a=>pri.includes(a.getAttribute('data-view'))).slice(0,4), extra=vis.filter(a=>!keep.includes(a));
+  const pri=['dashboard','history','tasks','cards','late'], keep=pri.map(v=>vis.find(a=>a.getAttribute('data-view')===v)).filter(Boolean).slice(0,4), extra=vis.filter(a=>!keep.includes(a));
   extra.forEach(a=>a.classList.add('mob-x'));
   const more=document.createElement('a'); more.className='nav-more'; more.innerHTML='<span class="ic">'+ic('more')+'</span><span class="lb">More</span>';
   const sheet=document.createElement('div'); sheet.className='nav-sheet'; sheet.setAttribute('role','menu');
@@ -848,7 +852,7 @@ function setupNav(){
   if(backLink) go(back); else if(first) go(first.getAttribute('data-view')); bellLoad();
 }
 const PAGE_HERO={dashboard:[ic('grid'),'#1d5fb0','Card delivery performance at a glance'],submit:[ic('note'),'#0f9d63','Record a card delivery — one at a time or by file'],history:[ic('history'),'#6a52d9','Submit a delivery record, and browse every record with filters and Excel export'],onboarding:[ic('clipboard'),'#0b8a6f','Cards created in TWCMS for MSD & MADD — new, re-issue and activation'],
-  cards:[ic('card'),'#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:[ic('coins'),'#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:[ic('calclock'),'#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],profile:[ic('user'),'#d9822b','Your account details'],settings:[ic('gear'),'#64748b','Users, branches, units and card statuses']};
+  cards:[ic('card'),'#0e9aa7','Cards created in TWCMS and their latest delivery status'],fees:[ic('coins'),'#2a78d6','Monthly Interest Fee & Late Payment Fee (USD)'],late:[ic('calclock'),'#d03b3b','Merchants who paid late — negotiation, blocking and recovery'],tasks:[ic('task'),'#0f766e','Field visits — request, Admin approval, then the result'],profile:[ic('user'),'#d9822b','Your account details'],settings:[ic('gear'),'#64748b','Users, branches, units and card statuses']};
 let PAGE_TITLE='';
 function pageHero(view,hostId){ const cfg=PAGE_HERO[view], m=$(hostId||'main'); if(!cfg||!m) return; const h=m.querySelector(':scope > h2');
   if(hostId!=='publicMain'){ if(h){ if(!PAGE_TITLE) PAGE_TITLE=h.textContent; h.remove(); } const tp=$('tbPage'); if(!tp) return;
@@ -864,7 +868,7 @@ function go(view){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-view')===view));
   { const nm=document.querySelector('#nav .nav-more'); if(nm) nm.classList.toggle('active',!!document.querySelector('#nav a.mob-x.active')); document.querySelectorAll('.nav-sheet [data-v]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-v')===view)); }
   routeBar(true);
-  const r=({submit:viewSubmit,history:viewHistory,onboarding:viewOnboarding,cards:viewCards,fees:viewFees,late:viewLate,dashboard:viewDashboard,profile:viewProfile,settings:viewSettings}[view])();
+  const r=({submit:viewSubmit,history:viewHistory,onboarding:viewOnboarding,cards:viewCards,fees:viewFees,late:viewLate,tasks:viewTasks,dashboard:viewDashboard,profile:viewProfile,settings:viewSettings}[view])();
   pageHero(view);
   if(r&&r.then) r.then(()=>{ if(CUR_VIEW===view) pageHero(view); routeBar(false);}).catch(()=>routeBar(false));
   else routeBar(false);
@@ -906,6 +910,274 @@ function paginateTable(table){
 function scanPaginate(){ try{ document.querySelectorAll('#main table.htable:not([data-pg])').forEach(paginateTable); }catch(e){} }
 (function(){ const m=document.getElementById('main'); if(!m||!window.MutationObserver) return;
   new MutationObserver(function(){ scanPaginate(); }).observe(m,{childList:true,subtree:true}); })();
+
+/* ---------- TASKS (field visits): Operator requests -> Admin approves -> Operator saves the result ---------- */
+const TK_TYPES=['New Onboard','Maintenance','Delivery','Late Payment'];
+const TK_TI={'New Onboard':['userplus','#6d28d9','#ede9fe'],'Maintenance':['wrench','#0369a1','#e0f2fe'],'Delivery':['truck','#004973','#e6eef3'],'Late Payment':['calclock','#b45309','#fef3c7']};
+const TK_ST={Requested:['Requested','#92400e','#fef3c7'],Approved:['Approved · to visit','#1e40af','#dbeafe'],Completed:['Completed','#166534','#dcfce7'],Rejected:['Rejected','#991b1b','#fee2e2'],Cancelled:['Cancelled','#475569','#f1f5f9']};
+let TK_ALL=[], TK_F={st:'',q:'',type:'',op:'',mon:''};
+const tkPad=n=>String(n).padStart(2,'0');
+function tkDT(ts){ if(!ts) return '—'; const d=new Date(ts); if(isNaN(d)) return String(ts); return fmtD(d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate()))+' '+tkPad(d.getHours())+':'+tkPad(d.getMinutes()); }
+function tkLocalInput(ts){ const d=ts?new Date(ts):new Date(); return d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate())+'T'+tkPad(d.getHours())+':'+tkPad(d.getMinutes()); }
+const tkChip=s=>{ const c=TK_ST[s]||[s,'#334155','#f1f5f9']; return '<span class="tk-chip" style="color:'+c[1]+';background:'+c[2]+'">'+escHtml(c[0])+'</span>'; };
+const tkType=t=>{ const c=TK_TI[t]||['task','#334155','#f1f5f9']; return '<span class="tk-chip" style="color:'+c[1]+';background:'+c[2]+'">'+escHtml(t)+'</span>'; };
+const tkMap=(lat,lng)=>lat!=null&&lng!=null&&lat!==''?'<a href="https://maps.google.com/?q='+Number(lat)+','+Number(lng)+'" target="_blank" rel="noopener" class="tk-map">Map</a>':'';
+const tkLoc=r=>'<div class="tk-loc">'+ic('pin')+'<span>'+escHtml(r.location||'—')+'</span></div>';
+function tkCss(){ if($('tkCss')) return; const s=document.createElement('style'); s.id='tkCss'; s.textContent=
+  '.tk-chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}'+
+  '.tk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}'+
+  '.tk-stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:var(--text)}'+
+  '.tk-stat.on{border:2px solid var(--accent);padding:9px 11px}.tk-stat small{display:block;color:var(--hint);font-size:12px}.tk-stat b{font-size:22px}'+
+  '.tk-loc{display:flex;align-items:center;gap:5px}.tk-loc .ico{width:14px;height:14px;color:#dc2626;flex:none}.tk-map{font-weight:700;font-size:12px}'+
+  '.tk-sub{font-size:11.5px;color:var(--hint);margin-top:2px}'+
+  '#tkList td[data-l]::before{flex:none;white-space:nowrap}#tkList td[data-l]{text-align:right}'+
+  '.tk-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'+
+  '.tk-tile{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:11px;padding:9px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}'+
+  '.tk-tile.on{border:2px solid var(--accent);padding:8px;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);font-weight:700}'+
+  '.tk-tile i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}.tk-tile i .ico{width:16px;height:16px}'+
+  '.tk-f{display:flex;flex-direction:column;gap:5px;margin-top:12px}.tk-f>label{font-size:12.5px;font-weight:700;color:var(--text)}.tk-f .req{color:var(--danger)}'+
+  '.tk-sync{border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.5}'+
+  '.tk-new{border:1px solid #ddd6fe;background:#f5f3ff;color:#5b21b6;border-radius:10px;padding:9px 11px;font-size:12.5px}'+
+  '.tk-opt{padding:8px 10px;border-radius:8px;cursor:pointer}.tk-opt:hover{background:var(--soft,#f3f4f6)}'+
+  '.tk-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}'+
+  '.tk-seg{display:flex;gap:4px;padding:4px;border-radius:11px;background:var(--soft,#eef0f3)}.tk-seg button{flex:1;border:0;border-radius:8px;padding:9px 4px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--hint);cursor:pointer}'+
+  '.tk-seg button.on{background:var(--card);color:var(--accent);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}'+
+  '.tk-proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tk-pbox{border:1px dashed #94a3b8;border-radius:12px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer;background:none;font-family:inherit;overflow:hidden;position:relative;padding:6px;text-align:center}'+
+  '.tk-pbox.ok{border:1px solid #bbf7d0;background:#f0fdf4;color:#166534}.tk-pbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
+  '.tk-dl{border:1px solid var(--line);border-radius:12px;overflow:hidden}.tk-dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}.tk-dl div:last-child{border-bottom:0}.tk-dl span{color:var(--hint)}.tk-dl b{text-align:right}'+
+  '.tk-steps{display:flex;align-items:flex-start;margin:0 0 12px}.tk-steps>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--hint);text-align:center}.tk-steps b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;background:var(--soft,#e5e7eb);color:#64748b}'+
+  '.tk-steps .on b{background:var(--accent);color:#fff}.tk-steps .dn b{background:var(--ok);color:#fff}.tk-steps .on{color:var(--accent);font-weight:700}';
+  document.head.appendChild(s); }
+function tkSteps(i){ return '<div class="tk-steps">'+['Request','Admin approves','Visit & result'].map((n,k)=>'<div class="'+(k<i?'dn':k===i?'on':'')+'"><b>'+(k<i?'✓':k+1)+'</b>'+n+'</div>').join('')+'</div>'; }
+async function tkNotify(task){ if(DEMO) return null;
+  try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token; if(!tok) return null;
+    const r=await fetch(SUPABASE_URL+'/functions/v1/notify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({task})});
+    const t=await r.text(); try{ return JSON.parse(t); }catch(e){ return {sent:r.ok,msg:t}; } }catch(e){ return null; } }
+function tkLocate(){ return new Promise((ok,bad)=>{ if(!navigator.geolocation) return bad(new Error('This device cannot share its location.'));
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0)}),
+    e=>bad(new Error(e.code===1?'Location permission was refused — allow location for this app and try again.':'Could not get your location. Try again outside or with GPS on.')),{enableHighAccuracy:true,timeout:15000,maximumAge:30000}); }); }
+function tkDist(a,b,c,d){ const R=6371000,t=x=>x*Math.PI/180, dl=t(c-a), dg=t(d-b); const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dg/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(h))); }
+function tkPhoto(file){ return new Promise((ok,bad)=>{ const fr=new FileReader(); fr.onerror=()=>bad(new Error('Could not read the photo.'));
+  fr.onload=()=>{ const im=new Image(); im.onerror=()=>bad(new Error('This file is not a photo.')); im.onload=()=>{ const m=1280, k=Math.min(1,m/Math.max(im.width,im.height));
+    const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.75)); }; im.src=fr.result; };
+  fr.readAsDataURL(file); }); }
+const tkErr=m=>{ m=String(m||''); const k=m.match(/TASK_[A-Z]+:\s*(.*)$/); return k?k[1].charAt(0).toUpperCase()+k[1].slice(1)+'.':m; };
+
+async function viewTasks(){
+  tkCss(); const admin=IS_ADMIN(), mine=!admin;
+  if(mine) tbAction('Request visit','plus',()=>tkRequest(),true);
+  $('main').innerHTML='<h2>Tasks</h2><div id="tkStats" class="tk-stats"></div>'+
+    '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
+      '<input id="tkQ" placeholder="Search customer…" style="flex:1;min-width:180px">'+
+      '<select id="tkFS" style="width:170px"><option value="">All statuses</option>'+Object.keys(TK_ST).map(k=>'<option value="'+k+'">'+TK_ST[k][0]+'</option>').join('')+'</select>'+
+      '<select id="tkFT" style="width:150px"><option value="">All types</option>'+TK_TYPES.map(t=>'<option>'+t+'</option>').join('')+'</select>'+
+      (admin?'<select id="tkFO" style="width:170px"><option value="">All Operators</option></select>':'')+
+      '<input type="month" id="tkFM" title="Requested in month" style="width:160px">'+
+      '<button class="btn-sm" id="tkClear" style="background:#6b7280;padding:9px 14px">Clear</button></div>'+
+    '<div id="tkList"><div class="empty ldg">Loading…</div></div>';
+  const {data,error}=await sb.from('field_tasks').select('*').order('created_at',{ascending:false}).limit(2000);
+  if(CUR_VIEW!=='tasks') return;
+  if(error){ $('tkList').innerHTML='<div class="empty">'+escHtml(/field_tasks/.test(error.message)?'Tasks are not set up yet — run the Tasks database script first.':error.message)+'</div>'; return; }
+  TK_ALL=(data||[]).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  if(admin){ const ops=[...new Set(TK_ALL.map(r=>r.requester_name).filter(Boolean))].sort(); $('tkFO').innerHTML='<option value="">All Operators</option>'+ops.map(o=>'<option>'+escHtml(o)+'</option>').join(''); }
+  const sync=()=>{ $('tkQ').value=TK_F.q; $('tkFS').value=TK_F.st; $('tkFT').value=TK_F.type; $('tkFM').value=TK_F.mon; if($('tkFO')) $('tkFO').value=TK_F.op; };
+  sync();
+  $('tkQ').oninput=function(){ TK_F.q=this.value; tkDraw(); }; $('tkFS').onchange=function(){ TK_F.st=this.value; tkDraw(); };
+  $('tkFT').onchange=function(){ TK_F.type=this.value; tkDraw(); }; $('tkFM').onchange=function(){ TK_F.mon=this.value; tkDraw(); };
+  if($('tkFO')) $('tkFO').onchange=function(){ TK_F.op=this.value; tkDraw(); };
+  $('tkClear').onclick=()=>{ TK_F={st:'',q:'',type:'',op:'',mon:''}; sync(); tkDraw(); };
+  tkDraw();
+}
+function tkDraw(){
+  const admin=IS_ADMIN(), F=TK_F, q=F.q.trim().toLowerCase();
+  const base=TK_ALL.filter(r=>(!F.type||r.task_type===F.type)&&(!F.op||r.requester_name===F.op)&&(!F.mon||String(tkLocalInput(r.created_at)).slice(0,7)===F.mon)&&
+    (!q||String(r.customer_name||'').toLowerCase().includes(q)||String(r.location||'').toLowerCase().includes(q)));
+  const cnt=s=>base.filter(r=>r.status===s).length;
+  const S=[['','All requests',base.length,'var(--text)'],['Requested',admin?'Waiting approval':'Requested',cnt('Requested'),'#b45309'],['Approved','Approved · to visit',cnt('Approved'),'#1d4ed8'],['Completed','Completed',cnt('Completed'),'#15803d'],['Rejected','Rejected',cnt('Rejected'),'#b91c1c']];
+  $('tkStats').innerHTML=S.map(s=>'<button type="button" class="tk-stat'+(F.st===s[0]?' on':'')+'" data-st="'+s[0]+'"><small>'+s[1]+'</small><b style="color:'+s[3]+'">'+s[2]+'</b></button>').join('');
+  $('tkStats').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ TK_F.st=b.getAttribute('data-st'); $('tkFS').value=TK_F.st; tkDraw(); });
+  const list=base.filter(r=>!F.st||r.status===F.st).sort((a,b)=>(admin?(a.status==='Requested'?0:1)-(b.status==='Requested'?0:1):0)||String(b.created_at).localeCompare(String(a.created_at)));
+  if(!list.length){ $('tkList').innerHTML='<div class="card"><div class="empty">'+(TK_ALL.length?'No task matches the filters.':admin?'No visit requests yet.':'No visit requests yet — tap “Request visit” to send your first one.')+'</div></div>'; return; }
+  const ea=escHtml, btn=(t,k,id,bg)=>'<button class="btn-xs" style="background:'+bg+'" data-'+k+'="'+id+'">'+t+'</button>';
+  const act=r=>admin?(r.status==='Requested'?btn('Review','rev',r.id,'var(--accent)'):btn('View','view',r.id,'#6b7280'))
+    :r.status==='Approved'?btn('Update result','res',r.id,'var(--accent)')
+    :r.status==='Requested'?btn('Edit','edit',r.id,'var(--ok)')+' '+btn('Cancel','cxl',r.id,'var(--danger)')
+    :r.status==='Rejected'?btn('Request again','again',r.id,'#6a52d9')+' '+btn('View','view',r.id,'#6b7280'):btn('View','view',r.id,'#6b7280');
+  const who=r=>r.status==='Requested'?(r.result==='Rescheduled'?'Rescheduled · waiting for Admin':'Waiting for Admin'):r.decided_name?((r.status==='Rejected'?'Rejected':'Approved')+' by '+ea(r.decided_name)+' · '+ea(tkDT(r.decided_at))+(r.status==='Rejected'&&r.admin_note?'<div class="tk-sub">“'+ea(r.admin_note)+'”</div>':'')):r.status==='Cancelled'?'Cancelled':'—';
+  const note=r=>r.status==='Completed'?(ea(r.result||'')+(r.result_at?' · '+ea(tkDT(r.result_at)):'')+(r.delivery_ref?'<div class="tk-sub">Delivery record filled in</div>':'')):who(r);
+  const cust=r=>'<b>'+ea(r.customer_name)+'</b>'+(r.task_type==='New Onboard'?' <span class="tk-sub">(new)</span>':'');
+  const head=admin?'<th>Requested</th><th>Operator</th><th>Type</th><th>Customer</th><th>Location</th><th>Status</th><th>Approved / rejected by</th><th></th>'
+    :'<th>Type</th><th>Customer</th><th>Location</th><th>Planned</th><th>Status</th><th>Note</th><th></th>';
+  $('tkList').innerHTML='<div class="tcard"><div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+head+'</tr></thead><tbody>'+list.map(r=>
+    '<tr'+(admin&&r.status==='Requested'?' style="background:#fffbeb"':'')+'>'+
+    (admin?'<td style="white-space:nowrap">'+ea(tkDT(r.created_at))+'</td><td><b>'+ea(r.requester_name||'—')+'</b></td><td>'+tkType(r.task_type)+'</td><td>'+cust(r)+'</td>'+
+      '<td>'+tkLoc(r)+'<div class="tk-sub">plan '+ea(tkDT(r.planned_at))+' '+tkMap(r.lat,r.lng)+'</div></td><td>'+tkChip(r.status)+'</td><td style="font-size:12.5px">'+who(r)+'</td>'
+     :'<td>'+tkType(r.task_type)+'</td><td>'+cust(r)+'</td><td>'+tkLoc(r)+'<div class="tk-sub">'+tkMap(r.lat,r.lng)+'</div></td><td style="white-space:nowrap">'+ea(tkDT(r.planned_at))+'</td><td>'+tkChip(r.status)+'</td><td style="font-size:12.5px">'+note(r)+'</td>')+
+    '<td style="white-space:nowrap">'+act(r)+'</td></tr>').join('')+'</tbody></table></div></div>';
+  stackLabels($('tkList').querySelector('table'));
+  const by=id=>TK_ALL.find(r=>String(r.id)===String(id)), on=(k,fn)=>$('tkList').querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>fn(by(b.getAttribute('data-'+k))));
+  on('rev',tkReview); on('view',tkView); on('res',tkResult); on('edit',r=>tkRequest(r,'edit')); on('again',r=>tkRequest(r,'again'));
+  on('cxl',r=>confirmBox('Cancel the visit request for '+r.customer_name+'?','Cancel request',async()=>{ const {error}=await sb.from('field_tasks').update({status:'Cancelled'}).eq('id',r.id); if(error) return popup(tkErr(error.message)); popup('Request cancelled.'); viewTasks(); }));
+}
+function tkDetails(r){ const ea=escHtml, row=(a,b)=>b?'<div><span>'+a+'</span><b>'+b+'</b></div>':'';
+  return '<div class="tk-dl">'+row('Type',tkType(r.task_type))+row('Customer',ea(r.customer_name)+(r.task_type==='New Onboard'?' (new)':''))+
+    (r.task_type==='New Onboard'?row('Phone',ea(r.phone||'—')):'')+row('Region',ea(r.region||''))+row('Location',ea(r.location||'—')+' '+tkMap(r.lat,r.lng))+
+    row('Planned visit',ea(tkDT(r.planned_at)))+row('Purpose',ea(r.purpose||''))+row('Requested by',ea(r.requester_name||'—')+' · '+ea(tkDT(r.created_at)))+row('Status',tkChip(r.status))+
+    (r.decided_name?row(r.status==='Rejected'?'Rejected by':'Approved by',ea(r.decided_name)+' · '+ea(tkDT(r.decided_at))):'')+row('Admin note',ea(r.admin_note||''))+
+    (r.result?row('Result',ea(r.result))+row('Visited',ea(tkDT(r.visited_at||r.result_at)))+(r.checkin_lat!=null?row('Check-in',tkMap(r.checkin_lat,r.checkin_lng)):'')+
+      row('Promised repayment',r.promised_date?ea(fmtD(r.promised_date)):'')+row('Remark',ea(r.result_note||''))+row('Photo',r.photo_sent?'Sent to Telegram':'')+row('Delivery record',r.delivery_ref?'Filled in automatically':''):'')+'</div>'; }
+function tkView(r){ openDrawer('Task · '+r.task_type,tkDetails(r),[{label:'Close',bg:'#6b7280',onClick:closeDrawer}]); }
+
+/* Operator: new request / edit / request again */
+async function tkRequest(src,mode){
+  const edit=mode==='edit', ea=escHtml; let type=src?src.task_type:'Late Payment', picked=null, pin=src&&src.lat!=null?{lat:src.lat,lng:src.lng}:null;
+  if(src&&src.customer_ref) picked={ref:src.customer_ref,name:src.customer_name,region:src.region,info:''};
+  const html=tkSteps(0)+
+    '<div class="tk-f"><label>Task type <span class="req">*</span></label><div class="tk-tiles">'+TK_TYPES.map(t=>{ const c=TK_TI[t]; return '<button type="button" class="tk-tile'+(t===type?' on':'')+'" data-tt="'+t+'"'+(edit?' disabled':'')+'><i style="background:'+c[2]+';color:'+c[1]+'">'+ic(c[0])+'</i>'+t+'</button>'; }).join('')+'</div></div>'+
+    '<div id="tkCustBox"></div>'+
+    '<div class="tk-f"><label>Visit location <span class="req">*</span></label><div style="display:flex;gap:6px"><input id="tkLoc" placeholder="e.g. Toul Kork, Phnom Penh" style="flex:1" value="'+ea(src?src.location||'':'')+'">'+
+      '<button type="button" class="btn-sm" id="tkPin" style="background:#2563eb;padding:8px 10px;white-space:nowrap">'+ic('pin')+' My location</button></div><div class="hint" id="tkPinInfo" style="margin:0"></div></div>'+
+    '<div class="tk-f"><label>Planned visit <span class="req">*</span></label><input type="datetime-local" id="tkPlan" value="'+(src&&edit?tkLocalInput(src.planned_at):'')+'"></div>'+
+    '<div class="tk-f"><label>Purpose</label><textarea id="tkPurpose" rows="2" placeholder="What is the visit for?">'+ea(src?src.purpose||'':'')+'</textarea></div>'+
+    '<div class="hint" style="margin:12px 0 0">Goes to <b>Requested</b> · an Admin approves before you go onsite · posted to the Telegram Task Alert group.</div>';
+  openDrawer(edit?'Edit visit request':'Request visit',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:edit?'Save changes':'Send request',bg:'var(--accent)',onClick:()=>save()}]);
+  const pinInfo=()=>{ $('tkPinInfo').innerHTML=pin?'<span style="color:var(--ok);font-weight:700">📍 Pinned</span> '+tkMap(pin.lat,pin.lng)+(pin.acc?' · ±'+pin.acc+' m':'')+' <a href="#" id="tkUnpin">Remove</a>':'Tap “My location” at the place, or just type the location.';
+    const u=$('tkUnpin'); if(u) u.onclick=e=>{ e.preventDefault(); pin=null; pinInfo(); }; };
+  pinInfo();
+  $('tkPin').onclick=async function(){ this.disabled=true; $('tkPinInfo').textContent='Getting your location…'; try{ pin=await tkLocate(); }catch(e){ popup(e.message); } this.disabled=false; pinInfo(); };
+  let regs=[]; try{ const rs=await sb.rpc('region_list'); regs=(rs&&rs.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]).filter(Boolean); }catch(e){}
+  const drawCust=()=>{ const box=$('tkCustBox'); if(!box) return;
+    if(type==='New Onboard'){
+      box.innerHTML='<div class="tk-new" style="margin-top:12px"><b>New customer</b> — not in Customer Data or Onboarding yet, so enter the details by hand.</div>'+
+        '<div class="tk-row2"><div class="tk-f"><label>Contact name <span class="req">*</span></label><input id="tkCName" value="'+ea(src&&src.task_type==='New Onboard'?src.customer_name:'')+'"></div>'+
+        '<div class="tk-f"><label>Phone <span class="req">*</span></label><input id="tkPhone" inputmode="tel" value="'+ea(src&&src.task_type==='New Onboard'?src.phone||'':'')+'"></div></div>'+
+        '<div class="tk-f"><label>Region</label><input id="tkRegion" list="tkRegList" value="'+ea(src?src.region||'':'')+'" placeholder="e.g. Phnom Penh"><datalist id="tkRegList">'+regs.map(x=>'<option value="'+ea(x)+'">').join('')+'</datalist></div>';
+      if($('tkCName')) capsOnly($('tkCName'));
+      return; }
+    const lp=type==='Late Payment';
+    box.innerHTML='<div class="tk-f"><label>Customer <span class="req">*</span> <span class="hint" style="font-weight:400;margin:0">— search '+(lp?'Late Payment cases':'Customer Data')+' by name'+(lp?'':' or contact digits')+'</span></label>'+
+      '<input id="tkSearch" autocomplete="off" placeholder="Type to search…"'+(edit?' disabled':'')+' value="'+ea(picked?picked.name:'')+'"><div id="tkRes"></div><div id="tkSync"></div></div>';
+    const showSync=()=>{ $('tkSync').innerHTML=picked?'<div class="tk-sync" style="margin-top:6px">'+ic('repeat')+' <b>Synced from '+(lp?'Late Payment':'Customer Data')+'</b><br>'+(picked.info||ea(picked.region||''))+'</div>':''; };
+    showSync(); if(edit) return;
+    let t=null; $('tkSearch').oninput=function(){ picked=null; showSync(); clearTimeout(t); const term=this.value.trim(); if(term.length<2){ $('tkRes').innerHTML=''; return; }
+      t=setTimeout(async()=>{ let rows=[];
+        if(lp){ const {data}=await sb.from('late_payment').select('id,credit_name,late_months,late_count,status').ilike('credit_name','%'+term+'%').limit(15);
+          rows=(data||[]).filter(r=>r.status!=='Done repayment').slice(0,8).map(r=>({ref:String(r.id),name:r.credit_name,region:'',info:'Late since '+ea(r.late_months||'—')+' · '+ea(r.late_count||0)+' month(s) · <b>'+ea(r.status||'')+'</b>'})); }
+        else { const dg=phoneDigits(term), byPhone=dg.length>=3&&dg.length===term.replace(/\s/g,'').length;
+          const {data}=await sb.from('merchant_card_detail').select('id,cardholder_name,contact,region,create_date').ilike(byPhone?'contact':'cardholder_name','%'+(byPhone?dg:term)+'%').limit(8);
+          rows=(data||[]).map(r=>({ref:String(r.id),name:r.cardholder_name,region:r.region||'',info:[r.region?ea(r.region):'',r.contact?'☎ '+ea(maskPhone(r.contact)):'',r.create_date?'Created '+ea(fmtD(r.create_date)):''].filter(Boolean).join(' · ')})); }
+        if($('tkSearch').value.trim()!==term) return;
+        $('tkRes').innerHTML=rows.length?'<div class="card" style="padding:4px;margin-top:4px">'+rows.map((r,i)=>'<div class="tk-opt" data-i="'+i+'"><b>'+ea(r.name)+'</b><div class="hint" style="margin:0">'+r.info+'</div></div>').join('')+'</div>':'<div class="hint" style="padding:6px 2px">No match.</div>';
+        $('tkRes').querySelectorAll('[data-i]').forEach(el=>el.onclick=async()=>{ picked=rows[+el.getAttribute('data-i')]; $('tkSearch').value=picked.name; $('tkRes').innerHTML=''; showSync();
+          // last pinned location for this customer
+          if(!$('tkLoc').value.trim()||!pin){ const {data:prev}=await sb.from('field_tasks').select('location,lat,lng,task_type,customer_ref,created_at').eq('customer_ref',picked.ref).limit(20);
+            const last=(prev||[]).filter(x=>x.task_type!=='New Onboard').sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
+            if(last){ if(!$('tkLoc').value.trim()) $('tkLoc').value=last.location||''; if(!pin&&last.lat!=null){ pin={lat:last.lat,lng:last.lng}; pinInfo(); $('tkPinInfo').insertAdjacentHTML('beforeend','<div>Filled from the last visit to this customer — change it if the visit is somewhere else.</div>'); } }
+            else if(!$('tkLoc').value.trim()&&picked.region) $('tkLoc').value=picked.region; } });
+      },300); };
+  };
+  drawCust();
+  document.querySelectorAll('#drawerWrap [data-tt]').forEach(b=>b.onclick=()=>{ if(type===b.getAttribute('data-tt')) return; type=b.getAttribute('data-tt'); picked=null;
+    document.querySelectorAll('#drawerWrap [data-tt]').forEach(x=>x.classList.toggle('on',x===b)); drawCust(); });
+  async function save(){
+    const loc=$('tkLoc').value.trim(), planV=$('tkPlan').value, purpose=$('tkPurpose').value.trim();
+    const row={task_type:type,location:loc,lat:pin?pin.lat:null,lng:pin?pin.lng:null,purpose:purpose||null};
+    if(type==='New Onboard'){ const n=capsName($('tkCName').value).trim(), ph=$('tkPhone').value.trim();
+      if(!n) return popup('Enter the contact name.'); if(phoneDigits(ph).length<8) return popup('Enter a valid phone number.');
+      Object.assign(row,{customer_ref:null,customer_name:n,contact_name:n,phone:ph,region:$('tkRegion').value.trim()||null}); }
+    else { if(!picked) return popup('Pick the customer from the search list.'); Object.assign(row,{customer_ref:picked.ref,customer_name:picked.name,region:picked.region||null}); }
+    if(!loc) return popup('Enter the visit location.');
+    if(!planV) return popup('Choose the planned visit date and time.');
+    const plan=new Date(planV); if(isNaN(plan)) return popup('Planned visit is not a valid date.');
+    if(plan.getTime()<Date.now()-10*60e3) return popup('Planned visit cannot be in the past.');
+    row.planned_at=plan.toISOString();
+    const b=document.querySelector('#drawerWrap .dw-foot [data-act="1"]'); if(b) b.disabled=true;
+    let res;
+    if(edit){ delete row.task_type; if(src.task_type!=='New Onboard'){ delete row.customer_ref; } res=await sb.from('field_tasks').update(row).eq('id',src.id); }
+    else res=await sb.from('field_tasks').insert(Object.assign(row,{created_by:ME&&ME.id,status:'Requested'})).select('id').single();
+    if(b) b.disabled=false;
+    if(res.error) return popup(tkErr(res.error.message));
+    const id=edit?src.id:(res.data&&res.data.id);
+    if(id&&!edit) tkNotify({id,event:'request'});
+    closeDrawer(); popup(edit?'✅ Request updated.':'✅ Request sent — an Admin will review it.'); viewTasks();
+  }
+}
+
+/* Admin: approve / reject */
+function tkReview(r){
+  const html=tkSteps(1)+tkDetails(r)+
+    '<div id="tkDup"></div><div class="tk-f"><label>Admin note <span class="hint" style="font-weight:400;margin:0">— required when rejecting</span></label><textarea id="tkNote" rows="2"></textarea></div>';
+  openDrawer('Review request',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Reject',bg:'var(--danger)',onClick:()=>decide('Rejected')},{label:'Approve visit',bg:'var(--ok)',onClick:()=>decide('Approved')}]);
+  const wk=Date.now()-7*864e5, dup=TK_ALL.filter(x=>x.id!==r.id&&x.customer_ref&&x.customer_ref===r.customer_ref&&x.task_type===r.task_type&&x.status!=='Cancelled'&&x.status!=='Rejected'&&Date.parse(x.created_at)>wk);
+  $('tkDup').innerHTML='<div class="'+(dup.length?'tk-new':'tk-sync')+'" style="margin-top:12px;'+(dup.length?'background:#fff7ed;border-color:#fed7aa;color:#9a3412':'')+'"><b>Duplicate check:</b> '+(dup.length?dup.length+' other '+escHtml(r.task_type)+' request(s) for this customer in the last 7 days (by '+escHtml([...new Set(dup.map(x=>x.requester_name))].join(', '))+').':'no other request for this customer in the last 7 days.')+'</div>';
+  async function decide(st){ const note=$('tkNote').value.trim();
+    if(st==='Rejected'&&!note){ popup('Write the reason for rejecting.'); $('tkNote').focus(); return; }
+    confirmBox((st==='Approved'?'Approve':'Reject')+' the visit to '+r.customer_name+'?',st==='Approved'?'Approve':'Reject',async()=>{
+      const {error}=await sb.from('field_tasks').update({status:st,admin_note:note||null,decided_by:ME&&ME.id,decided_name:(PROFILE&&(PROFILE.full_name||PROFILE.email))||'Admin',decided_at:new Date().toISOString()}).eq('id',r.id).eq('status','Requested');
+      if(error) return popup(tkErr(error.message));
+      tkNotify({id:r.id,event:'decision'}); closeDrawer(); popup(st==='Approved'?'✅ Visit approved.':'Request rejected.'); viewTasks(); }); }
+}
+
+/* Operator: save the result after the visit */
+function tkResult(r){
+  const ea=escHtml, lp=r.task_type==='Late Payment', on=r.task_type==='New Onboard', dl=r.task_type==='Delivery';
+  let res='Done', photo=null, chk=null;
+  const html=tkSteps(2)+'<div class="tk-dl">'+'<div><span>'+ea(r.task_type)+'</span><b>'+ea(r.customer_name)+'</b></div><div><span>Location</span><b>'+ea(r.location)+' '+tkMap(r.lat,r.lng)+'</b></div><div><span>Approved</span><b>'+ea(r.decided_name||'')+' · '+ea(tkDT(r.decided_at))+'</b></div></div>'+
+    '<div class="tk-f"><label>Result <span class="req">*</span></label><div class="tk-seg" id="tkSeg"><button type="button" class="on" data-r="Done">Done</button><button type="button" data-r="Not done">Not done</button><button type="button" data-r="Rescheduled">Rescheduled</button></div></div>'+
+    '<div class="tk-row2"><div class="tk-f" id="tkVisW"><label>Visited at</label><input type="datetime-local" id="tkVis" value="'+tkLocalInput()+'"></div>'+
+      '<div class="tk-f" id="tkNewW" style="display:none"><label>New visit date &amp; time <span class="req">*</span></label><input type="datetime-local" id="tkNew"></div>'+
+      (lp?'<div class="tk-f" id="tkPromW"><label>Promised repayment</label><input type="date" id="tkProm"></div>':'')+'</div>'+
+    (on?'<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:600"><input type="checkbox" id="tkApp" style="width:auto"> Application collected</label>':'')+
+    (dl?'<div class="tk-sync" style="margin-top:12px" id="tkDlNote">'+ic('truck')+' Saving <b>Done</b> fills in the delivery record for you (Delivered, by you, on the visit date) — no second entry on Add new delivery.</div>':'')+
+    '<div class="tk-f"><label>Proof of visit</label><div class="tk-proof">'+
+      '<label class="tk-pbox" id="tkPhBox">'+ic('upload')+'<span>Take photo</span><input type="file" id="tkPh" accept="image/*" capture="environment" style="display:none"></label>'+
+      '<button type="button" class="tk-pbox" id="tkChk">'+ic('pin')+'<span>Check in here</span></button></div>'+
+      '<div class="hint" style="margin:4px 0 0">The photo goes straight to the Telegram Task Alert group — it is not stored in Credit Card Hub.</div></div>'+
+    '<div class="tk-f"><label>Remark <span class="req" id="tkRemReq" style="display:none">*</span></label><textarea id="tkRem" rows="3" placeholder="What happened at the visit?"></textarea></div>';
+  openDrawer('Update result',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Save result',bg:'var(--ok)',onClick:()=>save()}]);
+  document.querySelectorAll('#tkSeg [data-r]').forEach(b=>b.onclick=()=>{ res=b.getAttribute('data-r'); document.querySelectorAll('#tkSeg [data-r]').forEach(x=>x.classList.toggle('on',x===b));
+    $('tkNewW').style.display=res==='Rescheduled'?'':'none'; $('tkVisW').style.display=res==='Rescheduled'?'none':''; if($('tkPromW')) $('tkPromW').style.display=res==='Done'?'':'none';
+    $('tkRemReq').style.display=res==='Done'?'none':''; if($('tkDlNote')) $('tkDlNote').style.display=res==='Done'?'':'none'; });
+  $('tkPh').onchange=async function(){ const f=this.files&&this.files[0]; if(!f) return; try{ photo=await tkPhoto(f); $('tkPhBox').classList.add('ok'); $('tkPhBox').querySelectorAll('img').forEach(x=>x.remove()); $('tkPhBox').insertAdjacentHTML('afterbegin','<img alt="Visit photo" src="'+photo+'">'); }catch(e){ popup(e.message); } };
+  $('tkChk').onclick=async function(){ this.disabled=true; this.querySelector('span').textContent='Getting location…';
+    try{ chk=await tkLocate(); const d=r.lat!=null?tkDist(chk.lat,chk.lng,r.lat,r.lng):null; this.classList.add('ok');
+      this.innerHTML=ic('pin')+'<span>Checked in · '+tkDT(new Date())+'<br><small style="font-weight:500">'+(d!=null?(d<1000?d+' m':(d/1000).toFixed(1)+' km')+' from the pinned location':'±'+chk.acc+' m')+'</small></span>'; }
+    catch(e){ popup(e.message); this.querySelector('span').textContent='Check in here'; } this.disabled=false; };
+  async function save(){
+    const rem=$('tkRem').value.trim(), upd={result:res,result_note:rem||null};
+    if(res!=='Done'&&!rem){ popup('Write a remark — why it was '+(res==='Not done'?'not done':'rescheduled')+'.'); $('tkRem').focus(); return; }
+    if(res==='Rescheduled'){ const v=$('tkNew').value; if(!v) return popup('Choose the new visit date and time.'); const d=new Date(v); if(isNaN(d)||d.getTime()<Date.now()) return popup('The new visit must be in the future.'); upd.planned_at=d.toISOString(); }
+    else { const v=$('tkVis').value; const d=v?new Date(v):new Date(); if(isNaN(d)||d.getTime()>Date.now()+5*60e3) return popup('Visited at cannot be in the future.'); upd.visited_at=d.toISOString(); }
+    if(lp&&res==='Done'&&$('tkProm').value) upd.promised_date=$('tkProm').value;
+    if(on) upd.result_note=('Application collected: '+($('tkApp').checked?'Yes':'No'))+(rem?' · '+rem:'');
+    if(chk){ upd.checkin_lat=chk.lat; upd.checkin_lng=chk.lng; }
+    // Delivery done -> the delivery record is filled in too: check it can be, before saving anything
+    let sub=null;
+    if(dl&&res==='Done'){
+      const {data:dups}=await sb.from('submissions').select('delivery_card_status,created_at,delivery_name').eq('card_ref',String(r.customer_ref)).order('created_at',{ascending:false}).limit(1);
+      const last=(dups||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
+      if(last&&String(last.delivery_card_status||'').trim().toLowerCase()!=='on hold') return popup('This card already has a delivery record'+(last.delivery_name?' by '+last.delivery_name:'')+'. Save the result as Not done, or ask an Admin.');
+      const sid=String(PROFILE&&PROFILE.staff_id||'').trim(); let st=null;
+      if(sid){ const {data}=await sb.from('staff_info').select('staff_id,full_name,branch_code,unit,active').eq('staff_id',sid).maybeSingle(); st=data||null; }
+      const br=branchCode((st&&st.branch_code)||(PROFILE&&PROFILE.branch_code)||''), nm=capsName((st&&st.full_name)||(PROFILE&&PROFILE.full_name)||'').trim(), un=(st&&st.unit)||(PROFILE&&PROFILE.unit)||'';
+      if(!/^\d+$/.test(sid)||!/^\d+$/.test(br)||!nm||!un) return popup('To fill in the delivery record, your profile needs a Staff ID, Branch and Unit. Ask an Admin to set them in Settings → Users, or record the delivery on Add new delivery.');
+      sub={card_ref:String(r.customer_ref),card_holder_name:r.customer_name,branch_code:br,delivery_name:nm,staff_id:sid,delivery_unit:un,
+        delivery_date:localISO(new Date(upd.visited_at)),delivery_card_status:'Delivered',remark:('Field task #'+r.id+(rem?' · '+rem:'')).slice(0,500)};
+    }
+    const b=document.querySelector('#drawerWrap .dw-foot [data-act="1"]'); if(b) b.disabled=true;
+    const {error}=await sb.from('field_tasks').update(upd).eq('id',r.id).eq('status','Approved');
+    if(error){ if(b) b.disabled=false; return popup(tkErr(error.message)); }
+    let refId=null, subErrMsg='';
+    if(sub){ const s=await sb.from('submissions').insert(sub).select('id').single(); if(s.error) subErrMsg=s.error.message; else refId=s.data&&s.data.id||null; }
+    let sent=null; if(!DEMO) sent=await tkNotify({id:r.id,event:'result',photo:photo||undefined});
+    if(refId||(sent&&sent.photo)) await sb.rpc('field_task_after_result',{p_id:r.id,p_delivery_ref:refId,p_photo:!!(sent&&sent.photo)});
+    closeDrawer();
+    popup((res==='Rescheduled'?'🔁 New visit time sent to an Admin for approval.':'✅ Result saved — the task is completed.')+
+      (subErrMsg?'\n\n⚠️ The delivery record could not be filled in ('+subErrMsg+'). Please record it on Add new delivery.':sub?'\nThe delivery record was filled in.':'')+
+      (photo&&!DEMO&&!(sent&&sent.photo)?'\n\n⚠️ The photo could not be sent to Telegram (is the Task Alert group set?).':''));
+    viewTasks();
+  }
+}
 
 /* ---------- SUBMIT ---------- */
 function lbl(f){ return '<label>'+f[0]+' <span class="req">*</span><span class="km">'+f[1]+'</span></label>'; }
@@ -2843,8 +3115,8 @@ async function settingsAlerts(){
     (admin?'<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn-sm" id="tgSave" style="background:var(--accent);padding:9px 18px">Save</button>'+
       '<button class="btn-sm" id="tgTest" style="background:#6a52d9;padding:9px 14px">'+ic('megaphone')+' Send test</button></div>':'')+
     (data&&data.updated_at?'<div class="hint" style="margin:10px 0 0">Last changed '+ea(fmtD(data.updated_at))+' '+ea(new Date(data.updated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+(who?' by '+ea(who):'')+'</div>':'')+
-  '</div><div id="trSet"></div></div><div id="odSet"></div></div>';
-  settingsReminder(); settingsTransferAlert();
+  '</div><div id="trSet"></div><div id="tkSet"></div></div><div id="odSet"></div></div>';
+  settingsReminder(); settingsTransferAlert(); settingsTaskAlert();
   if(!admin) return;
   const put=async nv=>{ const {error}=await sb.from('app_settings').upsert({key:'tg_notify',value:nv}); if(error){ popup(error.message); return false; } return true; };
   $('tgSw').onchange=function(){
@@ -2896,6 +3168,41 @@ async function settingsTransferAlert(){
     this.disabled=true;
     try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
       const r=await fetch(SUPABASE_URL+'/functions/v1/notify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({test:true,kind:'transfer'})});
+      popup(r.ok?'Test message sent — check the Telegram group.':'Could not send: '+(await r.text()));
+    }catch(e){ popup('Could not send: '+e.message); }
+    this.disabled=false; };
+}
+/* Settings → Telegram Alert → Task Alert (field visit requests, approvals, results + photos) */
+async function settingsTaskAlert(){
+  const box=$('tkSet'); if(!box) return; const ea=escHtml, admin=IS_ADMIN(), dis=admin?'':' disabled';
+  const {data,error}=await sb.from('app_settings').select('value,updated_at').eq('key','tg_task').maybeSingle();
+  if(error){ box.innerHTML='<div class="card" style="padding:18px"><div class="empty">'+ea(error.message)+'</div></div>'; return; }
+  const v=(data&&data.value)||{}, chat=String(v.chat_id||''), on=!!chat&&v.enabled!==false;
+  const lab=t=>'<label style="display:block;font-size:12.5px;font-weight:600;color:var(--hint);margin:0 0 4px">'+t+'</label>';
+  box.innerHTML='<div class="card" style="padding:18px;margin-top:12px">'+
+    '<div style="display:flex;align-items:center;gap:14px;justify-content:space-between">'+
+      '<div style="font-weight:800;font-size:16px">'+ic('task')+' Task Alert</div>'+
+      '<label class="tgsw"><input type="checkbox" id="tkSw"'+(on?' checked':'')+(admin&&chat?'':' disabled')+'><span></span></label></div>'+
+    '<div style="margin-top:10px;font-weight:700;color:'+(on?'var(--ok)':'var(--danger)')+'">'+(on?'● ON':chat?'● OFF':'● OFF — set a group first')+'</div>'+
+    '<div class="hint" style="margin:8px 0 0">Visit requests, approvals and results — with the visit photo — are posted here. Photos are not stored.</div><div style="margin-top:14px">'+lab('Group chat ID')+'<input id="tkChat" value="'+ea(chat)+'" placeholder="-1001234567890"'+dis+'></div>'+
+    (admin?'<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn-sm" id="tkSave" style="background:var(--accent);padding:9px 18px">Save</button>'+
+      '<button class="btn-sm" id="tkTest" style="background:#6a52d9;padding:9px 14px">'+ic('megaphone')+' Send test</button></div>':'')+
+    (data&&data.updated_at?'<div class="hint" style="margin:10px 0 0">Last changed '+ea(fmtD(data.updated_at))+' '+ea(new Date(data.updated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</div>':'')+
+  '</div>';
+  if(!admin) return;
+  const put=async nv=>{ const {error}=await sb.from('app_settings').upsert({key:'tg_task',value:nv}); if(error){ popup(error.message); return false; } return true; };
+  $('tkSw').onchange=function(){ const want=this.checked, el=this; el.checked=!want;
+    confirmBox((want?'Turn ON':'Turn OFF')+' the Task Alert?', want?'Turn ON':'Turn OFF', async()=>{ el.disabled=true; const ok=await put(Object.assign({},v,{enabled:want})); el.disabled=false; if(ok) settingsTaskAlert(); }); };
+  const readChat=()=>{ const c=String($('tkChat').value).trim().replace(/\s+/g,''); if(c&&!/^-?\d{5,}$/.test(c)){ popup('Group chat ID must be a number like -1001234567890.'); return null; } return c; };
+  $('tkSave').onclick=()=>{ const c=readChat(); if(c===null) return; if(c===chat) return popup('No change.');
+    confirmBox(c?'Send task alerts (requests, approvals, results with photos) to group '+c+'?':'Remove the group? Task alerts will stop.','Save',async()=>{ if(await put(Object.assign({},v,{chat_id:c},chat?{}:{enabled:true}))){ popup('Group chat ID saved.'); settingsTaskAlert(); } }); };
+  $('tkTest').onclick=async function(){ const c=readChat(); if(c===null) return;
+    if(!c) return popup('Enter and save the Group chat ID first.');
+    if(c!==chat) return popup('Save the new Group chat ID first.');
+    if(DEMO) return popup('Demo mode — nothing is sent.');
+    this.disabled=true;
+    try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token;
+      const r=await fetch(SUPABASE_URL+'/functions/v1/notify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({test:true,kind:'task'})});
       popup(r.ok?'Test message sent — check the Telegram group.':'Could not send: '+(await r.text()));
     }catch(e){ popup('Could not send: '+e.message); }
     this.disabled=false; };
@@ -4193,7 +4500,12 @@ function makeMockClient(){
     let id=0; for(let m=1;m<=11;m++) for(let i=0;i<4+m;i++){ const k=(m*7+i*3)%nm.length;
       onboarding.push({id:++id,customer_name:nm[k],merchant_name:nm[k].split(' ')[0]+' MART',address:'#'+(10+k)+' St. '+(50+k)+', Phnom Penh',twcms_date:'2026-'+String(m).padStart(2,'0')+'-'+String(1+(i*4)%27).padStart(2,'0'),
         two_status:st[(i+m)%st.length],reason_for_reissue:i%4===3?'Lost card':'',staff_name:sf[(i+m*2)%sf.length],department:dp[(i+m)%dp.length],created_at:new Date().toISOString()}); } }
-  const db={onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, app_activity:[
+  const field_tasks=(()=>{ const H=3600e3, now=Date.now(), iso=t=>new Date(t).toISOString();
+    return [{id:4,created_at:iso(now-2*H),created_by:'u2',requester_name:'Officer Two',task_type:'New Onboard',customer_ref:null,customer_name:'CHEA MALIS',contact_name:'CHEA MALIS',phone:'012345678',region:'Phnom Penh',location:'Toul Kork, Phnom Penh',lat:11.5745,lng:104.8891,planned_at:iso(now+20*H),purpose:'Introduce merchant credit card',status:'Requested'},
+      {id:3,created_at:iso(now-5*H),created_by:'demo-admin',requester_name:'Demo Admin',task_type:'Late Payment',customer_ref:'1',customer_name:'SOK DARA TRADING',region:'',location:'Toul Kork, Phnom Penh',lat:11.5712,lng:104.8903,planned_at:iso(now+3*H),purpose:'Follow up overdue payment',status:'Approved',decided_name:'Demo Admin',decided_at:iso(now-4*H)},
+      {id:2,created_at:iso(now-28*H),created_by:'u3',requester_name:'Officer One',task_type:'Maintenance',customer_ref:'3',customer_name:'CHAN THIDA',region:'Phnom Penh',location:'St. 271, Phnom Penh',planned_at:iso(now-24*H),status:'Completed',decided_name:'Demo Admin',decided_at:iso(now-27*H),result:'Done',result_at:iso(now-23*H),visited_at:iso(now-23*H),result_note:'QR stand replaced',result_by:'Officer One'},
+      {id:1,created_at:iso(now-50*H),created_by:'u2',requester_name:'Officer Two',task_type:'Delivery',customer_ref:'4',customer_name:'LIM SOPHEA',region:'Siem Reap',location:'Siem Reap town',planned_at:iso(now-46*H),status:'Rejected',decided_name:'Demo Admin',decided_at:iso(now-49*H),admin_note:'Customer will pick up at branch'}]; })();
+  const db={field_tasks:field_tasks,onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, app_activity:[
     {id:1,at:new Date(Date.now()-4*60e3).toISOString(),actor_role:'miniapp',actor_name:'SOKHA',area:'Delivery record',action:'add',n:1,label:'SOK DARA',regions:['Kandal']},
     {id:2,at:new Date(Date.now()-50*60e3).toISOString(),actor_role:'visitor',actor_name:'Vis Kandal',area:'Customer',action:'edit',n:12,label:null},
     {id:3,at:new Date(Date.now()-3*3600e3).toISOString(),actor_role:'officer',actor_name:'Officer Two',area:'Late Payment',action:'add',n:1,label:'CHAN THIDA'},
