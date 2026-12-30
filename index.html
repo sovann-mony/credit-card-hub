@@ -1383,18 +1383,24 @@ const lpParseMonths=txt=>[...new Set(String(txt||'').split(/[,;\n]+/).map(lpMonK
 const lpMonthsText=keys=>keys.map(k=>monLbl(k+'-01')).join(', ');
 const lpMonthVal=v=>{ const t=String(v||'').trim(); if(/^\d{4}-\d{2}$/.test(t)) return monLbl(t+'-01'); const k=lpParseMonths(t)[0]; return k?monLbl(k+'-01'):(normTxt(t)||null); };
 const lpNowKey=()=>localISO(new Date()).slice(0,7);
-const lpCalc=(monthsTxt,upto)=>{ const t=String(monthsTxt||'').trim(), k=/^\d{4}-\d{2}$/.test(t)?t:lpParseMonths(t)[0]; if(!k) return null; const u=upto||lpNowKey();
-  const d=(Number(u.slice(0,4))-Number(k.slice(0,4)))*12+(Number(u.slice(5,7))-Number(k.slice(5,7)))+1; return d<1?1:d; };   /* the late month itself is month 1 */
-const lpCount=r=>{ if(!lpOpen(r.status)) return Number(r.late_count||0); const c=lpCalc(r.late_months); return c==null?Number(r.late_count||0):c; };
+const lpFirstKey=t=>{ t=String(t||'').trim(); return /^\d{4}-\d{2}$/.test(t)?t:(lpParseMonths(t)[0]||null); };
+/* Late count: the late month is month 1; +1 on the 16th of each following month.
+   A repayment recorded on or before the 15th stops the count (it stays where it is from then on).
+   upto: a date (yyyy-mm-dd) or a month (yyyy-mm = its last day); default today. rep: repayment date. */
+const lpAddMon=(k,n)=>{ let y=Number(k.slice(0,4)), m=Number(k.slice(5,7))+n; while(m>12){ m-=12; y++; } return y+'-'+String(m).padStart(2,'0'); };
+const lpCalc=(monthsTxt,upto,rep)=>{ const t=String(monthsTxt||'').trim(), k=/^\d{4}-\d{2}$/.test(t)?t:lpParseMonths(t)[0]; if(!k) return null;
+  let u=String(upto||localISO(new Date())); if(/^\d{4}-\d{2}$/.test(u)) u=u+'-31';
+  const r=rep?String(rep).slice(0,10):''; let n=1;
+  for(let i=1;i<600;i++){ const d16=lpAddMon(k,i)+'-16'; if(d16>u) break; if(r&&r<d16) break; n++; }
+  return n; };
+const lpNextCount=(monthsTxt,rep)=>{ const k=lpFirstKey(monthsTxt); if(!k||rep) return null; const today=localISO(new Date());
+  for(let i=1;i<600;i++){ const d16=lpAddMon(k,i)+'-16'; if(d16>today) return d16; } return null; };
+const lpCount=r=>{ if(!lpOpen(r.status)) return Number(r.late_count||0); const c=lpCalc(r.late_months,null,r.repayment_date); return c==null?Number(r.late_count||0):c; };
 /* Loan Recovery rule: the late month is month 1. If there is NO repayment by the 15th of month 3,
    the case moves to Loan Recovery (from the 16th). A repayment on or before that day keeps it In Processing. */
-const lpFirstKey=t=>{ t=String(t||'').trim(); return /^\d{4}-\d{2}$/.test(t)?t:(lpParseMonths(t)[0]||null); };
 function lpDeadline(monthsTxt){ const k=lpFirstKey(monthsTxt); if(!k) return null;
   let y=Number(k.slice(0,4)), m=Number(k.slice(5,7))+2; if(m>12){ m-=12; y++; } return y+'-'+String(m).padStart(2,'0')+'-15'; }
-function lpDue(r){ const dl=lpDeadline(r.late_months); if(!dl) return lpCount(r)>=3;   /* no late month: old rule */
-  if(localISO(new Date())<=dl) return false;                                         /* not past the 15th of month 3 yet */
-  const paid=!!r.repayment_date && String(r.repayment_date).slice(0,10)<=dl;           /* a repayment recorded on or before the 15th */
-  return !paid; }
+function lpDue(r){ const c=lpCalc(r.late_months,null,r.repayment_date); return (c==null?Number(r.late_count||0):c)>=3; }
 const lpAutoStatus=r=>lpDue(r)?'Loan Recovery':'In Processing';
 const lpLive=r=>{ const n=lpCount(r), L=Object.assign({},r,{late_count:n}); L.status=r.status==='In Processing'&&lpDue(L)?'Loan Recovery':r.status; return L; };   /* open cases: count runs until today */
 async function lpAutoSync(rows){   /* Operator/Admin: save the running count (and In Processing -> Loan Recovery when no repayment by the 15th of month 3) */
@@ -1496,7 +1502,7 @@ async function viewLate(){
     $('lpList').querySelectorAll('[data-lpe]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lpe')); if(!r) return;
       editModal('Update case — '+(r.credit_name||''),[
         {key:'status',label:'Status',value:r.status,type:'select',options:LP_STATUS},
-        {key:'repayment_date',label:'Repayment date',value:r.repayment_date||'',type:'date',hint:'Date of the latest repayment. A repayment on or before '+(fmtD(lpDeadline(r.late_months))||'the 15th of the 3rd late month')+' keeps the case In Processing.'},
+        {key:'repayment_date',label:'Repayment date',value:r.repayment_date||'',type:'date'},
       ].concat([
         {key:'late_count',label:'Late payment charge (months)',value:String(lpCount(r)),readonly:true},
         {key:'late_months',label:'Months late *',value:(lpParseMonths(r.late_months)[0]||''),type:'month'},
@@ -1508,8 +1514,8 @@ async function viewLate(){
         {key:'remark',label:'Remark',value:r.remark,type:'textarea'}]),async v=>{
           if(!v.late_months) return 'Months late is required.';
           if(v.late_months>lpNowKey()) return 'Months late cannot be in the future.';
-          const upto=v.status==='Done repayment'?String(v.repayment_date||localISO(new Date())).slice(0,7):lpNowKey();
-          const n=v.status==='Write Off'&&r.status==='Write Off'?Number(r.late_count||0):lpCalc(v.late_months,upto), m=parseMoney(v.min_due), fa=parseMoney(v.full_amount);
+          const upto=v.status==='Done repayment'?String(v.repayment_date||localISO(new Date())).slice(0,10):localISO(new Date());
+          const n=v.status==='Write Off'&&r.status==='Write Off'?Number(r.late_count||0):lpCalc(v.late_months,upto,v.repayment_date||null), m=parseMoney(v.min_due), fa=parseMoney(v.full_amount);
           const same=(a,b)=>normTxt(a).toLowerCase()===normTxt(b).toLowerCase();
           const onb=same(v.onboarding_by,r.onboarding_by)?normTxt(r.onboarding_by):lpStaffFind(v.onboarding_by), pic=same(v.person_in_charge,r.person_in_charge)?normTxt(r.person_in_charge):lpStaffFind(v.person_in_charge);
           if(onb===null) return 'Onboarding by must be a staff in Settings → Staff Information (type the name or Staff ID).';
@@ -1536,7 +1542,7 @@ async function viewLate(){
           const stEl=o.querySelector('#em_0'), box=o.querySelector('#emf_1'), dt=o.querySelector('#em_1');
           const upd=()=>{ const done=stEl.value==='Done repayment'; box.style.display=done?'':'none'; if(done&&!dt.value) dt.value=localISO(new Date()); };
           stEl.addEventListener('change',upd); upd();
-          const cnt=o.querySelector('#em_2'), mo=o.querySelector('#em_3'), rc=()=>{ const c=lpCalc(mo.value,stEl.value==='Done repayment'&&dt.value?dt.value.slice(0,7):lpNowKey()); cnt.value=c==null?'':c; };
+          const cnt=o.querySelector('#em_2'), mo=o.querySelector('#em_3'), rc=()=>{ const c=lpCalc(mo.value,stEl.value==='Done repayment'&&dt.value?dt.value:localISO(new Date()),dt.value||null); cnt.value=c==null?'':c; };
           mo.addEventListener('input',rc); mo.addEventListener('change',rc); stEl.addEventListener('change',rc); dt.addEventListener('change',rc); }});
  });
     $('lpList').querySelectorAll('[data-lph]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lph')); if(!r) return;
