@@ -1386,8 +1386,18 @@ const lpNowKey=()=>localISO(new Date()).slice(0,7);
 const lpCalc=(monthsTxt,upto)=>{ const t=String(monthsTxt||'').trim(), k=/^\d{4}-\d{2}$/.test(t)?t:lpParseMonths(t)[0]; if(!k) return null; const u=upto||lpNowKey();
   const d=(Number(u.slice(0,4))-Number(k.slice(0,4)))*12+(Number(u.slice(5,7))-Number(k.slice(5,7)))+1; return d<1?1:d; };   /* the late month itself is month 1 */
 const lpCount=r=>{ if(!lpOpen(r.status)) return Number(r.late_count||0); const c=lpCalc(r.late_months); return c==null?Number(r.late_count||0):c; };
-const lpLive=r=>{ const n=lpCount(r); return Object.assign({},r,{late_count:n,status:r.status==='In Processing'&&n>=3?'Loan Recovery':r.status}); };   /* open cases: count runs until today */
-async function lpAutoSync(rows){   /* Operator/Admin: save the running count (and In Processing -> Loan Recovery at 3+) */
+/* Loan Recovery rule: the late month is month 1. If there is NO repayment by the 15th of month 3,
+   the case moves to Loan Recovery (from the 16th). A repayment on or before that day keeps it In Processing. */
+const lpFirstKey=t=>{ t=String(t||'').trim(); return /^\d{4}-\d{2}$/.test(t)?t:(lpParseMonths(t)[0]||null); };
+function lpDeadline(monthsTxt){ const k=lpFirstKey(monthsTxt); if(!k) return null;
+  let y=Number(k.slice(0,4)), m=Number(k.slice(5,7))+2; if(m>12){ m-=12; y++; } return y+'-'+String(m).padStart(2,'0')+'-15'; }
+function lpDue(r){ const dl=lpDeadline(r.late_months); if(!dl) return lpCount(r)>=3;   /* no late month: old rule */
+  if(localISO(new Date())<=dl) return false;                                         /* not past the 15th of month 3 yet */
+  const paid=!!r.repayment_date && String(r.repayment_date).slice(0,10)<=dl;           /* a repayment recorded on or before the 15th */
+  return !paid; }
+const lpAutoStatus=r=>lpDue(r)?'Loan Recovery':'In Processing';
+const lpLive=r=>{ const n=lpCount(r), L=Object.assign({},r,{late_count:n}); L.status=r.status==='In Processing'&&lpDue(L)?'Loan Recovery':r.status; return L; };   /* open cases: count runs until today */
+async function lpAutoSync(rows){   /* Operator/Admin: save the running count (and In Processing -> Loan Recovery when no repayment by the 15th of month 3) */
   const role=PROFILE&&PROFILE.role; if(role!=='admin'&&role!=='officer') return false; let ch=false;
   for(const r of rows||[]){ if(!lpOpen(r.status)) continue; const L=lpLive(r);
     if(Number(L.late_count)!==Number(r.late_count||0)||L.status!==r.status){ const {error}=await sb.from('late_payment').update({late_count:L.late_count,status:L.status}).eq('id',r.id); if(!error) ch=true; } }
@@ -1486,7 +1496,7 @@ async function viewLate(){
     $('lpList').querySelectorAll('[data-lpe]').forEach(b=>b.onclick=()=>{ const r=find(b.getAttribute('data-lpe')); if(!r) return;
       editModal('Update case — '+(r.credit_name||''),[
         {key:'status',label:'Status',value:r.status,type:'select',options:LP_STATUS},
-        {key:'repayment_date',label:'Repayment date',value:r.repayment_date||'',type:'date'},
+        {key:'repayment_date',label:'Repayment date',value:r.repayment_date||'',type:'date',hint:'Date of the latest repayment. A repayment on or before '+(fmtD(lpDeadline(r.late_months))||'the 15th of the 3rd late month')+' keeps the case In Processing.'},
       ].concat([
         {key:'late_count',label:'Late payment charge (months)',value:String(lpCount(r)),readonly:true},
         {key:'late_months',label:'Months late *',value:(lpParseMonths(r.late_months)[0]||''),type:'month'},
@@ -1510,15 +1520,17 @@ async function viewLate(){
           if(isNaN(m)||isNaN(fa)) return 'Amounts must be numbers, e.g. 125.50';
           if(lpFull(n)&&fa==null) return 'At 3+ late months, enter the Full amount (the 20% minimum no longer applies).';
           if(!lpFull(n)&&m==null) return 'Under 3 late months, enter the Minimum due 20%.';
-          let st=v.status; if(st===r.status && lpIsAuto(st) && n!==Number(r.late_count)) st=lpAuto(n); if(st==='In Processing'&&n>=3) st='Loan Recovery';
+          if(v.repayment_date&&v.repayment_date>localISO(new Date())) return 'Repayment date cannot be in the future.';
+          const lpNow=Object.assign({},r,v,{late_count:n,repayment_date:v.repayment_date||null});
+          let st=v.status; if(st===r.status && lpIsAuto(st)) st=lpAutoStatus(lpNow); if(st==='In Processing'&&lpDue(lpNow)) st='Loan Recovery';
           // In Processing → Loan Recovery: needs 3+ late months and the Minimum due 20%
-          if(r.status==='In Processing'&&st==='Loan Recovery'){
+          if(r.status==='In Processing'&&v.status==='Loan Recovery'){   /* manual move only — the automatic move needs no extra check */
             if(n<3) return 'To move to Loan Recovery, Late payment charge must be 3 months or more.';
             if(m==null) return 'To move to Loan Recovery, enter the Minimum due 20%.';
           }
           const {error}=await sb.from('late_payment').update({credit_name:normTxt(v.credit_name),min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal(v.late_months),
             onboarding_by:onb||null,person_in_charge:pic||null,status:st,remark:(v.remark||'').trim()||null,
-            repayment_date:st==='Done repayment'?(v.repayment_date||localISO(new Date())):null}).eq('id',r.id);
+            repayment_date:st==='Done repayment'?(v.repayment_date||localISO(new Date())):(v.repayment_date||null)}).eq('id',r.id);
           if(error) return error.message; popup('Case updated'+(st!==v.status?' — status set to '+st+' (3-month rule).':'.')); load(); },
         {onOpen:o=>{ // Repayment date shows only when the status is Done repayment
           const stEl=o.querySelector('#em_0'), box=o.querySelector('#emf_1'), dt=o.querySelector('#em_1');
@@ -1565,7 +1577,7 @@ async function viewLate(){
     const dup=ROWS.find(r=>r.status!=='Done repayment'&&normTxt(r.credit_name).toLowerCase()===name.toLowerCase());   // earlier Done repayment cases don't block a new case
     if(dup){ $('lpQ').value=name; $('lpFS').value=''; $('lpFP').value=''; $('lpFM').value=''; render();
       return popup('“'+dup.credit_name+'” already exists (status: '+dup.status+'). A credit name can only have one open case — click Update on that case below to change its information. (Once it is Done repayment, a new case can be added.)'); }
-    const n=Number(c), st=$('lpStatus').value||lpAuto(n);
+    const n=Number(c), st=$('lpStatus').value||lpAutoStatus({late_months:lpMonthVal(mon),late_count:n,status:'In Processing'});
     this.disabled=true;
     const {error}=await sb.from('late_payment').insert({credit_name:name,min_due:m,full_amount:fa,late_count:n,late_months:lpMonthVal(mon),onboarding_by:onb||null,person_in_charge:pic||null,
       status:st,remark:$('lpRemark').value.trim()||null});
@@ -1621,9 +1633,9 @@ async function viewLate(){
       row.late_months=lpMonthVal(p.late_months);
       if(onb) row.onboarding_by=onb;
       if(String(p.remark??'').trim()) row.remark=String(p.remark).trim();
-      if(open){ row.status=st||(lpIsAuto(open.status)?lpAuto(n):open.status); if(row.status==='In Processing'&&n>=3) row.status='Loan Recovery';
+      if(open){ const lpNow=Object.assign({},open,row); row.status=st||(lpIsAuto(open.status)?lpAutoStatus(lpNow):open.status); if(row.status==='In Processing'&&lpDue(lpNow)) row.status='Loan Recovery';
         const {error}=await sb.from('late_payment').update(row).eq('id',open.id); if(error) F(error.message); else updated++; }
-      else { row.credit_name=name; row.status=st||lpAuto(n);
+      else { row.credit_name=name; row.status=st||lpAutoStatus(Object.assign({status:'In Processing'},row));
         const {error}=await sb.from('late_payment').insert(row); if(error) F(/duplicate|unique/i.test(error.message)?'Credit name already has an open case — one open case per credit name':error.message); else added++; }
     }
     $('lpFile').value=''; PARSED=null; $('lpUpInfo').textContent='';
