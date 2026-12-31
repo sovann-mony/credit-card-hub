@@ -950,6 +950,8 @@ function tkCss(){ if($('tkCss')) return; const s=document.createElement('style')
   '.tk-seg button.on{background:var(--card);color:var(--accent);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}'+
   '.tk-proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tk-pbox{border:1px dashed #94a3b8;border-radius:12px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer;background:none;font-family:inherit;overflow:hidden;position:relative;padding:6px;text-align:center}'+
   '.tk-pbox.ok{border:1px solid #bbf7d0;background:#f0fdf4;color:#166534}.tk-pbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
+  '.tk-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tk-thumbs:empty{display:none}.tk-th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0}.tk-th img{width:100%;height:100%;object-fit:cover}'+
+  '.tk-th button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(15,23,42,.7);color:#fff;font-size:15px;line-height:22px;padding:0;cursor:pointer}'+
   '.tk-dl{border:1px solid var(--line);border-radius:12px;overflow:hidden}.tk-dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}.tk-dl div:last-child{border-bottom:0}.tk-dl span{color:var(--hint)}.tk-dl b{text-align:right}'+
   '.tk-steps{display:flex;align-items:flex-start;margin:0 0 12px}.tk-steps>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--hint);text-align:center}.tk-steps b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;background:var(--soft,#e5e7eb);color:#64748b}'+
   '.tk-steps .on b{background:var(--accent);color:#fff}.tk-steps .dn b{background:var(--ok);color:#fff}.tk-steps .on{color:var(--accent);font-weight:700}';
@@ -1146,7 +1148,7 @@ function tkReview(r){
 /* Operator: save the result after the visit */
 function tkResult(r){
   const ea=escHtml, lp=r.task_type==='Late Payment', on=r.task_type==='New Onboard', dl=r.task_type==='Delivery';
-  let res='Done', photo=null, chk=null;
+  let res='Done', photos=[], chk=null; const TK_MAXPH=5;
   const html=tkSteps(2)+'<div class="tk-dl">'+'<div><span>Task ID</span><b>'+tkId(r)+'</b></div><div><span>'+ea(r.task_type)+'</span><b>'+ea(r.customer_name)+'</b></div><div><span>Location</span><b>'+tkLoc(r)+'</b></div><div><span>Approved</span><b>'+ea(r.decided_name||'')+' · '+ea(tkDT(r.decided_at))+'</b></div></div>'+
     '<div class="tk-f"><label>Result <span class="req">*</span></label><div class="tk-seg" id="tkSeg"><button type="button" class="on" data-r="Done">Done</button><button type="button" data-r="Not done">Not done</button><button type="button" data-r="Rescheduled">Rescheduled</button></div></div>'+
     '<div class="tk-row2"><div class="tk-f" id="tkVisW"><label>Visited at</label><input type="datetime-local" id="tkVis" value="'+tkLocalInput()+'"></div>'+
@@ -1154,15 +1156,21 @@ function tkResult(r){
       (lp?'<div class="tk-f" id="tkPromW"><label>Promised repayment</label><input type="date" id="tkProm"></div>':'')+'</div>'+
     (on?'<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:600"><input type="checkbox" id="tkApp" style="width:auto"> Application collected</label>':'')+
     '<div class="tk-f"><label>Proof of visit</label><div class="tk-proof">'+
-      '<label class="tk-pbox" id="tkPhBox">'+ic('upload')+'<span>Take photo</span><input type="file" id="tkPh" accept="image/*" capture="environment" style="display:none"></label>'+
+      '<label class="tk-pbox" id="tkPhBox">'+ic('upload')+'<span id="tkPhLbl">Add photo (0/'+TK_MAXPH+')</span><input type="file" id="tkPh" accept="image/*" multiple style="display:none"></label>'+
       '<button type="button" class="tk-pbox" id="tkChk">'+ic('pin')+'<span>Check in here</span></button></div>'+
-      '</div>'+
+      '<div class="tk-thumbs" id="tkThumbs"></div></div>'+
     '<div class="tk-f"><label>Remark <span class="req" id="tkRemReq" style="display:none">*</span></label><textarea id="tkRem" rows="3"></textarea></div>';
   openDrawer('Update result '+tkId(r),html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Save result',bg:'var(--ok)',onClick:()=>save()}]);
   document.querySelectorAll('#tkSeg [data-r]').forEach(b=>b.onclick=()=>{ res=b.getAttribute('data-r'); document.querySelectorAll('#tkSeg [data-r]').forEach(x=>x.classList.toggle('on',x===b));
     $('tkNewW').style.display=res==='Rescheduled'?'':'none'; $('tkVisW').style.display=res==='Rescheduled'?'none':''; if($('tkPromW')) $('tkPromW').style.display=res==='Done'?'':'none';
     $('tkRemReq').style.display=res==='Done'?'none':''; });
-  $('tkPh').onchange=async function(){ const f=this.files&&this.files[0]; if(!f) return; try{ photo=await tkPhoto(f); $('tkPhBox').classList.add('ok'); $('tkPhBox').querySelectorAll('img').forEach(x=>x.remove()); $('tkPhBox').insertAdjacentHTML('afterbegin','<img alt="Visit photo" src="'+photo+'">'); }catch(e){ popup(e.message); } };
+  function drawPh(){ $('tkPhLbl').textContent=(photos.length>=TK_MAXPH?'Photos ':'Add photo ')+'('+photos.length+'/'+TK_MAXPH+')'; $('tkPhBox').classList.toggle('ok',photos.length>0);
+    $('tkPhBox').style.opacity=photos.length>=TK_MAXPH?'.6':''; $('tkPh').disabled=photos.length>=TK_MAXPH;
+    $('tkThumbs').innerHTML=photos.map((u,i)=>'<div class="tk-th"><img alt="Visit photo '+(i+1)+'" src="'+u+'"><button type="button" data-rm="'+i+'" aria-label="Remove photo '+(i+1)+'">×</button></div>').join('');
+    $('tkThumbs').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ photos.splice(+b.getAttribute('data-rm'),1); drawPh(); }); }
+  $('tkPh').onchange=async function(){ const fs=[...(this.files||[])]; this.value=''; if(!fs.length) return;
+    const room=TK_MAXPH-photos.length; if(fs.length>room) popup('Up to '+TK_MAXPH+' photos — only the first '+room+' were added.');
+    for(const f of fs.slice(0,Math.max(0,room))){ try{ photos.push(await tkPhoto(f)); }catch(e){ popup(e.message); } } drawPh(); };
   $('tkChk').onclick=async function(){ this.disabled=true; this.querySelector('span').textContent='Getting location…';
     try{ chk=await tkLocate(); const d=r.lat!=null?tkDist(chk.lat,chk.lng,r.lat,r.lng):null; this.classList.add('ok');
       const rough=chk.acc>100; if(rough){ this.classList.remove('ok'); this.style.borderColor='#f59e0b'; this.style.background='#fffbeb'; this.style.color='#92400e'; }
@@ -1195,12 +1203,12 @@ function tkResult(r){
     if(error){ if(b) b.disabled=false; return popup(tkErr(error.message)); }
     let refId=null, subErrMsg='';
     if(sub){ const s=await sb.from('submissions').insert(sub).select('id').single(); if(s.error) subErrMsg=s.error.message; else refId=s.data&&s.data.id||null; }
-    let sent=null; if(!DEMO) sent=await tkNotify({id:r.id,event:'result',photo:photo||undefined});
+    let sent=null; if(!DEMO) sent=await tkNotify({id:r.id,event:'result',photos:photos.length?photos:undefined});
     if(refId||(sent&&sent.photo)) await sb.rpc('field_task_after_result',{p_id:r.id,p_delivery_ref:refId,p_photo:!!(sent&&sent.photo)});
     closeDrawer();
     popup((res==='Rescheduled'?'🔁 New visit time sent to an Admin for approval.':'✅ Result saved — the task is completed.')+
       (subErrMsg?'\n\n⚠️ The delivery record could not be filled in ('+subErrMsg+'). Please record it on Add new delivery.':sub?'\nThe delivery record was filled in.':'')+
-      (photo&&!DEMO&&!(sent&&sent.photo)?'\n\n⚠️ The photo could not be sent to Telegram (is the Task Alert group set?).':''));
+      (photos.length&&!DEMO&&!(sent&&sent.photo)?'\n\n⚠️ The photo'+(photos.length>1?'s':'')+' could not be sent to Telegram (is the Task Alert group set?).':''));
     viewTasks();
   }
 }
