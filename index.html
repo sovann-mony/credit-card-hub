@@ -922,7 +922,7 @@ const tkPad=n=>String(n).padStart(2,'0');
 function tkDT(ts){ if(!ts) return '—'; const d=new Date(ts); if(isNaN(d)) return String(ts); const h=d.getHours();
   return fmtD(d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate()))+' '+((h%12)||12)+':'+tkPad(d.getMinutes())+' '+(h<12?'AM':'PM'); }
 const tkPhone=p=>{ const d=String(p||'').replace(/\D/g,''); return d?'••• ••• '+d.slice(-3):'—'; };
-const tkId=r=>'#'+r.id;
+const tkId=r=>r.task_code||('#'+r.id);
 const tkMapUrl=r=>r.lat!=null&&r.lat!==''?'https://www.google.com/maps/search/?api=1&query='+Number(r.lat)+','+Number(r.lng):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.location||'');
 function tkLocalInput(ts){ const d=ts?new Date(ts):new Date(); return d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate())+'T'+tkPad(d.getHours())+':'+tkPad(d.getMinutes()); }
 const tkChip=s=>{ const c=TK_ST[s]||[s,'#334155','#f1f5f9']; return '<span class="tk-chip" style="color:'+c[1]+';background:'+c[2]+'">'+escHtml(c[0])+'</span>'; };
@@ -1005,7 +1005,7 @@ async function viewTasks(){
 function tkDraw(){
   const admin=IS_ADMIN(), F=TK_F, q=F.q.trim().toLowerCase();
   const base=TK_ALL.filter(r=>(!F.type||r.task_type===F.type)&&(!F.op||r.requester_name===F.op)&&(!F.mon||String(tkLocalInput(r.created_at)).slice(0,7)===F.mon)&&
-    (!q||String(r.customer_name||'').toLowerCase().includes(q)||String(r.location||'').toLowerCase().includes(q)||String(r.id)===q.replace(/^#/,'')));
+    (!q||String(r.customer_name||'').toLowerCase().includes(q)||String(r.location||'').toLowerCase().includes(q)||String(r.task_code||'').toLowerCase().includes(q)||String(r.id)===q.replace(/^#/,'')));
   const cnt=s=>base.filter(r=>r.status===s).length;
   const S=[['','All requests',base.length,'var(--text)'],['Requested',admin?'Waiting approval':'Requested',cnt('Requested'),'#b45309'],['Approved','Approved · to visit',cnt('Approved'),'#1d4ed8'],['Completed','Completed',cnt('Completed'),'#15803d'],['Rejected','Rejected',cnt('Rejected'),'#b91c1c']];
   $('tkStats').innerHTML=S.map(s=>'<button type="button" class="qtab'+(F.st===s[0]?' on':'')+'" data-st="'+s[0]+'">'+(s[0]?'<span style="width:8px;height:8px;border-radius:50%;background:'+s[3]+'"></span>':'')+s[1]+' <span class="qn">'+s[2].toLocaleString()+'</span></button>').join('');
@@ -4529,10 +4529,10 @@ function makeMockClient(){
       onboarding.push({id:++id,customer_name:nm[k],merchant_name:nm[k].split(' ')[0]+' MART',address:'#'+(10+k)+' St. '+(50+k)+', Phnom Penh',twcms_date:'2026-'+String(m).padStart(2,'0')+'-'+String(1+(i*4)%27).padStart(2,'0'),
         two_status:st[(i+m)%st.length],reason_for_reissue:i%4===3?'Lost card':'',staff_name:sf[(i+m*2)%sf.length],department:dp[(i+m)%dp.length],created_at:new Date().toISOString()}); } }
   const field_tasks=(()=>{ const H=3600e3, now=Date.now(), iso=t=>new Date(t).toISOString();
-    return [{id:4,created_at:iso(now-2*H),created_by:'u2',requester_name:'Officer Two',task_type:'New Onboard',customer_ref:null,customer_name:'CHEA MALIS',contact_name:'CHEA MALIS',phone:'012345678',region:'Phnom Penh',location:'Toul Kork, Phnom Penh',lat:11.5745,lng:104.8891,planned_at:iso(now+20*H),purpose:'Introduce merchant credit card',status:'Requested'},
-      {id:3,created_at:iso(now-5*H),created_by:'demo-admin',requester_name:'Demo Admin',task_type:'Late Payment',customer_ref:'1',customer_name:'SOK DARA TRADING',region:'',location:'Toul Kork, Phnom Penh',lat:11.5712,lng:104.8903,planned_at:iso(now+3*H),purpose:'Follow up overdue payment',status:'Approved',decided_name:'Demo Admin',decided_at:iso(now-4*H)},
-      {id:2,created_at:iso(now-28*H),created_by:'u3',requester_name:'Officer One',task_type:'Maintenance',customer_ref:'3',customer_name:'CHAN THIDA',region:'Phnom Penh',location:'St. 271, Phnom Penh',planned_at:iso(now-24*H),status:'Completed',decided_name:'Demo Admin',decided_at:iso(now-27*H),result:'Done',result_at:iso(now-23*H),visited_at:iso(now-23*H),result_note:'QR stand replaced',result_by:'Officer One'},
-      {id:1,created_at:iso(now-50*H),created_by:'u2',requester_name:'Officer Two',task_type:'Delivery',customer_ref:'4',customer_name:'LIM SOPHEA',region:'Siem Reap',location:'Siem Reap town',planned_at:iso(now-46*H),status:'Rejected',decided_name:'Demo Admin',decided_at:iso(now-49*H),admin_note:'Customer will pick up at branch'}]; })();
+    return [{id:4,task_code:'T-261230-0002',created_at:iso(now-2*H),created_by:'u2',requester_name:'Officer Two',task_type:'New Onboard',customer_ref:null,customer_name:'CHEA MALIS',contact_name:'CHEA MALIS',phone:'012345678',region:'Phnom Penh',location:'Toul Kork, Phnom Penh',lat:11.5745,lng:104.8891,planned_at:iso(now+20*H),purpose:'Introduce merchant credit card',status:'Requested'},
+      {id:3,task_code:'T-261230-0001',created_at:iso(now-5*H),created_by:'demo-admin',requester_name:'Demo Admin',task_type:'Late Payment',customer_ref:'1',customer_name:'SOK DARA TRADING',region:'',location:'Toul Kork, Phnom Penh',lat:11.5712,lng:104.8903,planned_at:iso(now+3*H),purpose:'Follow up overdue payment',status:'Approved',decided_name:'Demo Admin',decided_at:iso(now-4*H)},
+      {id:2,task_code:'T-261229-0001',created_at:iso(now-28*H),created_by:'u3',requester_name:'Officer One',task_type:'Maintenance',customer_ref:'3',customer_name:'CHAN THIDA',region:'Phnom Penh',location:'St. 271, Phnom Penh',planned_at:iso(now-24*H),status:'Completed',decided_name:'Demo Admin',decided_at:iso(now-27*H),result:'Done',result_at:iso(now-23*H),visited_at:iso(now-23*H),result_note:'QR stand replaced',result_by:'Officer One'},
+      {id:1,task_code:'T-261228-0001',created_at:iso(now-50*H),created_by:'u2',requester_name:'Officer Two',task_type:'Delivery',customer_ref:'4',customer_name:'LIM SOPHEA',region:'Siem Reap',location:'Siem Reap town',planned_at:iso(now-46*H),status:'Rejected',decided_name:'Demo Admin',decided_at:iso(now-49*H),admin_note:'Customer will pick up at branch'}]; })();
   const db={field_tasks:field_tasks,onboarding:onboarding,merchant_card_detail:cards, submissions:subs, profiles:profiles, ref_branch:ref_branch, ref_unit:ref_unit, ref_card_status:ref_card_status, fee_monthly:fee_monthly, late_payment:late_payment, app_activity:[
     {id:1,at:new Date(Date.now()-4*60e3).toISOString(),actor_role:'miniapp',actor_name:'SOKHA',area:'Delivery record',action:'add',n:1,label:'SOK DARA',regions:['Kandal']},
     {id:2,at:new Date(Date.now()-50*60e3).toISOString(),actor_role:'visitor',actor_name:'Vis Kandal',area:'Customer',action:'edit',n:12,label:null},
