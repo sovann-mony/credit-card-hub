@@ -917,18 +917,22 @@ const TK_TI={'New Onboard':['userplus','#6d28d9','#ede9fe'],'Maintenance':['wren
 const TK_ST={Requested:['Requested','#92400e','#fef3c7'],Approved:['Approved · to visit','#1e40af','#dbeafe'],Completed:['Completed','#166534','#dcfce7'],Rejected:['Rejected','#991b1b','#fee2e2'],Cancelled:['Cancelled','#475569','#f1f5f9']};
 let TK_ALL=[], TK_F={st:'',q:'',type:'',op:'',mon:''}; const TK_SEL=new Set();
 const tkPad=n=>String(n).padStart(2,'0');
-function tkDT(ts){ if(!ts) return '—'; const d=new Date(ts); if(isNaN(d)) return String(ts); return fmtD(d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate()))+' '+tkPad(d.getHours())+':'+tkPad(d.getMinutes()); }
+function tkDT(ts){ if(!ts) return '—'; const d=new Date(ts); if(isNaN(d)) return String(ts); const h=d.getHours();
+  return fmtD(d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate()))+' '+((h%12)||12)+':'+tkPad(d.getMinutes())+' '+(h<12?'AM':'PM'); }
+const tkPhone=p=>{ const d=String(p||'').replace(/\D/g,''); return d?'••• ••• '+d.slice(-3):'—'; };
+const tkId=r=>'#'+r.id;
+const tkMapUrl=r=>r.lat!=null&&r.lat!==''?'https://www.google.com/maps/search/?api=1&query='+Number(r.lat)+','+Number(r.lng):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.location||'');
 function tkLocalInput(ts){ const d=ts?new Date(ts):new Date(); return d.getFullYear()+'-'+tkPad(d.getMonth()+1)+'-'+tkPad(d.getDate())+'T'+tkPad(d.getHours())+':'+tkPad(d.getMinutes()); }
 const tkChip=s=>{ const c=TK_ST[s]||[s,'#334155','#f1f5f9']; return '<span class="tk-chip" style="color:'+c[1]+';background:'+c[2]+'">'+escHtml(c[0])+'</span>'; };
 const tkType=t=>{ const c=TK_TI[t]||['task','#334155','#f1f5f9']; return '<span class="tk-chip" style="color:'+c[1]+';background:'+c[2]+'">'+escHtml(t)+'</span>'; };
-const tkMap=(lat,lng)=>lat!=null&&lng!=null&&lat!==''?'<a href="https://maps.google.com/?q='+Number(lat)+','+Number(lng)+'" target="_blank" rel="noopener" class="tk-map">Map</a>':'';
-const tkLoc=r=>'<div class="tk-loc">'+ic('pin')+'<span>'+escHtml(r.location||'—')+'</span></div>';
+const tkMap=(lat,lng,label)=>lat!=null&&lng!=null&&lat!==''?'<a href="https://www.google.com/maps/search/?api=1&query='+Number(lat)+','+Number(lng)+'" target="_blank" rel="noopener" class="tk-map">'+(label||'Map')+'</a>':'';
+const tkLoc=r=>r.location?'<a class="tk-loc" href="'+tkMapUrl(r)+'" target="_blank" rel="noopener" title="Open in Google Maps">'+ic('pin')+'<span>'+escHtml(r.location)+'</span></a>':'—';
 function tkCss(){ if($('tkCss')) return; const s=document.createElement('style'); s.id='tkCss'; s.textContent=
   '.tk-chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}'+
   '.tk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}'+
   '.tk-stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:var(--text)}'+
   '.tk-stat.on{border:2px solid var(--accent);padding:9px 11px}.tk-stat small{display:block;color:var(--hint);font-size:12px}.tk-stat b{font-size:22px}'+
-  '.tk-loc{display:flex;align-items:center;gap:5px}.tk-loc .ico{width:14px;height:14px;color:#dc2626;flex:none}.tk-map{font-weight:700;font-size:12px}'+
+  '.tk-loc{display:inline-flex;align-items:flex-start;gap:5px;word-break:normal;overflow-wrap:normal;color:var(--accent);text-decoration:underline;text-underline-offset:2px}.tk-loc .ico{width:14px;height:14px;color:#dc2626;flex:none}.tk-map{font-weight:700;font-size:12px}'+
   '.tk-sub{font-size:11.5px;color:var(--hint);margin-top:2px}'+
   '@media(max-width:640px){#tkList td[data-l]::before{flex:none;white-space:nowrap}#tkList td[data-l]{text-align:right}}'+
   '.tk-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'+
@@ -953,9 +957,17 @@ async function tkNotify(task){ if(DEMO) return null;
   try{ const {data:ss}=await sb.auth.getSession(); const tok=ss&&ss.session&&ss.session.access_token; if(!tok) return null;
     const r=await fetch(SUPABASE_URL+'/functions/v1/notify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({task})});
     const t=await r.text(); try{ return JSON.parse(t); }catch(e){ return {sent:r.ok,msg:t}; } }catch(e){ return null; } }
+/* fresh GPS fix: watch for up to 12 s and keep the most accurate reading (the first one is often a rough network guess) */
 function tkLocate(){ return new Promise((ok,bad)=>{ if(!navigator.geolocation) return bad(new Error('This device cannot share its location.'));
-  navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0)}),
-    e=>bad(new Error(e.code===1?'Location permission was refused — allow location for this app and try again.':'Could not get your location. Try again outside or with GPS on.')),{enableHighAccuracy:true,timeout:15000,maximumAge:30000}); }); }
+  let best=null, done=false, wid=null;
+  const fin=()=>{ if(done) return; done=true; if(wid!=null) navigator.geolocation.clearWatch(wid); clearTimeout(tm);
+    if(best) ok(best); else bad(new Error('Could not get your location. Turn on GPS / Location and try again.')); };
+  const tm=setTimeout(fin,12000);
+  wid=navigator.geolocation.watchPosition(p=>{ const a=Math.round(p.coords.accuracy||99999);
+      if(!best||a<best.acc) best={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:a};
+      if(a<=25) fin(); },
+    e=>{ if(e.code===1){ done=true; if(wid!=null) navigator.geolocation.clearWatch(wid); clearTimeout(tm); bad(new Error('Location permission was refused — allow location for this app and try again.')); } },
+    {enableHighAccuracy:true,timeout:12000,maximumAge:0}); }); }
 function tkDist(a,b,c,d){ const R=6371000,t=x=>x*Math.PI/180, dl=t(c-a), dg=t(d-b); const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dg/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(h))); }
 function tkPhoto(file){ return new Promise((ok,bad)=>{ const fr=new FileReader(); fr.onerror=()=>bad(new Error('Could not read the photo.'));
   fr.onload=()=>{ const im=new Image(); im.onerror=()=>bad(new Error('This file is not a photo.')); im.onload=()=>{ const m=1280, k=Math.min(1,m/Math.max(im.width,im.height));
@@ -965,10 +977,10 @@ const tkErr=m=>{ m=String(m||''); const k=m.match(/TASK_[A-Z]+:\s*(.*)$/); retur
 
 async function viewTasks(){
   tkCss(); const admin=IS_ADMIN(), mine=!admin;
-  if(mine) tbAction('Request visit','plus',()=>tkRequest(),true);
+  tbAction('Request visit','plus',()=>tkRequest(),true);
   $('main').innerHTML='<h2>Tasks</h2><div id="tkStats" class="qtabs"></div>'+
     '<div class="card" style="padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
-      '<input id="tkQ" placeholder="Search customer…" style="flex:1;min-width:180px">'+
+      '<input id="tkQ" placeholder="Search customer or Task ID…" style="flex:1;min-width:180px">'+
       '<select id="tkFS" style="width:170px"><option value="">All statuses</option>'+Object.keys(TK_ST).map(k=>'<option value="'+k+'">'+TK_ST[k][0]+'</option>').join('')+'</select>'+
       '<select id="tkFT" style="width:150px"><option value="">All types</option>'+TK_TYPES.map(t=>'<option>'+t+'</option>').join('')+'</select>'+
       (admin?'<select id="tkFO" style="width:170px"><option value="">All Operators</option></select>':'')+
@@ -991,7 +1003,7 @@ async function viewTasks(){
 function tkDraw(){
   const admin=IS_ADMIN(), F=TK_F, q=F.q.trim().toLowerCase();
   const base=TK_ALL.filter(r=>(!F.type||r.task_type===F.type)&&(!F.op||r.requester_name===F.op)&&(!F.mon||String(tkLocalInput(r.created_at)).slice(0,7)===F.mon)&&
-    (!q||String(r.customer_name||'').toLowerCase().includes(q)||String(r.location||'').toLowerCase().includes(q)));
+    (!q||String(r.customer_name||'').toLowerCase().includes(q)||String(r.location||'').toLowerCase().includes(q)||String(r.id)===q.replace(/^#/,'')));
   const cnt=s=>base.filter(r=>r.status===s).length;
   const S=[['','All requests',base.length,'var(--text)'],['Requested',admin?'Waiting approval':'Requested',cnt('Requested'),'#b45309'],['Approved','Approved · to visit',cnt('Approved'),'#1d4ed8'],['Completed','Completed',cnt('Completed'),'#15803d'],['Rejected','Rejected',cnt('Rejected'),'#b91c1c']];
   $('tkStats').innerHTML=S.map(s=>'<button type="button" class="qtab'+(F.st===s[0]?' on':'')+'" data-st="'+s[0]+'">'+(s[0]?'<span style="width:8px;height:8px;border-radius:50%;background:'+s[3]+'"></span>':'')+s[1]+' <span class="qn">'+s[2].toLocaleString()+'</span></button>').join('');
@@ -999,20 +1011,22 @@ function tkDraw(){
   const list=base.filter(r=>!F.st||r.status===F.st).sort((a,b)=>(admin?(a.status==='Requested'?0:1)-(b.status==='Requested'?0:1):0)||String(b.created_at).localeCompare(String(a.created_at)));
   if(!list.length){ $('tkList').innerHTML='<div class="card"><div class="empty">'+(TK_ALL.length?'No task matches the filters.':'No visit requests yet.')+'</div></div>'; return; }
   const ea=escHtml, btn=(t,k,id,bg)=>'<button class="btn-xs" style="background:'+bg+'" data-'+k+'="'+id+'">'+t+'</button>';
-  const act=r=>admin?(r.status==='Requested'?btn('Review','rev',r.id,'var(--accent)'):btn('View','view',r.id,'#6b7280'))+' '+btn('Delete','del',r.id,'var(--danger)')
+  const own=r=>ME&&r.created_by===ME.id;
+  const act=r=>admin?(r.status==='Requested'?btn('Review','rev',r.id,'var(--accent)'):r.status==='Approved'&&own(r)?btn('Update result','res',r.id,'var(--accent)'):btn('View','view',r.id,'#6b7280'))+' '+btn('Delete','del',r.id,'var(--danger)')
     :r.status==='Approved'?btn('Update result','res',r.id,'var(--accent)')
     :r.status==='Requested'?btn('Edit','edit',r.id,'var(--ok)')+' '+btn('Cancel','cxl',r.id,'var(--danger)')
     :r.status==='Rejected'?btn('Request again','again',r.id,'#6a52d9')+' '+btn('View','view',r.id,'#6b7280'):btn('View','view',r.id,'#6b7280');
   const who=r=>r.status==='Requested'?(r.result==='Rescheduled'?'Rescheduled · waiting for Admin':'Waiting for Admin'):r.decided_name?((r.status==='Rejected'?'Rejected':'Approved')+' by '+ea(r.decided_name)+' · '+ea(tkDT(r.decided_at))+(r.status==='Rejected'&&r.admin_note?'<div class="tk-sub">“'+ea(r.admin_note)+'”</div>':'')):r.status==='Cancelled'?'Cancelled':'—';
   const note=r=>r.status==='Completed'?(ea(r.result||'')+(r.result_at?' · '+ea(tkDT(r.result_at)):'')+(r.delivery_ref?'<div class="tk-sub">Delivery record filled in</div>':'')):who(r);
   const cust=r=>'<b>'+ea(r.customer_name)+'</b>'+(r.task_type==='New Onboard'?' <span class="tk-sub">(new)</span>':'');
-  const head=admin?bulkHead()+'<th>Requested</th><th>Operator</th><th>Type</th><th>Customer</th><th>Location</th><th>Status</th><th>Approved / rejected by</th><th></th>'
-    :'<th>Type</th><th>Customer</th><th>Location</th><th>Planned</th><th>Status</th><th>Note</th><th></th>';
+  const head=admin?bulkHead()+'<th>Task ID</th><th>Requested by</th><th>Type</th><th>Customer</th><th>Location</th><th>Status</th><th>Approved / rejected by</th><th></th>'
+    :'<th>Task ID</th><th>Type</th><th>Customer</th><th>Location</th><th>Planned</th><th>Status</th><th>Note</th><th></th>';
   $('tkList').innerHTML=(admin?bulkBarHtml():'')+'<div class="tcard"><div style="overflow-x:auto"><table class="htable act wrap"><thead><tr>'+head+'</tr></thead><tbody>'+list.map(r=>
     '<tr'+(admin&&r.status==='Requested'?' style="background:#fffbeb"':'')+'>'+
-    (admin?bulkCell(r.id,TK_SEL)+'<td style="white-space:nowrap">'+ea(tkDT(r.created_at))+'</td><td><b>'+ea(r.requester_name||'—')+'</b></td><td>'+tkType(r.task_type)+'</td><td>'+cust(r)+'</td>'+
-      '<td>'+tkLoc(r)+'<div class="tk-sub">plan '+ea(tkDT(r.planned_at))+' '+tkMap(r.lat,r.lng)+'</div></td><td>'+tkChip(r.status)+'</td><td style="font-size:12.5px">'+who(r)+'</td>'
-     :'<td>'+tkType(r.task_type)+'</td><td>'+cust(r)+'</td><td>'+tkLoc(r)+'<div class="tk-sub">'+tkMap(r.lat,r.lng)+'</div></td><td style="white-space:nowrap">'+ea(tkDT(r.planned_at))+'</td><td>'+tkChip(r.status)+'</td><td style="font-size:12.5px">'+note(r)+'</td>')+
+    (admin?bulkCell(r.id,TK_SEL):'')+'<td style="white-space:nowrap"><b>'+tkId(r)+'</b>'+(admin?'<div class="tk-sub">'+ea(tkDT(r.created_at))+'</div>':'')+'</td>'+
+    (admin?'<td><b>'+ea(r.requester_name||'—')+'</b></td><td>'+tkType(r.task_type)+'</td><td>'+cust(r)+'</td>'+
+      '<td style="min-width:150px">'+tkLoc(r)+'<div class="tk-sub">plan '+ea(tkDT(r.planned_at))+'</div></td><td>'+tkChip(r.status)+'</td><td style="font-size:12.5px">'+who(r)+'</td>'
+     :'<td>'+tkType(r.task_type)+'</td><td>'+cust(r)+'</td><td style="min-width:150px">'+tkLoc(r)+'</td><td style="white-space:nowrap">'+ea(tkDT(r.planned_at))+'</td><td>'+tkChip(r.status)+'</td><td style="font-size:12.5px">'+note(r)+'</td>')+
     '<td style="white-space:nowrap">'+act(r)+'</td></tr>').join('')+'</tbody></table></div></div>';
   stackLabels($('tkList').querySelector('table'));
   if(admin){ const live=new Set(TK_ALL.map(r=>String(r.id))); [...TK_SEL].forEach(id=>{ if(!live.has(id)) TK_SEL.delete(id); });
@@ -1023,13 +1037,13 @@ function tkDraw(){
   on('cxl',r=>confirmBox('Cancel the visit request for '+r.customer_name+'?','Cancel request',async()=>{ const {error}=await sb.from('field_tasks').update({status:'Cancelled'}).eq('id',r.id); if(error) return popup(tkErr(error.message)); popup('Request cancelled.'); viewTasks(); }));
 }
 function tkDetails(r){ const ea=escHtml, row=(a,b)=>b?'<div><span>'+a+'</span><b>'+b+'</b></div>':'';
-  return '<div class="tk-dl">'+row('Type',tkType(r.task_type))+row('Customer',ea(r.customer_name)+(r.task_type==='New Onboard'?' (new)':''))+
-    (r.task_type==='New Onboard'?row('Phone',ea(r.phone||'—')):'')+row('Region',ea(r.region||''))+row('Location',ea(r.location||'—')+' '+tkMap(r.lat,r.lng))+
+  return '<div class="tk-dl">'+row('Task ID',tkId(r))+row('Type',tkType(r.task_type))+row('Customer',ea(r.customer_name)+(r.task_type==='New Onboard'?' (new)':''))+
+    (r.task_type==='New Onboard'?row('Phone',ea(tkPhone(r.phone))):'')+row('Region',ea(r.region||''))+row('Location',tkLoc(r))+
     row('Planned visit',ea(tkDT(r.planned_at)))+row('Purpose',ea(r.purpose||''))+row('Requested by',ea(r.requester_name||'—')+' · '+ea(tkDT(r.created_at)))+row('Status',tkChip(r.status))+
     (r.decided_name?row(r.status==='Rejected'?'Rejected by':'Approved by',ea(r.decided_name)+' · '+ea(tkDT(r.decided_at))):'')+row('Admin note',ea(r.admin_note||''))+
-    (r.result?row('Result',ea(r.result))+row('Visited',ea(tkDT(r.visited_at||r.result_at)))+(r.checkin_lat!=null?row('Check-in',tkMap(r.checkin_lat,r.checkin_lng)):'')+
+    (r.result?row('Result',ea(r.result))+row('Visited',ea(tkDT(r.visited_at||r.result_at)))+(r.checkin_lat!=null?row('Check-in',tkMap(r.checkin_lat,r.checkin_lng,'Open check-in on map')):'')+
       row('Promised repayment',r.promised_date?ea(fmtD(r.promised_date)):'')+row('Remark',ea(r.result_note||''))+row('Photo',r.photo_sent?'Sent to Telegram':'')+row('Delivery record',r.delivery_ref?'Filled in automatically':''):'')+'</div>'; }
-function tkView(r){ openDrawer('Task · '+r.task_type,tkDetails(r),[{label:'Close',bg:'#6b7280',onClick:closeDrawer}]); }
+function tkView(r){ openDrawer('Task '+tkId(r)+' · '+r.task_type,tkDetails(r),[{label:'Close',bg:'#6b7280',onClick:closeDrawer}]); }
 
 /* Operator: new request / edit / request again */
 async function tkRequest(src,mode){
@@ -1043,18 +1057,20 @@ async function tkRequest(src,mode){
     '<div class="tk-f"><label>Planned visit <span class="req">*</span></label><input type="datetime-local" id="tkPlan" value="'+(src&&edit?tkLocalInput(src.planned_at):'')+'"></div>'+
     '<div class="tk-f"><label>Purpose</label><textarea id="tkPurpose" rows="2">'+ea(src?src.purpose||'':'')+'</textarea></div>'+
     '';
-  openDrawer(edit?'Edit visit request':'Request visit',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:edit?'Save changes':'Send request',bg:'var(--accent)',onClick:()=>save()}]);
+  openDrawer(edit?'Edit visit request '+tkId(src):'Request visit',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:edit?'Save changes':'Send request',bg:'var(--accent)',onClick:()=>save()}]);
   const pinInfo=()=>{ $('tkPinInfo').innerHTML=pin?'<span style="color:var(--ok);font-weight:700">📍 Pinned</span> '+tkMap(pin.lat,pin.lng)+(pin.acc?' · ±'+pin.acc+' m':'')+' <a href="#" id="tkUnpin">Remove</a>':'';
     const u=$('tkUnpin'); if(u) u.onclick=e=>{ e.preventDefault(); pin=null; pinInfo(); }; };
   pinInfo();
   $('tkPin').onclick=async function(){ this.disabled=true; $('tkPinInfo').textContent='Getting your location…'; try{ pin=await tkLocate(); }catch(e){ popup(e.message); } this.disabled=false; pinInfo(); };
   let regs=[]; try{ const rs=await sb.rpc('region_list'); regs=(rs&&rs.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]).filter(Boolean); }catch(e){}
+  if(!regs.length){ try{ const {data}=await sb.from('merchant_card_detail').select('region').limit(5000); regs=[...new Set((data||[]).map(x=>String(x.region||'').trim()).filter(Boolean))].sort(); }catch(e){} }
   const drawCust=()=>{ const box=$('tkCustBox'); if(!box) return;
     if(type==='New Onboard'){
       box.innerHTML=''+
         '<div class="tk-row2"><div class="tk-f"><label>Contact name <span class="req">*</span></label><input id="tkCName" value="'+ea(src&&src.task_type==='New Onboard'?src.customer_name:'')+'"></div>'+
         '<div class="tk-f"><label>Phone <span class="req">*</span></label><input id="tkPhone" inputmode="tel" value="'+ea(src&&src.task_type==='New Onboard'?src.phone||'':'')+'"></div></div>'+
-        '<div class="tk-f"><label>Region</label><input id="tkRegion" list="tkRegList" value="'+ea(src?src.region||'':'')+'" ><datalist id="tkRegList">'+regs.map(x=>'<option value="'+ea(x)+'">').join('')+'</datalist></div>';
+        '<div class="tk-f"><label>Region <span class="req">*</span></label><select id="tkRegion"><option value="">Select region…</option>'+
+          [...new Set(regs.concat(src&&src.region?[src.region]:[]))].map(x=>'<option'+(src&&src.region===x?' selected':'')+'>'+ea(x)+'</option>').join('')+'</select></div>';
       if($('tkCName')) capsOnly($('tkCName'));
       return; }
     const lp=type==='Late Payment';
@@ -1067,11 +1083,14 @@ async function tkRequest(src,mode){
         if(lp){ const {data}=await sb.from('late_payment').select('id,credit_name,late_months,late_count,status').ilike('credit_name','%'+term+'%').limit(15);
           rows=(data||[]).filter(r=>r.status!=='Done repayment').slice(0,8).map(r=>({ref:String(r.id),name:r.credit_name,region:'',info:'Late since '+ea(r.late_months||'—')+' · '+ea(r.late_count||0)+' month(s) · <b>'+ea(r.status||'')+'</b>'})); }
         else { const dg=phoneDigits(term), byPhone=dg.length>=3&&dg.length===term.replace(/\s/g,'').length;
-          const {data}=await sb.from('merchant_card_detail').select('id,cardholder_name,contact,region,create_date').ilike(byPhone?'contact':'cardholder_name','%'+(byPhone?dg:term)+'%').limit(8);
-          rows=(data||[]).map(r=>({ref:String(r.id),name:r.cardholder_name,region:r.region||'',info:[r.region?ea(r.region):'',r.contact?'☎ '+ea(maskPhone(r.contact)):'',r.create_date?'Created '+ea(fmtD(r.create_date)):''].filter(Boolean).join(' · ')})); }
+          const {data}=await sb.from('merchant_card_detail').select('id,cardholder_name,contact,region,address,create_date').ilike(byPhone?'contact':'cardholder_name','%'+(byPhone?dg:term)+'%').limit(8);
+          rows=(data||[]).map(r=>({ref:String(r.id),name:r.cardholder_name,region:cardRegion(r)||'',info:[cardRegion(r)?ea(cardRegion(r)):'',r.contact?'☎ '+ea(tkPhone(r.contact)):'',r.create_date?'Created '+ea(fmtD(r.create_date)):''].filter(Boolean).join(' · ')})); }
         if($('tkSearch').value.trim()!==term) return;
         $('tkRes').innerHTML=rows.length?'<div class="card" style="padding:4px;margin-top:4px">'+rows.map((r,i)=>'<div class="tk-opt" data-i="'+i+'"><b>'+ea(r.name)+'</b><div class="hint" style="margin:0">'+r.info+'</div></div>').join('')+'</div>':'<div class="hint" style="padding:6px 2px">No match.</div>';
         $('tkRes').querySelectorAll('[data-i]').forEach(el=>el.onclick=async()=>{ picked=rows[+el.getAttribute('data-i')]; $('tkSearch').value=picked.name; $('tkRes').innerHTML=''; showSync();
+          if(lp){ const p0=picked; const {data:cd}=await sb.from('merchant_card_detail').select('region,address,contact').ilike('cardholder_name',String(p0.name||'').trim()).limit(5);
+            const c=(cd||[]).find(x=>cardRegion(x))||(cd||[])[0];
+            if(picked===p0){ p0.region=c&&cardRegion(c)||''; p0.info=(p0.region?ea(p0.region)+' · ':'<span style="color:var(--danger)">Region not found in Customer Data</span> · ')+(c&&c.contact?'☎ '+ea(tkPhone(c.contact))+' · ':'')+p0.info; showSync(); } }
           // last pinned location for this customer
           if(!$('tkLoc').value.trim()||!pin){ const {data:prev}=await sb.from('field_tasks').select('location,lat,lng,task_type,customer_ref,created_at').eq('customer_ref',picked.ref).limit(20);
             const last=(prev||[]).filter(x=>x.task_type!=='New Onboard').sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
@@ -1087,7 +1106,8 @@ async function tkRequest(src,mode){
     const row={task_type:type,location:loc,lat:pin?pin.lat:null,lng:pin?pin.lng:null,purpose:purpose||null};
     if(type==='New Onboard'){ const n=capsName($('tkCName').value).trim(), ph=$('tkPhone').value.trim();
       if(!n) return popup('Enter the contact name.'); if(phoneDigits(ph).length<8) return popup('Enter a valid phone number.');
-      Object.assign(row,{customer_ref:null,customer_name:n,contact_name:n,phone:ph,region:$('tkRegion').value.trim()||null}); }
+      const rg=$('tkRegion').value.trim(); if(!rg) return popup('Choose the region.');
+      Object.assign(row,{customer_ref:null,customer_name:n,contact_name:n,phone:ph,region:rg}); }
     else { if(!picked) return popup('Pick the customer from the search list.'); Object.assign(row,{customer_ref:picked.ref,customer_name:picked.name,region:picked.region||null}); }
     if(!loc) return popup('Enter the visit location.');
     if(!planV) return popup('Choose the planned visit date and time.');
@@ -1110,7 +1130,7 @@ async function tkRequest(src,mode){
 function tkReview(r){
   const html=tkSteps(1)+tkDetails(r)+
     '<div id="tkDup"></div><div class="tk-f"><label>Admin note</label><textarea id="tkNote" rows="2"></textarea></div>';
-  openDrawer('Review request',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Reject',bg:'var(--danger)',onClick:()=>decide('Rejected')},{label:'Approve visit',bg:'var(--ok)',onClick:()=>decide('Approved')}]);
+  openDrawer('Review request '+tkId(r),html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Reject',bg:'var(--danger)',onClick:()=>decide('Rejected')},{label:'Approve visit',bg:'var(--ok)',onClick:()=>decide('Approved')}]);
   const wk=Date.now()-7*864e5, dup=TK_ALL.filter(x=>x.id!==r.id&&x.customer_ref&&x.customer_ref===r.customer_ref&&x.task_type===r.task_type&&x.status!=='Cancelled'&&x.status!=='Rejected'&&Date.parse(x.created_at)>wk);
   $('tkDup').innerHTML='<div class="'+(dup.length?'tk-new':'tk-sync')+'" style="margin-top:12px;'+(dup.length?'background:#fff7ed;border-color:#fed7aa;color:#9a3412':'')+'"><b>Duplicate check:</b> '+(dup.length?dup.length+' other '+escHtml(r.task_type)+' request(s) for this customer in the last 7 days (by '+escHtml([...new Set(dup.map(x=>x.requester_name))].join(', '))+').':'no other request for this customer in the last 7 days.')+'</div>';
   async function decide(st){ const note=$('tkNote').value.trim();
@@ -1125,7 +1145,7 @@ function tkReview(r){
 function tkResult(r){
   const ea=escHtml, lp=r.task_type==='Late Payment', on=r.task_type==='New Onboard', dl=r.task_type==='Delivery';
   let res='Done', photo=null, chk=null;
-  const html=tkSteps(2)+'<div class="tk-dl">'+'<div><span>'+ea(r.task_type)+'</span><b>'+ea(r.customer_name)+'</b></div><div><span>Location</span><b>'+ea(r.location)+' '+tkMap(r.lat,r.lng)+'</b></div><div><span>Approved</span><b>'+ea(r.decided_name||'')+' · '+ea(tkDT(r.decided_at))+'</b></div></div>'+
+  const html=tkSteps(2)+'<div class="tk-dl">'+'<div><span>Task ID</span><b>'+tkId(r)+'</b></div><div><span>'+ea(r.task_type)+'</span><b>'+ea(r.customer_name)+'</b></div><div><span>Location</span><b>'+tkLoc(r)+'</b></div><div><span>Approved</span><b>'+ea(r.decided_name||'')+' · '+ea(tkDT(r.decided_at))+'</b></div></div>'+
     '<div class="tk-f"><label>Result <span class="req">*</span></label><div class="tk-seg" id="tkSeg"><button type="button" class="on" data-r="Done">Done</button><button type="button" data-r="Not done">Not done</button><button type="button" data-r="Rescheduled">Rescheduled</button></div></div>'+
     '<div class="tk-row2"><div class="tk-f" id="tkVisW"><label>Visited at</label><input type="datetime-local" id="tkVis" value="'+tkLocalInput()+'"></div>'+
       '<div class="tk-f" id="tkNewW" style="display:none"><label>New visit date &amp; time <span class="req">*</span></label><input type="datetime-local" id="tkNew"></div>'+
@@ -1136,14 +1156,16 @@ function tkResult(r){
       '<button type="button" class="tk-pbox" id="tkChk">'+ic('pin')+'<span>Check in here</span></button></div>'+
       '</div>'+
     '<div class="tk-f"><label>Remark <span class="req" id="tkRemReq" style="display:none">*</span></label><textarea id="tkRem" rows="3"></textarea></div>';
-  openDrawer('Update result',html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Save result',bg:'var(--ok)',onClick:()=>save()}]);
+  openDrawer('Update result '+tkId(r),html,[{label:'Close',bg:'#6b7280',onClick:closeDrawer},{label:'Save result',bg:'var(--ok)',onClick:()=>save()}]);
   document.querySelectorAll('#tkSeg [data-r]').forEach(b=>b.onclick=()=>{ res=b.getAttribute('data-r'); document.querySelectorAll('#tkSeg [data-r]').forEach(x=>x.classList.toggle('on',x===b));
     $('tkNewW').style.display=res==='Rescheduled'?'':'none'; $('tkVisW').style.display=res==='Rescheduled'?'none':''; if($('tkPromW')) $('tkPromW').style.display=res==='Done'?'':'none';
     $('tkRemReq').style.display=res==='Done'?'none':''; });
   $('tkPh').onchange=async function(){ const f=this.files&&this.files[0]; if(!f) return; try{ photo=await tkPhoto(f); $('tkPhBox').classList.add('ok'); $('tkPhBox').querySelectorAll('img').forEach(x=>x.remove()); $('tkPhBox').insertAdjacentHTML('afterbegin','<img alt="Visit photo" src="'+photo+'">'); }catch(e){ popup(e.message); } };
   $('tkChk').onclick=async function(){ this.disabled=true; this.querySelector('span').textContent='Getting location…';
     try{ chk=await tkLocate(); const d=r.lat!=null?tkDist(chk.lat,chk.lng,r.lat,r.lng):null; this.classList.add('ok');
-      this.innerHTML=ic('pin')+'<span>Checked in · '+tkDT(new Date())+'<br><small style="font-weight:500">'+(d!=null?(d<1000?d+' m':(d/1000).toFixed(1)+' km')+' from the pinned location':'±'+chk.acc+' m')+'</small></span>'; }
+      const rough=chk.acc>100; if(rough){ this.classList.remove('ok'); this.style.borderColor='#f59e0b'; this.style.background='#fffbeb'; this.style.color='#92400e'; }
+      this.innerHTML=ic('pin')+'<span>'+(rough?'Rough location — tap to try again':'Checked in · '+tkDT(new Date()))+'<br><small style="font-weight:500">±'+chk.acc+' m'+(d!=null?' · '+(d<1000?d+' m':(d/1000).toFixed(1)+' km')+' from the pinned location':'')+'</small></span>';
+      $('tkChkMap')&&$('tkChkMap').remove(); this.insertAdjacentHTML('afterend','<div id="tkChkMap" style="grid-column:1/-1;font-size:12.5px">'+tkMap(chk.lat,chk.lng,'Open check-in on map')+'</div>'); }
     catch(e){ popup(e.message); this.querySelector('span').textContent='Check in here'; } this.disabled=false; };
   async function save(){
     const rem=$('tkRem').value.trim(), upd={result:res,result_note:rem||null};
