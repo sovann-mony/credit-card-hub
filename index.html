@@ -573,6 +573,8 @@ function lpLogVal(f,v){ if(v==null||v==='') return '—'; if(f==='min_due'||f===
   if(f==='repayment_date') return fmtD(v)||String(v); return String(v); }
 /* Branch: Settings lists branches as "100 - Head Office"; records keep only the code ("100").
    branchCode() takes the code out of either form; branchLabel() shows "code - name" from Settings. */
+/* Temporary: old records without Staff ID / Branch / Unit / Delivery name may be saved as N/A until the end of 31-Dec-26 (Phnom Penh). The database enforces the same deadline. */
+const NA_UNTIL=Date.parse('2027-01-01T00:00:00+07:00'); const naOpen=()=>Date.now()<NA_UNTIL; const isNA=v=>/^\s*n\s*\/?\s*a\s*$/i.test(String(v==null?'':v));
 function branchCode(v){ const t=String(v==null?'':v).trim(), m=t.match(/^(\d+)/); return m?m[1]:t; }
 function branchLabel(v){ const c=branchCode(v); if(!c) return ''; const k=c.replace(/^0+(?=\d)/,'');
   const hit=(OPTIONS.branch||[]).find(o=>branchCode(o).replace(/^0+(?=\d)/,'')===k); return hit?String(hit).trim().replace(/\s+/g,' '):c; }
@@ -1527,10 +1529,10 @@ async function viewHistory(){
       const s=ALL.find(x=>String(x.id)===b.getAttribute('data-hedit')); if(!s)return;
       editModal('Edit delivery record — '+(s.card_holder_name||''),[
       ].concat(IS_ADMIN()?[{key:'created_at',label:'Submission Date',value:localISO(s.created_at),type:'date',hint:'The day this record was submitted (admin only).'}]:[]).concat([
-        {key:'branch_code',label:'Branch',value:branchLabel(s.branch_code),type:'select',options:OPTIONS.branch,hint:'Only the branch code is saved.'},
-        {key:'delivery_name',label:'Delivery Name (CAPITAL letters only)',value:s.delivery_name,caps:true},
-        {key:'staff_id',label:'Staff ID (numbers only)',value:s.staff_id},
-        {key:'delivery_unit',label:'Delivery by (Unit)',value:s.delivery_unit,type:'select',options:OPTIONS.unit},
+        {key:'branch_code',label:'Branch',value:isNA(s.branch_code)?'N/A':branchLabel(s.branch_code),type:'select',options:naOpen()?OPTIONS.branch.concat(['N/A']):OPTIONS.branch,hint:'Only the branch code is saved.'},
+        {key:'delivery_name',label:'Delivery Name (CAPITAL letters only'+(naOpen()?', or N/A':'')+')',value:s.delivery_name,caps:true},
+        {key:'staff_id',label:'Staff ID (numbers only'+(naOpen()?', or N/A':'')+')',value:s.staff_id},
+        {key:'delivery_unit',label:'Delivery by (Unit)',value:s.delivery_unit,type:'select',options:naOpen()?OPTIONS.unit.concat(['N/A']):OPTIONS.unit},
         {key:'delivery_card_status',label:'Status',value:s.delivery_card_status,type:'select',options:OPTIONS.cardStatus},
         {key:'delivery_date',label:'Delivery Date',value:dateOptional(s.delivery_card_status)?'':s.delivery_date,type:'date',hint:'Not needed (locked) when the status is On Hold or Pick up at branch.'},
         {key:'remark',label:'Remark',value:s.remark,type:'textarea',hint:'Required when the status is not "Delivered".'}
@@ -1546,11 +1548,13 @@ async function viewHistory(){
           if(!m) return 'Submission Date is not a valid date.';
           const nd=isNaN(o)?new Date(+m[1],+m[2]-1,+m[3],12):new Date(+m[1],+m[2]-1,+m[3],o.getHours(),o.getMinutes(),o.getSeconds());
           v.created_at=nd.toISOString(); }
-        v.branch_code=branchCode(v.branch_code);
-        if(!/^\d+$/.test(v.branch_code)) return 'Branch Code must start with the branch number.';
-        v.delivery_name=capsName(v.delivery_name).trim();
-        if(!NAME_CAPS_RE.test(v.delivery_name)) return 'Delivery Name must be in CAPITAL letters only (A–Z and spaces).';
-        if(!/^\d+$/.test(v.staff_id)) return 'Staff ID must be a number.';
+        const na=naOpen();
+        if(na&&isNA(v.branch_code)) v.branch_code='N/A'; else { v.branch_code=branchCode(v.branch_code);
+          if(!/^\d+$/.test(v.branch_code)) return 'Branch Code must start with the branch number.'; }
+        if(na&&isNA(v.delivery_name)) v.delivery_name='N/A'; else { v.delivery_name=capsName(v.delivery_name).trim();
+          if(!NAME_CAPS_RE.test(v.delivery_name)) return 'Delivery Name must be in CAPITAL letters only (A–Z and spaces).'; }
+        if(na&&isNA(v.staff_id)) v.staff_id='N/A'; else if(!/^\d+$/.test(v.staff_id)) return 'Staff ID must be a number.';
+        if(isNA(v.delivery_unit)) { if(na) v.delivery_unit='N/A'; else return 'Choose the delivery Unit.'; }
         if(isPickup(v.delivery_card_status) && String(v.remark||'').trim().length<3) return 'Status is "'+v.delivery_card_status+'" — write in Remark which branch the customer will pick up the card at.';
         if(v.delivery_card_status.toLowerCase()!=='delivered' && !v.remark) return 'Remark is required when the status is not "Delivered".';
         v.remark=v.remark||null;
@@ -4310,7 +4314,7 @@ function capsOnly(inp){
   if(!inp||inp.dataset.caps) return; inp.dataset.caps='1';
   inp.style.textTransform='uppercase'; inp.setAttribute('autocapitalize','characters'); inp.setAttribute('autocomplete','off');
   if(!inp.placeholder) inp.placeholder='CAPITAL LETTERS ONLY';
-  inp.addEventListener('input',()=>{ const v=inp.value, nv=capsName(v); if(v!==nv){ const pos=Math.max(0,(inp.selectionStart||nv.length)-(v.length-nv.length)); inp.value=nv; try{inp.setSelectionRange(pos,pos);}catch(e){} } });
+  inp.addEventListener('input',()=>{ const v=inp.value; if(typeof naOpen==='function'&&naOpen()&&/^\s*n(\s*\/\s*a?)?\s*$/i.test(v)){ if(v!==v.toUpperCase()) inp.value=v.toUpperCase(); return; } const nv=capsName(v); if(v!==nv){ const pos=Math.max(0,(inp.selectionStart||nv.length)-(v.length-nv.length)); inp.value=nv; try{inp.setSelectionRange(pos,pos);}catch(e){} } });
 }
 /* ---------- Bulk remove (admins): checkboxes + "Remove selected" ----------
    cfg = {table, noun, sel:Set of ids, ids:[ids in the current view], onDone} */
